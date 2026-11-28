@@ -34,6 +34,7 @@ export function html(strings, ...values) {
 const NAV = [
   ["/", "Konkurransen"],
   ["/delta", "Delta"],
+  ["/stem-nett", "Stem"],
   ["/regler", "Regler"],
   ["/personvern", "Personvern"],
 ];

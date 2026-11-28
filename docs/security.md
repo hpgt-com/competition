@@ -32,6 +32,10 @@ innebygd skript, publiseres ikke, og er bare fasit for oppførsel.
 | `/api/entries`, `/api/entries/:id/parts`, `/api/entries/:id/parts/:n`, `/api/entries/:id/complete` | `POST`, `GET`, `PUT` | Krever økt og eget bidrag. Frist og maks per kategori kontrolleres på serveren. Hver del må ha nøyaktig avtalt størrelse |
 | `/admin/bidrag`, `/admin/bidrag/:id`, `/admin/bidrag/:id/fil` | `GET`, `POST` | Cloudflare Access foran, og Workeren kontrollerer JWT-en (signatur, utsteder, AUD, utløp). Uten Access-oppsett svarer admin 503 |
 
+| `/jury`, `/jury/bidrag/:id`, `/jury/bidrag/:id/fil`, `/jury/lever` | `GET`, `POST` | Krever økt med e-postadressen til en jurygruppe. Bare godkjente bidrag i kategoriene gruppen vurderer. Låst etter levering (også med triggere i D1) og når perioden stenger |
+| `/stem-nett`, `/stem-nett/bilde/:id` | `GET`, `POST` | Krever økt. Én stemme per kategori, ikke på egne bidrag, bare mens perioden er åpen. Bilder vises først når stemmingen har åpnet. Ingen resultater vises |
+| `/admin/jury`, `/admin/innstillinger`, `/admin/logg` | `GET`, `POST` | Som `/admin/bidrag`. Innstillingene kontrolleres før lagring. Styret ser bare totalen av stemmer på nett |
+
 Alle forespørsler som endrer noe, krever `Origin` fra egen side. Kroppen leses med tak.
 
 ### Økter og tokens
