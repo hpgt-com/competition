@@ -405,4 +405,11 @@ export class VoteRoom extends DurableObject {
 }
 
 const catName = (id) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
-const newCode = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+// Sekssifret kode uten skjevhet: tall over det største multiplumet av 900 000 forkastes
+const newCode = () => {
+  const limit = Math.floor(2 ** 32 / 900_000) * 900_000;
+  for (;;) {
+    const [n] = crypto.getRandomValues(new Uint32Array(1));
+    if (n < limit) return String(100_000 + (n % 900_000));
+  }
+};
