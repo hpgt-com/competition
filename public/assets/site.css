@@ -52,6 +52,8 @@ a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .site-name { margin: 0; font-weight: 600; }
 .site-name a { color: var(--fg); text-decoration: none; display: inline-block; min-height: 24px; }
 h1 { font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.2; margin: 1rem 0; }
+/* Lange norske sammensetninger (som «Personvernerklæring») brytes på smale skjermer i stedet for å gi sidelengs rulling */
+h1, h2, p, li, td, th { overflow-wrap: break-word; hyphens: auto; }
 .site-footer { color: var(--muted); border-top: 1px solid var(--line); font-size: 0.9375rem; }
 
 @media (prefers-reduced-motion: reduce) {
