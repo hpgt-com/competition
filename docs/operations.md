@@ -160,8 +160,11 @@ en pull request for hånd.
    hemmelige). Nøkkelen settes som secret, og `.pem`-fila slettes etterpå:
 
    ```bash
-   npx wrangler secret put GITHUB_APP_PRIVATE_KEY < hpgt-kaaring.pem
+   npx wrangler secret put GITHUB_APP_PRIVATE_KEY < hpgt-competition.pem
    ```
+
+   Eller i dashbordet: Workers & Pages → competition (og competition-staging) → Settings → Variables and Secrets.
+   Appen har App ID 5971114 og installasjons-ID 186952805.
 
 4. Appen legges i `github.json` i operations (`org.apps`), med hpgt-web i `manual`.
 
