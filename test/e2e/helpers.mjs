@@ -1,0 +1,85 @@
+// Felles oppsett for ende-til-ende-testene: appen fra server.mjs og Chromium fra Playwright. Alle andre verter
+// blokkeres, så testene trenger ikke nett. CHROMIUM_PATH: en Chromium eller Chrome som allerede er installert (på GitHubs
+// runnere /usr/bin/google-chrome), så ingen nettleser lastes ned.
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { chromium, devices } from "playwright";
+import { startServer } from "./server.mjs";
+
+export const DESKTOP = { viewport: { width: 1280, height: 900 } };
+export const MOBILE = { ...devices["Pixel 7"] };
+// WCAG 1.4.10: siden skal virke på 320 px uten vannrett rulling
+export const NARROW = { viewport: { width: 320, height: 640 } };
+
+const axeSource = await readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
+
+export async function setup() {
+  const server = await startServer();
+  const browser = await chromium.launch({
+    ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+    args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"],
+  });
+  const { origin } = server;
+
+  // Ny kontekst der alt utenfor appen blokkeres, og CSP-brudd (også Trusted Types) samles i window.__cspViolations
+  const newContext = async (options = {}) => {
+    const context = await browser.newContext({ ...DESKTOP, ...options });
+    context.blocked = [];
+    await context.route("**/*", (route) => {
+      const url = route.request().url();
+      if (new URL(url).origin === origin) return route.continue();
+      context.blocked.push(url);
+      return route.abort("blockedbyclient");
+    });
+    await context.addInitScript(() => {
+      window.__cspViolations = [];
+      document.addEventListener(
+        "securitypolicyviolation",
+        (e) => window.__cspViolations.push({ directive: e.effectiveDirective, blocked: e.blockedURI, sample: e.sample }),
+        true,
+      );
+    });
+    return context;
+  };
+
+  const close = async () => {
+    await browser.close();
+    await server.close();
+  };
+  return { origin, browser, newContext, close };
+}
+
+// Feil i skriptene og i konsollen. Svar med feilstatus som testen venter (som 404-siden), sendes inn i expected.
+export function watchErrors(page, expected = []) {
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
+  page.on("console", (msg) => {
+    if (msg.type() !== "error") return;
+    const at = msg.location().url;
+    if (page.context().blocked?.includes(at)) return;
+    if (/status of [45]\d\d/.test(msg.text()) && expected.includes(new URL(at).pathname)) return;
+    errors.push(`console: ${msg.text()} (${at})`);
+  });
+  return errors;
+}
+
+export const cspViolations = (page) => page.evaluate(() => window.__cspViolations);
+
+// axe i en egen kontekst med bypassCSP, fordi axe settes inn utenfra. CSP-en testes i de andre kontekstene.
+export async function axe(env, path, options = {}) {
+  const context = await env.browser.newContext({ ...DESKTOP, ...options, bypassCSP: true });
+  try {
+    const page = await context.newPage();
+    await page.goto(env.origin + path, { waitUntil: "load" });
+    await page.evaluate(axeSource);
+    const { violations } = await page.evaluate(() =>
+      window.axe.run(document, {
+        runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] },
+        resultTypes: ["violations"],
+      }),
+    );
+    return violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(" ")).join(", ")})`);
+  } finally {
+    await context.close();
+  }
+}

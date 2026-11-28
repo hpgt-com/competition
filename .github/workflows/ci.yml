@@ -1,0 +1,84 @@
+name: CI
+
+# Bygg, kontroller og tester på hver pull request mot main, og på main. Publiserer ingenting og har ingen nøkler.
+# Jobbnavnene «build» og «e2e» er påkrevde sjekker i regelsettet (github.json i hpgt-com/operations). Får de nytt navn,
+# oppdateres regelsettet i samme operasjon som merge.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # --ignore-scripts: ingen pakke får kjøre installasjonsskript. Signaturene til pakkene kontrolleres.
+      - run: npm ci --ignore-scripts
+      - run: npm audit signatures
+
+      # Statisk kontroll og bygg-kontroller (scripts/build.mjs): ingen innebygd kode, ingen HTML fra strenger,
+      # gyldig security.txt. Begge miljøene bygges.
+      - run: node scripts/build.mjs --env staging
+      - run: npm run build
+
+      # Enhetstester (Node-testkjøreren, uten nettleser og nettverk)
+      - run: npm test
+
+      # Migreringene kan kjøres på en tom database
+      - run: npx wrangler d1 migrations apply DB --local --persist-to "$RUNNER_TEMP/d1"
+
+      # Workeren pakkes av Wrangler fra deploy/ (samme versjon som publiseringen), uten å publisere og uten nøkler.
+      # En Wrangler-versjon som ikke virker, eller en feil i wrangler.jsonc, stopper her og ikke etter merge.
+      - run: npm ci --ignore-scripts
+        working-directory: deploy
+      - run: npm audit signatures
+        working-directory: deploy
+      - name: Workeren pakkes av Wrangler (begge miljøene)
+        run: |
+          deploy/node_modules/.bin/wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker"
+          deploy/node_modules/.bin/wrangler deploy --dry-run --env staging --outdir "$RUNNER_TEMP/worker-staging"
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+
+      # Ende-til-ende og tilgjengelighet (axe) i Chrome mot det ferdige bygget i workerd, med de samme hodene og den
+      # samme Workeren som i drift (test/e2e/server.mjs). Chrome er installert på runnerne, så ingen nettleser lastes ned.
+      # Alle andre verter er blokkert, så testene trenger ikke nett.
+      - run: npm run test:e2e
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome

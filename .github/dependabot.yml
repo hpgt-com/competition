@@ -14,15 +14,15 @@ updates:
       actions:
         patterns: ["*"]
 
-  # TILPASS: fjern kommentaren for økosystemene repoet bruker (npm, pip, gomod, docker, ...).
-  # - package-ecosystem: npm
-  #   directory: /
-  #   schedule:
-  #     interval: monthly
-  #   labels: ["dependencies"]
-  #   cooldown:
-  #     default-days: 7
-  #     semver-major-days: 30
-  #   groups:
-  #     npm:
-  #       patterns: ["*"]
+  # Pakkene for bygg og test (rotmappen) og Wrangler for publiseringen (deploy/), i samme gruppe så de har samme versjon
+  - package-ecosystem: npm
+    directories: ["/", "/deploy"]
+    schedule:
+      interval: monthly
+    labels: ["dependencies"]
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    groups:
+      npm:
+        patterns: ["*"]

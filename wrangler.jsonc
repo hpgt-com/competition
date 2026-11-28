@@ -1,0 +1,48 @@
+// Cloudflare Worker for konkurranse.hpgt.com (driftsmiljøet, øverst) og testadressen (env.staging).
+// Statiske filer fra ./dist (scripts/build.mjs). Bare /api/* kjører Workeren (src/worker/index.js).
+// Adressene er egne domener satt i dashbordet (docs/operations.md). workers.dev og forhåndsvisningsadressene er av.
+// D1-databasene lages én gang av en eier (docs/operations.md), og ID-ene står her. ID-ene er ikke hemmelige.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "competition",
+  "main": "src/worker/index.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": { "ENVIRONMENT": "production" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "competition",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Workers Logs: bare Workerens egne linjer (console.log), uten Cloudflares logg per kall, som tar med IP-adresse og
+  // nettleser (web-security.md). Workeren logger aldri IP eller innhold fra brukeren.
+  "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } },
+  "env": {
+    "staging": {
+      "name": "competition-staging",
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": { "ENVIRONMENT": "staging" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "competition-staging",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } }
+    }
+  }
+}
