@@ -10,7 +10,7 @@ Utkast fra prototypen og spiken (november 2026). Oppdateres i samme pull request
 | Plattform | Cloudflare Worker `competition` med statiske filer. Workeren kjører bare for `/api/*` | Samme plattform og sone som hpgt.com, flysteder.hpgt.com og data.hpgt.com. Statiske filer teller ikke mot døgnkvoten |
 | Miljøer | Testmiljøet konkurranse-test.hpgt.com (`competition-staging`) og driftsmiljøet | Testmiljøet publiseres fra `main`, driftsmiljøet for hånd. Se [operations.md](operations.md) |
 | Sanntid | Durable Object `VoteRoom`, ett per avstemning i salen | Enkelttrådet, så hver stemme telles nøyaktig. Tålte 1800 samtidige mobiler i spiken |
-| Data | D1-databasen `competition` | Bidrag, jurygrupper, poeng, internettstemmer, innstillinger og logg. Time Travel gir gjenoppretting |
+| Data | D1-databasen `competition` i EU (`jurisdiction: eu`) | Bidrag, jurygrupper, poeng, internettstemmer, innstillinger og logg. Time Travel gir gjenoppretting |
 | Filer | R2-bøtten `competition-media` (privat) | Originalfilene. Opplasting rett fra nettleseren i deler med signerte adresser |
 | Innlogging | Cloudflare Access for styret, innloggingslenke på e-post for deltakere | Ingen passord å forvalte. Juryen: se åpne spørsmål i [build-plan.md](build-plan.md) |
 | Roboter | Turnstile med forhåndsklarering, brannmurregler, grenser per økt | Robottrafikk stoppes før Workeren der det går |

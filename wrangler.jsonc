@@ -1,7 +1,7 @@
 // Cloudflare Worker for konkurranse.hpgt.com (driftsmiljøet, øverst) og testadressen (env.staging).
 // Statiske filer fra ./dist (scripts/build.mjs). Bare /api/* kjører Workeren (src/worker/index.js).
 // Adressene er egne domener satt i dashbordet (docs/operations.md). workers.dev og forhåndsvisningsadressene er av.
-// D1-databasene lages én gang av en eier (docs/operations.md), og ID-ene står her. ID-ene er ikke hemmelige.
+// D1-databasene ligger i EU (jurisdiction eu), og ID-ene står her (docs/operations.md). ID-ene er ikke hemmelige.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "competition",
@@ -21,7 +21,7 @@
     {
       "binding": "DB",
       "database_name": "competition",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "155a2916-356d-443e-84e3-2df41086df61",
       "migrations_dir": "migrations"
     }
   ],
@@ -38,7 +38,7 @@
         {
           "binding": "DB",
           "database_name": "competition-staging",
-          "database_id": "00000000-0000-0000-0000-000000000000",
+          "database_id": "5c1108c3-ada5-4f6d-b5bd-01c90ddf0872",
           "migrations_dir": "migrations"
         }
       ],
