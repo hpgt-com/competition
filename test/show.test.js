@@ -1,0 +1,114 @@
+// Kåringen som tilstandsmaskin (src/show.js): hvert steg sammenlignes med next() og calc() i prototypen, med de
+// samme dataene, så rekkefølgen og poengene som vises, blir de samme.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { score } from "../src/scoring.js";
+import { freshCategory, next, visible, podium, pendingReason, nextLabel } from "../src/show.js";
+
+const proto = readFileSync(new URL("../reference/prototype.html", import.meta.url), "utf8");
+const cut = (from, to) => proto.slice(proto.indexOf(from), proto.indexOf(to));
+const calcSource = cut("function calc(c,full){", "const mult=(r,m)=>");
+const nextEnd = proto.indexOf("\n}\n", proto.indexOf("function next(){")) + 2;
+const nextFn = proto.slice(proto.indexOf("function next(){"), nextEnd);
+
+const makeProto = new Function(
+  "state",
+  `const PTS=[12,10,8,7,6,5,4,3,2,1];const G_=()=>(state.jury&&state.jury.groups)||[];
+   const wS=()=>Math.max(0,100-state.wJ-state.wN);const cur=()=>state.cats[state.cat];
+   const CAT={foto:{name:'Foto'}};const snap=()=>{};const logAdd=()=>{};const push=()=>{};const fanfare=()=>{};
+   ${calcSource};${nextFn};return {calc,next};`,
+);
+
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+}
+
+function randomCase(seed) {
+  const r = rng(seed);
+  const n = 1 + Math.floor(r() * 7);
+  const ng = 1 + Math.floor(r() * 3);
+  const entries = Array.from({ length: n }, (_, i) => ({ id: `e${i + 1}` }));
+  const groups = Array.from({ length: ng }, (_, i) => ({ id: `g${i + 1}`, share: 25 + Math.floor(r() * 4) * 25 }));
+  const scores = {};
+  for (const e of entries) {
+    scores[e.id] = {};
+    for (const g of groups) scores[e.id][g.id] = { sc: [0, 0, 0, 0].map(() => 1 + Math.floor(r() * 10)), inh: r() < 0.1 };
+  }
+  const votes = () => Object.fromEntries(entries.map((e) => [e.id, Math.floor(r() * 6)]));
+  const settings = { mode: ["rank", "hybrid", "prop"][Math.floor(r() * 3)], wJ: 60, wN: r() < 0.3 ? 0 : 10 };
+  const opts = { whyFirst: r() < 0.5, juryReveal: r() < 0.7 ? "group" : "all", webWeight: settings.wN };
+  return { entries, groups, scores, hall: votes(), web: votes(), settings, opts };
+}
+
+function protoState(x) {
+  const c = {
+    entries: x.entries.map((e) => ({ id: e.id, g: x.scores[e.id] })),
+    votes: x.hall, web: x.web, phase: "open", wStep: 0, jStep: 0, pStep: 0, sub: 0, show: -1, presented: false,
+  };
+  return {
+    cat: "foto", cats: { foto: c }, jury: { groups: x.groups.map((g) => ({ id: g.id, name: g.id, share: { foto: g.share } })) },
+    mode: x.settings.mode, wJ: x.settings.wJ, wN: x.settings.wN, jReveal: x.opts.juryReveal, whyFirst: x.opts.whyFirst, webAll: false,
+  };
+}
+
+test("hvert steg i kåringen viser det samme som prototypen, 200 tilfeldige kategorier", () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const x = randomCase(seed);
+    const ps = protoState(x);
+    const p = makeProto(ps);
+    let c = { ...freshCategory(x.entries.map((e) => e.id)), phase: "open" };
+    let result = null;
+    for (let step = 0; step < 200; step++) {
+      // Prototypen
+      p.next();
+      const pc = ps.cats.foto;
+      // Vår
+      let r = next(c, result, x.opts);
+      if (r.needsResult) {
+        result = score({ entries: x.entries, groups: x.groups, scores: x.scores, hall: x.hall, web: x.web, settings: x.settings });
+        r = next(c, result, x.opts);
+      }
+      c = r.c;
+      const where = `seed ${seed}, steg ${step}, fase ${c.phase}`;
+      assert.equal(c.phase, pc.phase, where);
+      assert.equal(c.sub, pc.sub ?? 0, `sub, ${where}`);
+      const mine = Object.fromEntries(visible(c, result, x.opts).map((v) => [v.id, v]));
+      for (const row of makeProto(ps).calc(pc).rows) {
+        assert.equal(mine[row.id].jury ?? null, row.j, `jury ${row.id}, ${where}`);
+        assert.equal(mine[row.id].web ?? null, row.w, `internett ${row.id}, ${where}`);
+        assert.equal(mine[row.id].hall ?? null, row.p, `salen ${row.id}, ${where}`);
+      }
+      if (r.last) assert.deepEqual({ ...r.last }, { ...ps.last }, `siste, ${where}`);
+      if (c.phase === "done" && c.pod >= Math.min(3, c.entries.length)) break;
+    }
+    assert.equal(c.phase, "done", `seed ${seed} kom til podiet`);
+  }
+});
+
+test("presentasjon, begrunnelse før poeng, og podiet fra tredje plass", () => {
+  const entries = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  const scores = { a: { g: { sc: [9, 9, 9, 9] } }, b: { g: { sc: [5, 5, 5, 5] } }, c: { g: { sc: [7, 7, 7, 7] } } };
+  const result = score({ entries, groups: [{ id: "g", share: 100 }], scores, hall: { b: 3 }, web: {}, settings: { mode: "rank", wJ: 60, wN: 0 } });
+  const opts = { whyFirst: true, juryReveal: "group", webWeight: 0 };
+  let c = { ...freshCategory(["a", "b", "c"]), phase: "open" };
+  const step = () => (c = next(c, result, opts).c);
+  step();
+  assert.equal(c.show, 0);
+  step(); step(); step();
+  assert.equal(c.presented, true);
+  assert.equal(nextLabel(c, result, opts), "Start avsløringen (låser salen)");
+  step();
+  assert.equal(c.phase, "jury");
+  step();
+  assert.deepEqual(pendingReason(c, result, opts), { id: "b", gid: null }, "svakeste først");
+  step();
+  assert.equal(visible(c, result, opts).find((v) => v.id === "b").jury, 48);
+  while (c.phase !== "done") step();
+  assert.deepEqual(podium(c, result).map((p) => p.shown), [false, false, false]);
+  step();
+  assert.deepEqual(podium(c, result).map((p) => [p.place, p.shown]), [[1, false], [2, false], [3, true]]);
+  step(); step();
+  assert.equal(nextLabel(c, result, opts), "Ferdig");
+});

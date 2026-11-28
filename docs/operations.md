@@ -120,6 +120,23 @@ med brudd underveis, og den testes for hånd mot konkurranse-test.hpgt.com: logg
 slå av mobilnettet midt i, slå det på igjen og se at opplastingen fortsetter. Godkjenn bidraget i `/admin/bidrag`, og
 last ned filen for å se at den er hel.
 
+## Kåringen
+
+Kåringen styres fra `/kontroll` (PC) eller `/fjernkontroll` (mobil), og vises på `/skjerm`. Alle tre ligger bak Access.
+Mobilene i salen stemmer på `/stem` (QR-koden på skjermen). Tilstanden ligger i `VoteRoom`, så en side kan lastes på
+nytt når som helst.
+
+| Når | Hva |
+|---|---|
+| Uka før | Generalprøve og lasttest mot testmiljøet: `npm run test:load` lokalt, og med ekte mobiler mot konkurranse-test.hpgt.com gjennom alle tre kategoriene |
+| Samme dag | Åpne `/skjerm` på PC-en ved storskjermen. For hver kategori: velg kategorien i `/kontroll` og trykk «Klargjør kategorien». Vent til «Klar for visning» viser alle filene lastet ned |
+| Per kategori | «Åpne stemmingen» viser QR-koden og koden. «Neste» viser bidragene ett og ett. «Steng om 30 s» starter nedtellingen. «Start avsløringen» stenger salen og låser poengene. Så juryen gruppe for gruppe, internett og salen fra lavest til høyest, og podiet |
+| Underveis | «Angre» går ett steg tilbake i visningen (ikke i poengene). «Pause» viser logoen. Klikkeren (pil eller Page Up/Down, B for pause) virker på PC-en med `/skjerm` eller `/kontroll` |
+| Hvis mobilene svikter | Tell med håndsopprekning og legg inn tallene under «Stemmer for hånd» før avsløringen. Det logges, og resultatet merkes |
+
+Poengene regnes én gang, når avsløringen starter, og tallene fra salen lagres i D1 (`hall_tallies`). Starten på
+avsløringen kan ikke angres.
+
 ## Databasen (D1)
 
 - Migreringene ligger i `migrations/` med nummer først (`0002_entries.sql`). En migrering som er kjørt, endres aldri.

@@ -42,10 +42,19 @@ export const TURNSTILE_DIRECTIVES = (() => {
   return d;
 })();
 
-// Hodene på alle svar, både statiske filer og Workeren. turnstile: true gir CSP-en for sidene med Turnstile.
-export function securityHeaders({ noindex = false, turnstile = false } = {}) {
+// Storskjermen viser filene fra Cache Storage som blob:-adresser, så den virker selv om nettet er tregt eller borte
+export const SCREEN_DIRECTIVES = (() => {
+  const d = structuredClone(CSP_DIRECTIVES);
+  d["img-src"] = ["'self'", "blob:"];
+  d["media-src"] = ["'self'", "blob:"];
+  return d;
+})();
+
+// Hodene på alle svar, både statiske filer og Workeren. turnstile: true gir CSP-en for sidene med Turnstile, og
+// screen: true for storskjermen.
+export function securityHeaders({ noindex = false, turnstile = false, screen = false } = {}) {
   return {
-    "Content-Security-Policy": csp(turnstile ? TURNSTILE_DIRECTIVES : CSP_DIRECTIVES),
+    "Content-Security-Policy": csp(turnstile ? TURNSTILE_DIRECTIVES : screen ? SCREEN_DIRECTIVES : CSP_DIRECTIVES),
     "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",

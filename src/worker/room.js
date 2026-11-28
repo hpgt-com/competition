@@ -1,0 +1,408 @@
+// VoteRoom: Durable Object for kåringen (ett per år). Bygger på spiken (reference/spike/), som tålte 1800 tilkoblede
+// mobiler og 400 mobiler bak samme IP. Objektet er enkelttrådet, så hver stemme telles nøyaktig.
+//
+//  - Stemming i salen: kode per kategori, Turnstile første gang en mobil stemmer, én stemme per mobil og kategori som kan
+//    endres til avsløringen starter eller nedtellingen er ute, og grenser per økt og per IP. IP-adressene holdes bare i
+//    minnet som SHA-256 (AGENTS.md).
+//  - Kåringen: tilstanden fra src/show.js, med angre (40 steg), pause og QR-kode. Poengene regnes én gang når
+//    avsløringen starter (src/scoring.js) og ligger fast etterpå.
+//  - Storskjerm, kontroll og mobiler får oppdateringer over WebSocket, maks fire ganger i sekundet.
+import { DurableObject } from "cloudflare:workers";
+import { score } from "../scoring.js";
+import { mergeSettings, SETTINGS_KEY, CATEGORIES, CATEGORY_IDS } from "../settings.js";
+import { freshCategory, next, visible, pendingReason, podium, nextLabel, hallOpen, revealStarted } from "../show.js";
+
+const MAX_VOTER_SOCKETS = 2000;
+const MAX_SOCKETS_PER_IP = 600; // hele salen deler ofte én IP bak wifi
+const LIMITS = {
+  badCodePerIp: { n: 20, ms: 60_000 },
+  votesPerSession: { n: 6, ms: 10_000 },
+  requestsPerIp: { n: 600, ms: 10_000 },
+};
+const BROADCAST_MS = 250;
+const HISTORY = 40;
+
+export class VoteRoom extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec("CREATE TABLE IF NOT EXISTS votes (cat TEXT NOT NULL, sid TEXT NOT NULL, entry TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (cat, sid))");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS verified (sid TEXT PRIMARY KEY)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
+    this.buckets = new Map();
+    this.timer = null;
+    this.ready = null; // fremdriften for nedlasting på storskjermen, bare i minnet
+  }
+
+  // ---- Lagring ----
+
+  get(k, fallback) {
+    const row = this.sql.exec("SELECT v FROM meta WHERE k = ?", k).toArray()[0];
+    return row ? JSON.parse(row.v) : fallback;
+  }
+
+  put(k, v) {
+    this.sql.exec("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", k, JSON.stringify(v));
+  }
+
+  state() {
+    return this.get("state", {
+      cat: "foto",
+      pause: false,
+      showJoin: false,
+      last: null,
+      cats: Object.fromEntries(CATEGORY_IDS.map((id) => [id, freshCategory([])])),
+    });
+  }
+
+  async settings() {
+    const value = await this.env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(SETTINGS_KEY).first("value");
+    return mergeSettings(value ? JSON.parse(value) : null);
+  }
+
+  opts(settings) {
+    return { whyFirst: settings.whyFirst, juryReveal: settings.juryReveal, webWeight: Math.round(settings.wN / 10) * 10 };
+  }
+
+  // ---- Grenser (bare i minnet) ----
+
+  hit(key, lim) {
+    const now = Date.now();
+    let b = this.buckets.get(key);
+    if (!b || now - b.t > lim.ms) b = { t: now, n: 0 };
+    b.n++;
+    this.buckets.set(key, b);
+    if (this.buckets.size > 50_000) this.buckets.clear();
+    return b.n <= lim.n;
+  }
+
+  // ---- Stemming i salen ----
+
+  async isVerified(sid) {
+    return this.sql.exec("SELECT 1 FROM verified WHERE sid = ?", sid).toArray().length > 0;
+  }
+
+  // Offentlig: kategorien som er åpen for stemming, med bidragene. Ingen poeng.
+  async publicInfo() {
+    const st = this.state();
+    const c = st.cats[st.cat];
+    const data = this.get(`data:${st.cat}`, null);
+    return {
+      cat: st.cat,
+      open: hallOpen(c),
+      closeAt: c.closeAt,
+      entries: data && (c.phase === "open") ? data.entries.map((e) => ({ id: e.id, title: e.title, by: e.by })) : [],
+    };
+  }
+
+  async vote({ sid, ipKey, code, entry, verified }) {
+    if (!this.hit(`ip:${ipKey}`, LIMITS.requestsPerIp)) return { status: 429, error: "Mange stemmer fra samme nett. Prøv igjen om litt." };
+    const st = this.state();
+    const c = st.cats[st.cat];
+    if (!hallOpen(c)) return { status: 409, error: "Stemmingen er stengt" };
+    if (code !== c.code) {
+      if (!this.hit(`bad:${ipKey}`, LIMITS.badCodePerIp)) return { status: 429, error: "For mange feil koder. Vent et minutt." };
+      return { status: 403, error: "Feil kode. Koden står på storskjermen." };
+    }
+    if (!this.hit(`s:${sid}`, LIMITS.votesPerSession)) return { status: 429, error: "Vent litt før du endrer stemmen igjen." };
+    if (!c.entries.includes(entry)) return { status: 400, error: "Ukjent bidrag" };
+    if (verified) this.sql.exec("INSERT OR IGNORE INTO verified (sid) VALUES (?)", sid);
+    this.sql.exec(
+      "INSERT INTO votes (cat, sid, entry, at) VALUES (?, ?, ?, ?) ON CONFLICT(cat, sid) DO UPDATE SET entry = excluded.entry, at = excluded.at",
+      st.cat, sid, entry, Date.now(),
+    );
+    this.schedule();
+    return { status: 200, entry };
+  }
+
+  tally(cat) {
+    const out = {};
+    for (const r of this.sql.exec("SELECT entry, COUNT(*) AS n FROM votes WHERE cat = ? GROUP BY entry", cat)) out[r.entry] = r.n;
+    return out;
+  }
+
+  // ---- Data fra D1 ----
+
+  // Henter godkjente bidrag, jurygruppene, poengene, begrunnelsene og internettstemmene for en kategori
+  async loadCategory(cat) {
+    const db = this.env.DB;
+    const { results: entries } = await db.prepare(
+      `SELECT e.id, e.title, e.url, e.file_type, u.name AS by FROM entries e JOIN users u ON u.id = e.user_id
+       WHERE e.status = 'approved' AND e.category = ? ORDER BY e.created_at`,
+    ).bind(cat).all();
+    const { results: groups } = await db.prepare(`SELECT id, name, share_${cat} AS share FROM jury_groups ORDER BY created_at`).all();
+    const { results: scoreRows } = await db.prepare(
+      `SELECT s.* FROM jury_scores s JOIN entries e ON e.id = s.entry_id WHERE e.category = ? AND e.status = 'approved'`,
+    ).bind(cat).all();
+    const { results: webRows } = await db.prepare("SELECT entry_id, COUNT(*) AS n FROM web_votes WHERE category = ? GROUP BY entry_id").bind(cat).all();
+    const scores = {};
+    const reasons = {};
+    for (const s of scoreRows) {
+      (scores[s.entry_id] ??= {})[s.group_id] = { sc: [s.c1, s.c2, s.c3, s.c4], inh: s.inhabil === 1 };
+      if (!s.inhabil && s.reason) (reasons[s.entry_id] ??= {})[s.group_id] = s.reason;
+    }
+    return {
+      entries: entries.map((e) => ({ id: e.id, title: e.title, by: e.by, url: e.url, fileType: e.file_type, reasons: reasons[e.id] ?? {} })),
+      groups: groups.map((g) => ({ id: g.id, name: g.name, share: g.share })),
+      scores,
+      web: Object.fromEntries(webRows.map((r) => [r.entry_id, r.n])),
+    };
+  }
+
+  // ---- Kommandoer fra kontrollen og fjernkontrollen ----
+
+  async command(action, args, actor) {
+    const st = this.state();
+    const settings = await this.settings();
+    const opts = this.opts(settings);
+    const cat = st.cat;
+    let c = st.cats[cat];
+    const log = (what) => this.audit(actor, what, cat);
+    const remember = () => {
+      const hist = this.get("hist", []);
+      hist.push({ cat, c, last: st.last });
+      this.put("hist", hist.slice(-HISTORY));
+    };
+
+    switch (action) {
+      case "prepare": {
+        // Henter bidragene på nytt. Bare før avsløringen har startet, ellers kunne poengene endres.
+        if (revealStarted(c)) return { error: "Avsløringen har startet. Kategorien kan ikke lastes på nytt." };
+        const data = await this.loadCategory(cat);
+        this.put(`data:${cat}`, data);
+        st.cats[cat] = { ...freshCategory(data.entries.map((e) => e.id)), phase: c.phase, code: c.code, closeAt: c.closeAt };
+        await log(`Klargjorde ${catName(cat)} med ${data.entries.length} bidrag`);
+        break;
+      }
+      case "category": {
+        if (!CATEGORY_IDS.includes(args.cat)) return { error: "Ukjent kategori" };
+        st.cat = args.cat;
+        st.last = null;
+        break;
+      }
+      case "open": {
+        if (revealStarted(c)) return { error: "Avsløringen har startet" };
+        if (!this.get(`data:${cat}`, null)) return { error: "Klargjør kategorien først" };
+        c = { ...c, phase: "open", code: c.code || newCode(), closeAt: null };
+        st.cats[cat] = c;
+        await log(`Åpnet stemmingen i ${catName(cat)}`);
+        this.put("state", st);
+        this.broadcast();
+        return { ok: true, code: c.code };
+      }
+      case "countdown": {
+        const seconds = Number(args.seconds);
+        if (c.phase !== "open" || !Number.isInteger(seconds) || seconds < 5 || seconds > 600) return { error: "Ugyldig nedtelling" };
+        c = { ...c, closeAt: Date.now() + seconds * 1000 };
+        st.cats[cat] = c;
+        await this.ctx.storage.setAlarm(c.closeAt);
+        await log(`Startet nedtelling på ${seconds} s i ${catName(cat)}`);
+        break;
+      }
+      case "newcode": {
+        if (revealStarted(c)) return { error: "Avsløringen har startet" };
+        c = { ...c, code: newCode() };
+        st.cats[cat] = c;
+        await log(`Ny kode for salen i ${catName(cat)}`);
+        break;
+      }
+      case "manual": {
+        // Stemmer for hånd: erstatter tallene fra salen og eventuelt internett for kategorien, før avsløringen
+        if (revealStarted(c)) return { error: "Avsløringen har startet" };
+        const counts = args.counts ?? {};
+        const clean = {};
+        for (const id of c.entries) {
+          const h = Number(counts[id]?.hall);
+          const w = counts[id]?.web === undefined || counts[id]?.web === "" ? null : Number(counts[id].web);
+          if (!Number.isInteger(h) || h < 0 || h > 9999 || (w !== null && (!Number.isInteger(w) || w < 0 || w > 99999))) return { error: "Tallene må være hele tall" };
+          clean[id] = { hall: h, web: w };
+        }
+        this.put(`manual:${cat}`, clean);
+        await log(`La inn stemmer for hånd i ${catName(cat)}: ${JSON.stringify(clean)}`);
+        break;
+      }
+      case "next": {
+        let r = next(c, this.get(`result:${cat}`, null), opts);
+        if (r.needsResult) {
+          await this.startReveal(cat, c, settings);
+          r = next(c, this.get(`result:${cat}`, null), opts);
+          await log(`Startet avsløringen i ${catName(cat)}. Salen er stengt, og poengene er låst.`);
+        } else remember();
+        st.cats[cat] = r.c;
+        if (r.last) st.last = r.last;
+        st.pause = false;
+        st.showJoin = false;
+        break;
+      }
+      case "undo": {
+        // Angrer visningen, ikke poengene: poengene og stemmene er låst når avsløringen har startet
+        const hist = this.get("hist", []);
+        const i = hist.findLastIndex((h) => h.cat === cat);
+        if (i < 0) return { error: "Ingenting å angre" };
+        const [h] = hist.splice(i, 1);
+        this.put("hist", hist);
+        if (!revealStarted(h.c) && revealStarted(c)) return { error: "Starten på avsløringen kan ikke angres" };
+        st.cats[cat] = h.c;
+        st.last = h.last;
+        await log(`Angret ett steg i ${catName(cat)}`);
+        break;
+      }
+      case "pause":
+        st.pause = !st.pause;
+        break;
+      case "join":
+        st.showJoin = !st.showJoin;
+        break;
+      default:
+        return { error: "Ukjent kommando" };
+    }
+    this.put("state", st);
+    this.broadcast();
+    return { ok: true };
+  }
+
+  // Når avsløringen starter: salen stenges, og poengene regnes én gang med jury, internett og salen
+  async startReveal(cat, c, settings) {
+    const data = this.get(`data:${cat}`, null) ?? (await this.loadCategory(cat));
+    const manual = this.get(`manual:${cat}`, null);
+    const hall = manual ? Object.fromEntries(Object.entries(manual).map(([id, m]) => [id, m.hall])) : this.tally(cat);
+    const web = manual && Object.values(manual).some((m) => m.web !== null)
+      ? Object.fromEntries(Object.entries(manual).map(([id, m]) => [id, m.web ?? data.web[id] ?? 0]))
+      : data.web;
+    const result = score({
+      entries: data.entries.map((e) => ({ id: e.id })),
+      groups: data.groups,
+      scores: data.scores,
+      hall,
+      web,
+      settings,
+    });
+    this.put(`result:${cat}`, result);
+    const stmts = data.entries.map((e) => this.env.DB.prepare(
+      `INSERT INTO hall_tallies (category, entry_id, votes, web_votes, manual) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (category, entry_id) DO UPDATE SET votes = excluded.votes, web_votes = excluded.web_votes, manual = excluded.manual,
+         saved_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
+    ).bind(cat, e.id, hall[e.id] ?? 0, web[e.id] ?? 0, manual ? 1 : 0));
+    if (stmts.length) await this.env.DB.batch(stmts);
+  }
+
+  async audit(actor, action, subject) {
+    await this.env.DB.prepare("INSERT INTO audit_log (actor, action, subject) VALUES (?, ?, ?)").bind(String(actor).slice(0, 200), action, subject).run();
+  }
+
+  async setReady(info) {
+    this.ready = { done: Number(info.done) || 0, total: Number(info.total) || 0, failed: Number(info.failed) || 0, at: Date.now() };
+    this.broadcast();
+    return { ok: true };
+  }
+
+  async alarm() {
+    this.broadcast();
+  }
+
+  // ---- Visningen ----
+
+  async view() {
+    const st = this.state();
+    const settings = await this.settings();
+    const opts = this.opts(settings);
+    const c = st.cats[st.cat];
+    const data = this.get(`data:${st.cat}`, { entries: [], groups: [] });
+    const result = this.get(`result:${st.cat}`, null);
+    const byId = Object.fromEntries(data.entries.map((e) => [e.id, e]));
+    const groupName = (gid) => data.groups.find((g) => g.id === gid)?.name ?? "";
+    const reason = pendingReason(c, result, opts);
+    const reasonText = reason
+      ? (reason.gid ? [{ group: groupName(reason.gid), text: byId[reason.id]?.reasons[reason.gid] ?? "" }]
+        : Object.entries(byId[reason.id]?.reasons ?? {}).map(([gid, text]) => ({ group: groupName(gid), text })))
+      : null;
+    const hallVotes = Object.values(this.tally(st.cat)).reduce((a, b) => a + b, 0);
+    return {
+      cat: st.cat,
+      catName: catName(st.cat),
+      phase: c.phase,
+      pause: st.pause,
+      showJoin: st.showJoin,
+      code: c.phase === "open" ? c.code : null,
+      closeAt: c.closeAt,
+      now: Date.now(),
+      voters: this.ctx.getWebSockets("voter").length,
+      hallVotes,
+      present: c.show >= 0 ? byId[c.entries[c.show]] ?? null : null,
+      presentIndex: c.show,
+      count: c.entries.length,
+      group: c.phase === "jury" && result && opts.juryReveal === "group" && result.activeGroups.length > 1 ? groupName(result.activeGroups[c.jg]) : null,
+      rows: visible(c, result, opts).map((r) => ({ ...r, title: byId[r.id]?.title ?? "", by: byId[r.id]?.by ?? "" })),
+      last: st.last,
+      reason: reason ? { title: byId[reason.id]?.title ?? "", by: byId[reason.id]?.by ?? "", texts: reasonText } : null,
+      podium: podium(c, result).map((p) => ({ ...p, title: byId[p.id]?.title ?? "", by: byId[p.id]?.by ?? "" })),
+      label: nextLabel(c, result, opts),
+      prepared: c.entries.length > 0,
+      manual: !!this.get(`manual:${st.cat}`, null),
+      ready: this.ready,
+      categories: CATEGORIES.map((k) => ({ id: k.id, name: k.name, phase: st.cats[k.id].phase, count: st.cats[k.id].entries.length })),
+      files: data.entries.map((e) => ({ id: e.id, fileType: e.fileType })),
+    };
+  }
+
+  schedule() {
+    if (this.timer) return;
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.broadcast();
+    }, BROADCAST_MS);
+  }
+
+  async broadcast() {
+    const view = await this.view();
+    const full = JSON.stringify({ type: "view", view });
+    const small = JSON.stringify({ type: "voter", cat: view.cat, open: view.phase === "open" && (!view.closeAt || Date.now() < view.closeAt), closeAt: view.closeAt });
+    for (const ws of this.ctx.getWebSockets("screen")) try { ws.send(full); } catch {}
+    for (const ws of this.ctx.getWebSockets("voter")) try { ws.send(small); } catch {}
+  }
+
+  // ---- WebSocket ----
+
+  async fetch(request) {
+    const role = request.headers.get("x-role");
+    const ipKey = request.headers.get("x-ip-key") || "";
+    if (role === "voter") {
+      if (this.ctx.getWebSockets("voter").length >= MAX_VOTER_SOCKETS) return new Response("full", { status: 503 });
+      if (this.ctx.getWebSockets(`ip:${ipKey}`).length >= MAX_SOCKETS_PER_IP) return new Response("limited", { status: 429 });
+    }
+    const pair = new WebSocketPair();
+    this.ctx.acceptWebSocket(pair[1], [role === "screen" ? "screen" : "voter", `ip:${ipKey}`]);
+    pair[1].serializeAttachment({ msgs: 0, t: Date.now() });
+    if (role === "screen") pair[1].send(JSON.stringify({ type: "view", view: await this.view() }));
+    else this.schedule();
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  // Klientene sender bare «ping». Store eller hyppige meldinger lukker forbindelsen.
+  async webSocketMessage(ws, msg) {
+    const a = ws.deserializeAttachment() ?? { msgs: 0, t: Date.now() };
+    const now = Date.now();
+    if (now - a.t > 1000) {
+      a.t = now;
+      a.msgs = 0;
+    }
+    a.msgs++;
+    ws.serializeAttachment(a);
+    const size = typeof msg === "string" ? msg.length : msg.byteLength;
+    if (size > 64 || a.msgs > 5) {
+      ws.close(1008, "policy");
+      return;
+    }
+    if (msg === "ping") ws.send("pong");
+  }
+
+  async webSocketClose(ws, code) {
+    try {
+      ws.close(code, "bye");
+    } catch {}
+    this.schedule();
+  }
+}
+
+const catName = (id) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
+const newCode = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));

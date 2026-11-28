@@ -14,7 +14,7 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash",
-    "run_worker_first": ["/api/*", "/regler", "/personvern", "/delta", "/logg-inn", "/logg-inn/*", "/logg-ut", "/mine", "/mine/*", "/send-inn", "/admin", "/admin/*", "/jury", "/jury/*", "/stem-nett", "/stem-nett/*"]
+    "run_worker_first": ["/api/*", "/regler", "/personvern", "/delta", "/logg-inn", "/logg-inn/*", "/logg-ut", "/mine", "/mine/*", "/send-inn", "/admin", "/admin/*", "/jury", "/jury/*", "/stem-nett", "/stem-nett/*", "/stem", "/ws/*", "/skjerm", "/skjerm/*", "/kontroll", "/fjernkontroll"]
   },
   "vars": {
     "ENVIRONMENT": "production",
@@ -34,6 +34,9 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Kåringen: ett VoteRoom per miljø (stemming i salen, storskjerm og kontroll). SQLite-lagring i objektet.
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "VoteRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["VoteRoom"] }],
   // Originalfilene, i EU. Bare Workeren har tilgang.
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "competition-media", "jurisdiction": "eu" }],
   // E-post med Cloudflare Email Service fra konkurranse.hpgt.com. Lokalt vises e-posten i konsollen i stedet for å sendes.
@@ -61,6 +64,7 @@
           "migrations_dir": "migrations"
         }
       ],
+      "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "VoteRoom" }] },
       "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "competition-media-staging", "jurisdiction": "eu" }],
       "send_email": [{ "name": "EMAIL" }],
       "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } }
