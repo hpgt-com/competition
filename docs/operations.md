@@ -25,8 +25,9 @@ forhåndsvisningsadressene er av i begge. Testmiljøet har `X-Robots-Tag: noinde
 | `.github/workflows/scorecard.yml` | `analysis` | OpenSSF Scorecard hver mandag |
 | `.github/workflows/dependabot-automerge.yml` | `automerge` | Automatisk merge av patch og minor for GitHub Actions |
 
-`deploy.yml` kjører bare når repovariabelen `DEPLOY_ENABLED` er `true`. Jobben `publish` installerer bare Wrangler
-fra `deploy/package-lock.json` og kjører ingen annen npm-kode fra repoet.
+`deploy.yml` kjører bare når repovariabelen `DEPLOY_ENABLED` er `true`. Byggjobben pakker Workeren med avhengighetene.
+Jobben `publish` installerer bare Wrangler fra `deploy/package-lock.json` og publiserer den ferdige pakken
+(`--no-bundle`), så den kjører ingen annen kode fra repoet.
 
 Oppdateringer av npm-pakker (også Wrangler) merges for hånd i fase 1. Ende-til-ende-testene og
 `wrangler deploy --dry-run` dekker det som publiseres, så automatisk merge av patch og minor for npm kan slås på i

@@ -25,3 +25,4 @@ __pycache__/
 
 # Wrangler (lokal database og bygg)
 .wrangler/
+/worker/
