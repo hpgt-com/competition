@@ -53,14 +53,14 @@ En eier gjør dette én gang. Rekkefølgen står også i `docs/build-plan.md` (�
 3. **Cloudflare-tokenene** lages for hånd under Manage Account → Account API Tokens → Create Token → Custom token,
    ett per miljø, så tokenet for testmiljøet ikke kan publisere til drift eller til de andre Workerne i kontoen:
 
-   | Token | Workers | D1 | Ligger i miljøet |
+   | Token | Policy for Workers | Policy for D1 | Ligger i miljøet |
    |---|---|---|---|
-   | `competition-publish-staging` | Rollen *Editor* for Workeren `competition-staging` | *Editor* for databasen `competition-staging` | `staging` |
-   | `competition-publish` | Rollen *Editor* for Workeren `competition` | *Editor* for databasen `competition` | `production` |
+   | `competition-publish-staging` | Specified Workers → `competition-staging`, *Individual Workers Editor* | Entire Account, *D1 Write* | `staging` |
+   | `competition-publish` | Specified Workers → `competition`, *Individual Workers Editor* | Entire Account, *D1 Write* | `production` |
 
-   *Editor* kan publisere en Worker som finnes, men ikke lage eller slette Workere. Workerne finnes fra før (punkt 5).
-   Tilbyr D1 ikke tilgang til én database, brukes *Editor* for alle D1-databasene. Begge har utløpsdatoen i
-   `expiry.json` i operations. Tokenene og konto-ID-en legges som secrets:
+   *Individual Workers Editor* kan publisere den ene Workeren, men ikke lage eller slette Workere. Workerne finnes fra
+   før (punkt 5). D1 kan ikke begrenses til én database, så begge tokenene kan skrive til alle D1-databasene i kontoen.
+   Utløpsdatoen er 31. januar 2028 og står i `expiry.json` i operations. Tokenene og konto-ID-en legges som secrets:
 
    ```bash
    gh secret set CLOUDFLARE_API_TOKEN --env staging --repo hpgt-com/competition      # competition-publish-staging
