@@ -23,7 +23,7 @@
     // Turnstile-widgeten «konkurranse.hpgt.com» (forhåndsklarering for sonen hpgt.com). Hemmeligheten TURNSTILE_SECRET
     // ligger som secret på Workeren, ikke her.
     "TURNSTILE_SITEKEY": "0x4AAAAAAGXb4Ey4gt5Q5kQ1",
-    // Cloudflare Access for /admin, /skjerm, /kontroll og /fjernkontroll: AUD-taggen til appen «Konkurranse: styret»
+    // Cloudflare Access for /admin, /skjerm, /kontroll og /fjernkontroll: AUD-taggen til appen «Konkurranse: admin»
     // (docs/operations.md). Ikke hemmelig. Tom AUD betyr at admin er stengt.
     "ACCESS_TEAM_DOMAIN": "hpgt.cloudflareaccess.com",
     "ACCESS_AUD": "5a07ee5bf9fc383bd0d0a08aece06f079e984a6276ea4e6ebf2ca67c599f1806",
