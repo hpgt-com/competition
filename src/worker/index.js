@@ -682,15 +682,12 @@ const normCode = (v) => String(v ?? "").replace(/\D/g, "").slice(0, 6);
 
 async function hallPage(request, env) {
   const info = await room(env).publicInfo();
-  const sid = getCookie(request, HALL_COOKIE);
-  const verified = HALL_SID.test(sid ?? "") ? await room(env).isVerified(sid) : false;
   const p = new URL(request.url).searchParams;
   const msg = p.get("stemt") ? { kind: "ok", text: "Stemmen er registrert. Du kan endre den til stemmingen stenger." }
     : p.get("feil") ? { kind: "error", text: p.get("feil").slice(0, 200) } : null;
   return view(env, request, "Stem", renderVote({
     info,
     code: normCode(p.get("k") ?? getCookie(request, "kode")),
-    verified,
     sitekey: env.TURNSTILE_SITEKEY ?? "",
     testToken: testMode(env, request) ? "test-pass" : null,
     chosen: p.get("stemt"),

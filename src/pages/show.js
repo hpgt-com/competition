@@ -2,8 +2,11 @@
 // (public/assets/js/) med oppdateringer over WebSocket. Stemmesiden for salen virker også uten JavaScript.
 import { html } from "./html.js";
 
-export function renderVote({ info, code, verified, sitekey, testToken, chosen, msg }) {
-  const turnstile = !verified;
+// Turnstile vises alltid mens stemmingen er åpen: serveren sjekker tokenet bare første gang en mobil stemmer, men
+// widgeten fornyer klareringen (forhåndsklarering), så brannmurregelen for stemmer ikke stopper en mobil som endrer
+// stemmen etter at klareringen har gått ut (docs/competition.md i hpgt-com/operations).
+export function renderVote({ info, code, sitekey, testToken, chosen, msg }) {
+  const turnstile = true;
   return html`
     <h1>Stem</h1>
     ${msg ? html`<p class="notice ${msg.kind}" role="${msg.kind === "error" ? "alert" : "status"}">${msg.text}</p>` : ""}
