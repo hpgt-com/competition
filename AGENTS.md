@@ -39,4 +39,8 @@ annet `innerHTML` og innebygd skript. Bygg på nytt etter retningslinjene, og br
 - Logger og lagrede data inneholder ikke IP-adresser. Grenser per IP holdes bare i minnet.
 - Tekster brukerne ser, er på norsk (bokmål). Kode, mapper, felt og ressurser er på engelsk.
 - Sikkerhetshodene står bare i `src/headers.js`. Bygget skriver `dist/_headers` derfra, og Workeren bruker samme fil.
-- Workeren kjører bare for `/api/*` (`run_worker_first`). Statiske filer går utenom den og teller ikke mot døgnkvoten.
+- Workeren kjører bare for stiene i `run_worker_first` i `wrangler.jsonc`. Statiske filer går utenom den og teller ikke mot
+  døgnkvoten.
+- Poengberegningen er `src/scoring.js`. `test/scoring.test.js` sammenligner den med `calc` i prototypen, og den testen
+  skal alltid gå grønt.
+- HTML som lages på serveren, bygges med malfunksjonen `html` i `src/pages/html.js`, som escaper alle verdier.

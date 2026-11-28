@@ -75,3 +75,21 @@ test("statiske sider tar ikke imot POST", async () => {
   const res = await req("/", { method: "POST", body: "x" });
   assert.ok([404, 405].includes(res.status), `fikk ${res.status}`);
 });
+
+for (const path of ["/regler", "/personvern"]) {
+  test(`${path} lages av Workeren og tar bare imot GET og HEAD`, async () => {
+    const res = await req(path);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("content-type"), /^text\/html/);
+    assert.equal(res.headers.get("cache-control"), "public, max-age=300");
+    const post = await req(path, { method: "POST", body: "x" });
+    assert.equal(post.status, 405);
+    assert.equal(post.headers.get("allow"), "GET, HEAD");
+  });
+}
+
+test("innstillinger lagret i D1 brukes i reglene", async () => {
+  // Databasen er lokal og tom: standardverdiene gjelder, og fristen står som i prototypen
+  const text = await (await req("/regler")).text();
+  assert.match(text, /innen 15\. oktober 2027 kl\. 18:00/);
+});

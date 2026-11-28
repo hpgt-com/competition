@@ -24,6 +24,9 @@ npm run dev
 |---|---|
 | `public/` | Statiske sider, stilark og ikoner. Kopieres til `dist/` av bygget |
 | `src/headers.js` | Sikkerhetshodene, felles for statiske filer og Workeren |
+| `src/scoring.js` | Poengberegningen |
+| `src/settings.js` | Innstillingene for året |
+| `src/pages/` | Reglene og personvernerklæringen, laget på serveren |
 | `src/worker/` | Workeren (`/api/*`) |
 | `migrations/` | D1-migreringene |
 | `scripts/` | Bygget (`build.mjs`) og kontrollene i det (`lib/checks.mjs`) |

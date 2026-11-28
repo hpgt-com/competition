@@ -11,6 +11,8 @@ const PATHS = {
   "/finnes-ikke": 404,
   "/api/health": 200,
   "/api/finnes-ikke": 404,
+  "/regler": 200,
+  "/personvern": 200,
 };
 
 let server;

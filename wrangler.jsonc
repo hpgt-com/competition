@@ -1,5 +1,5 @@
 // Cloudflare Worker for konkurranse.hpgt.com (driftsmiljøet, øverst) og testadressen (env.staging).
-// Statiske filer fra ./dist (scripts/build.mjs). Bare /api/* kjører Workeren (src/worker/index.js).
+// Statiske filer fra ./dist (scripts/build.mjs). Bare /api/*, /regler og /personvern kjører Workeren (src/worker/index.js).
 // Adressene er egne domener satt i dashbordet (docs/operations.md). workers.dev og forhåndsvisningsadressene er av.
 // D1-databasene ligger i EU (jurisdiction eu), og ID-ene står her (docs/operations.md). ID-ene er ikke hemmelige.
 {
@@ -14,7 +14,7 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/regler", "/personvern"]
   },
   "vars": { "ENVIRONMENT": "production" },
   "d1_databases": [
