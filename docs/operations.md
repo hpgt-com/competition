@@ -40,14 +40,16 @@ En eier gjør dette én gang. Rekkefølgen står også i `docs/build-plan.md` (�
 1. **Repoet** lages fra `hpgt-com/repo-template` og legges til i `github.json` i operations med de påkrevde sjekkene
    `build`, `e2e`, `dependency-review`, `workflow-security` og CodeQL. Miljøene `staging` og `production` (bare `main`)
    står der også.
-2. **D1-databasene** lages, og ID-ene settes i `wrangler.jsonc` i en pull request:
+2. **D1-databasene** `competition-staging` og `competition` ligger i kontoen HPGT med `jurisdiction: eu`, så
+   personopplysningene lagres og behandles i EU. Jurisdiksjonen kan ikke endres etter at databasen er laget. ID-ene står
+   i `wrangler.jsonc`. Lages de på nytt:
 
    ```bash
-   npx wrangler d1 create competition-staging
-   npx wrangler d1 create competition
+   npx wrangler d1 create competition-staging --jurisdiction eu
+   npx wrangler d1 create competition --jurisdiction eu
    ```
 
-   Publiseringen stopper så lenge ID-ene er nuller.
+   Publiseringen stopper så lenge ID-ene i `wrangler.jsonc` er nuller.
 3. **Cloudflare-tokenet** `competition-publish` lages for hånd under Manage Account → Account API Tokens, med
    *Workers Scripts: Edit* og *D1: Edit* for kontoen HPGT og utløpsdato. Tokenet og konto-ID-en legges som secrets i
    begge miljøene:
