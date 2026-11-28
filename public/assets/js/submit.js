@@ -50,7 +50,7 @@ async function readMeta(file) {
       if (info) Object.assign(m, info);
     }
   } catch {
-    // Kunne ikke leses i denne nettleseren: sjekkes av styret
+    // Kunne ikke leses i denne nettleseren: sjekkes av arrangøren
   }
   return m;
 }

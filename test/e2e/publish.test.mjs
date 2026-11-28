@@ -6,7 +6,7 @@ import { setup, loginAs } from "./helpers.mjs";
 
 let env;
 let admin;
-const ADMIN = { extraHTTPHeaders: { "x-test-admin": "styret@example.com" } };
+const ADMIN = { extraHTTPHeaders: { "x-test-admin": "admin@example.com" } };
 before(async () => {
   env = await setup();
   admin = await (await env.newContext(ADMIN)).newPage();

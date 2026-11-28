@@ -109,10 +109,11 @@ JWT-en mot teamet `hpgt.cloudflareaccess.com` og AUD-taggen i `ACCESS_AUD` i `wr
 
 | App i Zero Trust | Adresse | AUD i `wrangler.jsonc` |
 |---|---|---|
-| «Konkurranse: styret» | konkurranse.hpgt.com | Øverst |
-| «Konkurranse: styret (test)» | konkurranse-test.hpgt.com | Under `env.staging` |
+| «Konkurranse: admin» | konkurranse.hpgt.com | Øverst |
+| «Konkurranse: admin (test)» | konkurranse-test.hpgt.com | Under `env.staging` |
 
-Policyen «Styret» tillater e-postadressene til administratorene, minst to. En ny administrator legges til i Zero Trust →
+Policyen «Administratorer» tillater e-postadressene til dem som har ansvaret for konkurransen. Planen sier minst to, så
+en administrator kan ta over. En ny administrator legges til i Zero Trust →
 Access → Applications → appen → Policies. Lages appen på nytt, endres AUD-taggen, og den settes i `wrangler.jsonc` i en
 pull request.
 
@@ -144,15 +145,15 @@ avsløringen kan ikke angres.
 
 Etter kåringen: `/admin/publiser` viser siden som lages, velg hva som skal med, og trykk «Lag pull request». Bildene
 skaleres i nettleseren til maks 2400 px som JPEG uten EXIF og GPS. Pull requesten i hpgt-web har siden
-`src/content/pages/konkurranser/ÅR.md` og bildene under `public/media/competitions/ÅR/entries/`. Styret ser over og
+`src/content/pages/konkurranser/ÅR.md` og bildene under `public/media/competitions/ÅR/entries/`. En med tilgang til hpgt-web ser over og
 fletter. Videoene blir liggende i R2 og lenkes fra YouTube og Instagram.
 
 Uten GitHub-appen: «Last ned pakke» gir en ZIP med de samme stiene, som pakkes ut i roten av hpgt-web og legges inn i
 en pull request for hånd.
 
-### GitHub-appen «HPGT Kåring» (manuelt, én gang)
+### GitHub-appen «HPGT Competition» (manuelt, én gang)
 
-1. hpgt-com → Settings → Developer settings → GitHub Apps → New GitHub App: navn «HPGT Kåring», Webhook av, «Only on
+1. hpgt-com → Settings → Developer settings → GitHub Apps → New GitHub App: navn «HPGT Competition», Webhook av, «Only on
    this account». Repository permissions: Contents og Pull requests = Read and write. Ingenting annet.
 2. Generate a private key, og Install App → hpgt-com → «Only select repositories» → hpgt-web.
 3. App ID og installasjons-ID settes i `GH_APP_ID` og `GH_APP_INSTALLATION_ID` i `wrangler.jsonc` i en pull request (ikke

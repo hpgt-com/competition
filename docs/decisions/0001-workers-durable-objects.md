@@ -7,7 +7,7 @@
 Foto- og videokonkurransen 2027 trenger innsending av store filer, jury med begrunnelser, stemming fra mobil i salen
 i sanntid og en kåring på storskjerm. Retningslinjene sier at det ikke skal være database, innlogging eller adminpanel
 før det trengs. Her trengs alle tre: stemmer og poeng må telles nøyaktig og ikke kunne endres, og deltakere, jury og
-styret må ha hver sin tilgang.
+administratorene må ha hver sin tilgang.
 
 ## Beslutning
 En Worker (`competition`) på konkurranse.hpgt.com med statiske sider, ett Durable Object (`VoteRoom`) per avstemning,

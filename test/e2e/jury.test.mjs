@@ -1,5 +1,5 @@
 // Fase 4: to jurygrupper leverer hver for seg, poengene kan ikke endres etterpå, og både juryens poeng og
-// internettstemmene låses automatisk når perioden stenger. Datoene settes av styret i /admin/innstillinger.
+// internettstemmene låses automatisk når perioden stenger. Datoene settes av en administrator i /admin/innstillinger.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { setup, loginAs, cspViolations, axe } from "./helpers.mjs";
@@ -8,7 +8,7 @@ let env;
 let admin;
 before(async () => {
   env = await setup();
-  admin = await (await env.newContext({ extraHTTPHeaders: { "x-test-admin": "styret@example.com" } })).newPage();
+  admin = await (await env.newContext({ extraHTTPHeaders: { "x-test-admin": "admin@example.com" } })).newPage();
 });
 after(() => env.close());
 
@@ -64,7 +64,7 @@ async function score(page, title, values, reason) {
 }
 
 test("jury og internettstemming fra start til låsing", async () => {
-  // To deltakere sender inn, og styret godkjenner
+  // To deltakere sender inn, og en administrator godkjenner
   const a = await submitPhoto("anna@example.com", "Anna", "Nordlys");
   const b = await submitPhoto("bjorn@example.com", "Bjørn", "Midnattsol");
   await admin.goto(`${env.origin}/admin/bidrag`);
@@ -135,7 +135,7 @@ test("jury og internettstemming fra start til låsing", async () => {
 
   await admin.goto(`${env.origin}/admin/jury`);
   assert.match(await text(admin), /Fotoklubben[\s\S]*Levert[\s\S]*Avisa[\s\S]*Levert[\s\S]*Reserve[\s\S]*1 vurderinger mangler/);
-  assert.match(await text(admin), /Foto 1/, "styret ser bare totalen");
+  assert.match(await text(admin), /Foto 1/, "administratorene ser bare totalen");
 
   // Perioden stenger: juryen og internettstemmene låses av seg selv
   await setSettings({ webTo: "2026-01-05T00:00" });

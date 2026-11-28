@@ -95,7 +95,7 @@ export async function deliver(env, group, member, settings) {
   return { ok: true };
 }
 
-// ---- Styrets oppsett av gruppene ----
+// ---- Administratorenes oppsett av gruppene ----
 
 const clean = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 

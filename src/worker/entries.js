@@ -1,4 +1,4 @@
-// Bidragene: opprettelse, opplasting i deler, ferdigstilling, tilbaketrekking og styrets godkjenning.
+// Bidragene: opprettelse, opplasting i deler, ferdigstilling, tilbaketrekking og godkjenningen.
 //
 // Filene lastes opp i deler gjennom Workeren til R2 (multipart upload med R2-bindingen), ikke med signerte adresser.
 // Da trengs ingen R2-nøkkel som hemmelighet (beslutning 0004). Hver del er på UPLOAD_PART_MB (16 MB), godt under
@@ -132,7 +132,7 @@ export async function listOwnEntries(env, user) {
   return results;
 }
 
-// Styret: alle bidrag som er lastet opp, med deltakeren
+// Administratorene: alle bidrag som er lastet opp, med deltakeren
 export async function listAllEntries(env) {
   const { results } = await env.DB.prepare(
     `SELECT e.id, e.category, e.title, e.description, e.url, e.status, e.reject_reason, e.file_name, e.file_type, e.file_size,

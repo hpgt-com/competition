@@ -29,7 +29,7 @@ export async function webTally(env, category) {
   return Object.fromEntries(results.map((r) => [r.entry_id, r.n]));
 }
 
-// Bare totalen per kategori, til styret, så ingen ser hvem som leder før kåringen
+// Bare totalen per kategori, til administratorene, så ingen ser hvem som leder før kåringen
 export async function webTotals(env) {
   const { results } = await env.DB.prepare("SELECT category, COUNT(*) AS n FROM web_votes GROUP BY category").all();
   return Object.fromEntries(results.map((r) => [r.category, r.n]));
