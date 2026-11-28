@@ -39,6 +39,8 @@ innebygd skript, publiseres ikke, og er bare fasit for oppførsel.
 | `/stem`, `/ws/stem` | `GET`, `POST` | Stemming i salen: kode per kategori, Turnstile første gang en mobil stemmer, økt i `s` (Path=/stem), grenser per økt (6 på 10 s), per IP (600 stemmer og 600 forbindelser på 10 s, salen deler IP) og for feil kode (20 i minuttet per IP). IP-adressene holdes bare i minnet i `VoteRoom` som SHA-256. Stengt når avsløringen starter eller nedtellingen er ute |
 | `/skjerm`, `/skjerm/qr.svg`, `/skjerm/fil/:id`, `/kontroll`, `/fjernkontroll`, `/ws/skjerm`, `/api/show`, `/api/show/ready` | `GET`, `POST` | Access og kontroll av JWT. Storskjermen har egen CSP med `blob:` for bilder og video fra Cache Storage. Klientene på WebSocket kan bare sende `ping`, og store eller hyppige meldinger lukker forbindelsen |
 
+| `/admin/publiser`, `/api/admin/publish`, `/admin/aar`, `/admin/sikkerhetskopi`, `/admin/gjenopprett`, `/admin/slett`, `/admin/nullstill` | `GET`, `POST` | Access. Publiseringen tar bare imot JPEG-bilder med stiene appen selv har beregnet. Gjenoppretting bare inn i en tom database. Sletting og nullstilling krever at ordet skrives inn |
+
 Alle forespørsler som endrer noe, krever `Origin` fra egen side. Kroppen leses med tak.
 
 ### Økter og tokens
@@ -64,6 +66,7 @@ forespørselen.
 |---|---|---|
 | `CLOUDFLARE_API_TOKEN` | GitHub-miljøene `staging` og `production`, ett token i hvert | *Individual Workers Editor* bare for Workeren i det miljøet, og *D1 Write* for kontoen (D1 kan ikke begrenses til én database), med utløpsdato (`docs/operations.md`) |
 | `CLOUDFLARE_ACCOUNT_ID` | Samme miljøer | Ikke hemmelig, men følger tokenet |
+| `GITHUB_APP_PRIVATE_KEY` | Secret på Workeren `competition` | Nøkkelen til GitHub-appen «HPGT Kåring», som bare har Contents og Pull requests (skrive) på hpgt-web. Tokenet appen får, varer én time og gjelder bare hpgt-web |
 | `TURNSTILE_SECRET` | Secret på Workerne `competition` og `competition-staging` | Hemmeligheten til Turnstile-widgeten «konkurranse.hpgt.com». Settes i Cloudflare, aldri i repoet |
 
 Bare jobben `publish` i `.github/workflows/deploy.yml` får tokenet, og den kjører bare Wrangler fra

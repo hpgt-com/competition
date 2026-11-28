@@ -43,7 +43,7 @@ export function renderAdminEntries(admin, entries, msg) {
 export { catName };
 
 export function adminNav(path) {
-  const links = [["/admin/bidrag", "Bidrag"], ["/admin/jury", "Jury"], ["/admin/innstillinger", "Innstillinger"], ["/admin/logg", "Logg"]];
+  const links = [["/admin/bidrag", "Bidrag"], ["/admin/jury", "Jury"], ["/admin/innstillinger", "Innstillinger"], ["/admin/publiser", "Publiser"], ["/admin/aar", "Året"], ["/admin/logg", "Logg"], ["/kontroll", "Kontroll"]];
   return html`<nav aria-label="Admin"><ul class="tabs">${links.map(([href, label]) => html`<li><a href="${href}"${href === path ? html` aria-current="page"` : ""}>${label}</a></li>`)}</ul></nav>`;
 }
 
@@ -175,4 +175,66 @@ export function settingsFromForm(form, current) {
     whyFirst: form.get("whyFirst") === "1",
     prizes,
   };
+}
+
+export function renderAdminPublish({ settings, githubReady, notDone }) {
+  const options = [["winners", "Vinnere og premier"], ["scores", "Poengtabell"], ["jury", "Juryene"], ["images", "Innsendte bilder"], ["videos", "Videoer"], ["rules", "Regler"]];
+  return html`
+    <h1>Publiser på hpgt.com</h1>
+    ${adminNav("/admin/publiser")}
+    <p>Lager siden src/content/pages/konkurranser/${settings.year}.md i hpgt-web med bildene, skalert til maks 2400 px og uten
+      EXIF og GPS. Avsnitt og felt som er skrevet i Pages CMS (som Innledning og Sponsorer), blir stående. Ingenting publiseres
+      før styret fletter pull requesten.</p>
+    ${notDone.length ? html`<p class="notice error" role="alert">Kåringen er ikke ferdig i: ${notDone.join(", ")}. De kategoriene står uten resultater.</p>` : ""}
+    <form id="publish-form" class="form" data-github="${githubReady ? "1" : "0"}" data-year="${settings.year}">
+      <fieldset><legend>Ta med</legend>
+        ${options.map(([k, l]) => html`<label class="choice"><input type="checkbox" name="include" value="${k}" checked> ${l}</label>`)}
+      </fieldset>
+      <button type="button" id="publish-preview" class="secondary">Forhåndsvis</button>
+      <button type="button" id="publish-pr"${githubReady ? "" : html` disabled`}>Lag pull request</button>
+      <button type="button" id="publish-zip" class="secondary">Last ned pakke</button>
+    </form>
+    ${githubReady ? "" : html`<p class="hint">GitHub-appen «HPGT Kåring» er ikke satt opp. Last ned pakken og legg filene i hpgt-web med samme stier.</p>`}
+    <p id="publish-status" role="status"></p>
+    <h2>Forhåndsvisning</h2>
+    <pre id="publish-preview-text" class="preview" tabindex="0"></pre>
+    <script type="module" src="/assets/js/publish.js"></script>
+  `;
+}
+
+export function renderAdminYear({ settings, wiped, due, deletionDate, msg }) {
+  return html`
+    <h1>Året</h1>
+    ${adminNav("/admin/aar")}
+    ${notice(msg)}
+    <h2>Sikkerhetskopi</h2>
+    <p>Alle data unntatt innlogginger, som JSON. Filene i R2 er ikke med. Kopien inneholder personopplysninger og lagres
+      i klubbens Google Drive, ikke på egen PC.</p>
+    <p><a class="button" href="/admin/sikkerhetskopi">Last ned sikkerhetskopi</a></p>
+    <h2>Gjenoppretting</h2>
+    <p>Bare inn i en tom database. For å gå tilbake i tid brukes D1 Time Travel (docs/operations.md).</p>
+    <form method="post" action="/admin/gjenopprett" enctype="multipart/form-data" class="form">
+      <label for="backup-file">Sikkerhetskopi (JSON)</label>
+      <input id="backup-file" name="file" type="file" accept="application/json,.json" required>
+      <button type="submit" class="secondary">Gjenopprett</button>
+    </form>
+    <h2>Personopplysninger</h2>
+    ${wiped
+      ? html`<p>Slettet ${wiped.slice(0, 10)}.</p>`
+      : html`<p>Slettes automatisk ${deletionDate} (${settings.deleteAfterDays} dager etter kåringen): e-postadresser, innlogginger,
+          stemmelogg og originalfiler. Navn og resultater blir stående.${due ? " Fristen er passert." : ""}</p>
+        <form method="post" action="/admin/slett" class="form">
+          <label for="confirm-delete">Skriv SLETT for å slette nå</label>
+          <input id="confirm-delete" name="confirm" autocomplete="off" required pattern="SLETT">
+          <button type="submit" class="secondary">Slett personopplysninger</button>
+        </form>`}
+    <h2>Nullstill til neste år</h2>
+    <p>Sletter bidrag, juryer, stemmer og kåringen, og flytter datoene ett år fram. Loggen blir stående. Krever at
+      personopplysningene er slettet og at resultatene er publisert.</p>
+    <form method="post" action="/admin/nullstill" class="form">
+      <label for="confirm-reset">Skriv NULLSTILL for å fortsette</label>
+      <input id="confirm-reset" name="confirm" autocomplete="off" required pattern="NULLSTILL"${wiped ? "" : html` disabled`}>
+      <button type="submit" class="secondary"${wiped ? "" : html` disabled`}>Nullstill til ${settings.year + 1}</button>
+    </form>
+  `;
 }
