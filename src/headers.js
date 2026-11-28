@@ -12,6 +12,8 @@ export const CSP_DIRECTIVES = {
   "script-src": ["'self'"],
   "style-src": ["'self'"],
   "img-src": ["'self'"],
+  // Lengden på en video leses lokalt fra en blob:-adresse før opplasting (public/assets/js/submit.js)
+  "media-src": ["'self'", "blob:"],
   "font-src": ["'self'"],
   "connect-src": ["'self'"],
   "manifest-src": ["'self'"],
@@ -31,10 +33,21 @@ export const csp = (directives = CSP_DIRECTIVES) =>
     .map(([name, values]) => [name, ...values].join(" "))
     .join("; ");
 
-// Hodene på alle svar, både statiske filer og Workeren.
-export function securityHeaders({ noindex = false } = {}) {
+// Sidene med Turnstile (innlogging og stemming på nett) får laste skriptet og rammen fra Cloudflare. Turnstile lager
+// sine egne Trusted Types-policyer, så «trusted-types 'none'» tas bort der, mens require-trusted-types-for står.
+export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
+export const TURNSTILE_DIRECTIVES = (() => {
+  const d = structuredClone(CSP_DIRECTIVES);
+  d["script-src"] = ["'self'", TURNSTILE_ORIGIN];
+  d["frame-src"] = [TURNSTILE_ORIGIN];
+  delete d["trusted-types"];
+  return d;
+})();
+
+// Hodene på alle svar, både statiske filer og Workeren. turnstile: true gir CSP-en for sidene med Turnstile.
+export function securityHeaders({ noindex = false, turnstile = false } = {}) {
   return {
-    "Content-Security-Policy": csp(),
+    "Content-Security-Policy": csp(turnstile ? TURNSTILE_DIRECTIVES : CSP_DIRECTIVES),
     "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",

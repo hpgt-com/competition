@@ -31,7 +31,11 @@ export async function startServer() {
   const persist = await mkdtemp(join(tmpdir(), "competition-e2e-"));
   await promisify(execFile)(wrangler, ["d1", "migrations", "apply", "DB", "--local", "--persist-to", persist], { cwd: root, env });
   const port = await freePort();
-  const child = spawn(wrangler, ["dev", "--ip", "127.0.0.1", "--port", String(port), "--persist-to", persist, "--show-interactive-dev-session=false"], {
+  // E2E_TEST_MODE: Turnstile godtar «test-pass» og admin godtar X-Test-Admin, bare på 127.0.0.1 (src/worker/http.js).
+  // UPLOAD_PART_MB: små deler, så testene kan laste opp flere deler uten store filer.
+  const args = ["dev", "--ip", "127.0.0.1", "--port", String(port), "--persist-to", persist, "--show-interactive-dev-session=false",
+    "--var", "E2E_TEST_MODE:1", "--var", "UPLOAD_PART_MB:5"];
+  const child = spawn(wrangler, args, {
     cwd: root,
     env,
     stdio: ["ignore", "pipe", "pipe"],
@@ -39,7 +43,8 @@ export async function startServer() {
   let output = "";
   child.stdout.on("data", (d) => (output += d));
   child.stderr.on("data", (d) => (output += d));
-  const origin = `http://127.0.0.1:${port}`;
+  // localhost, ikke 127.0.0.1: Chrome lagrer bare Secure-informasjonskapsler over http på localhost
+  const origin = `http://localhost:${port}`;
   const deadline = Date.now() + 60_000;
   for (;;) {
     if (child.exitCode !== null) throw new Error(`wrangler dev stoppet:\n${output}`);

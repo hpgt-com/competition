@@ -22,10 +22,11 @@ npm run dev
 
 | Mappe | Innhold |
 |---|---|
-| `public/` | Statiske sider, stilark og ikoner. Kopieres til `dist/` av bygget |
+| `public/` | Statiske sider, stilark, ikoner og skript for nettleseren (`assets/js/`). Kopieres til `dist/` av bygget |
 | `src/headers.js` | Sikkerhetshodene, felles for statiske filer og Workeren |
 | `src/scoring.js` | Poengberegningen |
 | `src/settings.js` | Innstillingene for året |
+| `src/file-rules.js` | Kravene til filene, felles for nettleseren og Workeren |
 | `src/pages/` | Reglene og personvernerklæringen, laget på serveren |
 | `src/worker/` | Workeren (`/api/*`) |
 | `migrations/` | D1-migreringene |

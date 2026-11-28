@@ -11,6 +11,8 @@ følger dem, og hvor det kontrolleres. Rapportering av sårbarheter: [SECURITY.m
 |---|---|---|
 | CSP med `default-src 'none'`, Trusted Types (`trusted-types 'none'` til appen trenger en navngitt policy), `frame-ancestors 'none'` og rapporter til `/api/csp-report` | `src/headers.js` | `test/headers.test.js`, `test/e2e/headers.test.mjs` |
 | HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP og CORP | `src/headers.js` | `test/e2e/headers.test.mjs` |
+| Turnstile bare på sidene som trenger det (`/delta`): `challenges.cloudflare.com` i `script-src` og `frame-src` | `TURNSTILE_DIRECTIVES` i `src/headers.js` | `test/e2e/submission.test.mjs` |
+| `media-src blob:`, så lengden på en video kan leses lokalt før opplasting | `src/headers.js` | `test/e2e/submission.test.mjs` |
 | De samme hodene på statiske filer og på Workerens svar | `scripts/build.mjs` skriver `dist/_headers`, Workeren bruker `securityHeaders()` | `test/e2e/headers.test.mjs` sjekker begge |
 | Ingen innebygd skript, stilark eller hendelsesattributter, og ingen HTML fra strenger | `scripts/lib/checks.mjs` | Bygget stopper, `test/checks.test.js` |
 | Ingen CSP-brudd og ingen forespørsler til andre verter på sidene | Sidene i `public/` | `test/e2e/pages.test.mjs` |
@@ -26,6 +28,26 @@ innebygd skript, publiseres ikke, og er bare fasit for oppførsel.
 | `/regler`, `/personvern` | `GET`, `HEAD` | HTML fra innstillingene, med all tekst escapet (`src/pages/html.js`). Mellomlagres i 5 minutter |
 | `/api/csp-report` | `POST` | Innholdstype for rapporter, maks 8 KB lest med tak, 30 i minuttet per IP i minnet. Logger bare direktiv, vertsnavn og sti |
 
+| `/delta`, `/logg-inn`, `/logg-inn/epost`, `/logg-ut` | `GET`, `POST` | Innlogging med lenke på e-post. Turnstile, skjult robotfelt, 3 lenker per adresse i timen (D1) og 10 per IP i timen (minnet). Lenken er engangs og gyldig i 30 minutter, og brukes først når knappen trykkes |
+| `/mine`, `/send-inn`, `/mine/:id/trekk` | `GET`, `POST` | Krever økt. Ellers videre til innlogging |
+| `/api/entries`, `/api/entries/:id/parts`, `/api/entries/:id/parts/:n`, `/api/entries/:id/complete` | `POST`, `GET`, `PUT` | Krever økt og eget bidrag. Frist og maks per kategori kontrolleres på serveren. Hver del må ha nøyaktig avtalt størrelse |
+| `/admin/bidrag`, `/admin/bidrag/:id`, `/admin/bidrag/:id/fil` | `GET`, `POST` | Cloudflare Access foran, og Workeren kontrollerer JWT-en (signatur, utsteder, AUD, utløp). Uten Access-oppsett svarer admin 503 |
+
+Alle forespørsler som endrer noe, krever `Origin` fra egen side. Kroppen leses med tak.
+
+### Økter og tokens
+
+- Økten er informasjonskapselen `sid`: `HttpOnly`, `Secure`, `SameSite=Lax`, 30 dager. Bare SHA-256 av verdien lagres.
+- Innloggingslenken har et tilfeldig token på 256 bit. Bare SHA-256 lagres, og det merkes som brukt i samme
+  databasesetning som det kontrolleres.
+- Svaret på en forespørsel om lenke er det samme om adressen finnes eller ikke.
+
+### Testmodus
+
+Ende-til-ende-testene starter Workeren med `--var E2E_TEST_MODE:1`. Da godtar Turnstile tokenet `test-pass`, og admin
+godtar e-posten i `X-Test-Admin`. Modusen virker bare når forespørselen gjelder `localhost` eller `127.0.0.1`
+(`src/worker/http.js`), og bygget stopper hvis `E2E_TEST_MODE` står i `wrangler.jsonc`.
+
 Andre metoder gir 405 med `Allow`, og ukjente stier under `/api/` gir 404 uten detaljer
 (`test/e2e/api.test.mjs`). Uventede feil logges med type, ikke melding, fordi meldingen kan inneholde data fra
 forespørselen.
@@ -36,13 +58,14 @@ forespørselen.
 |---|---|---|
 | `CLOUDFLARE_API_TOKEN` | GitHub-miljøene `staging` og `production`, ett token i hvert | *Individual Workers Editor* bare for Workeren i det miljøet, og *D1 Write* for kontoen (D1 kan ikke begrenses til én database), med utløpsdato (`docs/operations.md`) |
 | `CLOUDFLARE_ACCOUNT_ID` | Samme miljøer | Ikke hemmelig, men følger tokenet |
+| `TURNSTILE_SECRET` | Secret på Workerne `competition` og `competition-staging` | Hemmeligheten til Turnstile-widgeten «konkurranse.hpgt.com». Settes i Cloudflare, aldri i repoet |
 
 Bare jobben `publish` i `.github/workflows/deploy.yml` får tokenet, og den kjører bare Wrangler fra
-`deploy/package-lock.json`. Pull requests og byggjobben har ingen nøkler. Turnstile, e-post, Access og GitHub-appen
-kommer i fasene som trenger dem, og står her da.
+`deploy/package-lock.json`. Pull requests og byggjobben har ingen nøkler. E-post sendes med bindingen `EMAIL`, og filene skrives med bindingen
+`MEDIA`, uten egne nøkler. GitHub-appen kommer i fase 6.
 
 ## Personopplysninger
 
-Appen har ingen informasjonskapsler, innlogging eller personopplysninger ennå. Logger og lagrede data inneholder aldri
-IP-adresser (AGENTS.md). Personvernerklæringen (`/personvern`) beskriver det som samles inn fra fase 3, og oppdateres
-når noe nytt samles inn.
+Appen lagrer navn og e-post for deltakerne, bidragene og loggen over endringer, i D1 og R2 i EU. Logger og lagrede data
+inneholder aldri IP-adresser (AGENTS.md). Personvernerklæringen (`/personvern`) beskriver det som samles inn, og
+oppdateres når noe nytt samles inn.

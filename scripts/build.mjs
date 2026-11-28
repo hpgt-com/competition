@@ -30,6 +30,14 @@ async function* walk(dir) {
 await rm(dist, { recursive: true, force: true });
 await cp(join(root, "public"), dist, { recursive: true });
 await writeFile(join(dist, "_headers"), headersFile({ noindex: values.env !== "production" }));
+// Kravene til filer brukes både i nettleseren og i Workeren: én kilde, kopiert hit
+await cp(join(root, "src", "file-rules.js"), join(dist, "assets", "js", "file-rules.js"));
+
+// Testmodusen (E2E_TEST_MODE) settes bare av ende-til-ende-testene med --var, aldri i oppsettet som publiseres
+if (/E2E_TEST_MODE/.test(await readFile(join(root, "wrangler.jsonc"), "utf8"))) {
+  console.error("wrangler.jsonc kan ikke inneholde E2E_TEST_MODE");
+  process.exit(1);
+}
 
 // security.txt (RFC 9116): Expires ett år fram ved hver publisering, så filen ikke går ut så lenge appen publiseres
 const expires = new Date(Date.now() + 365 * 86_400_000).toISOString();

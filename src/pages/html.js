@@ -33,6 +33,7 @@ export function html(strings, ...values) {
 // Lenkene i toppen av hver side. Siden man er på, får aria-current.
 const NAV = [
   ["/", "Konkurransen"],
+  ["/delta", "Delta"],
   ["/regler", "Regler"],
   ["/personvern", "Personvern"],
 ];

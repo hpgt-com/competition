@@ -1,0 +1,137 @@
+// Innlogging for deltakere og stemmegivere på nett: lenke på e-post (beslutning 0002), uten passord.
+//  - Lenken er engangs og gyldig i 30 minutter. Bare SHA-256 av tokenet lagres.
+//  - Maks 3 lenker per e-postadresse i timen (lagret i D1, ingen IP) og 10 per IP i timen (bare i minnet).
+//  - Lenken åpner en side med en knapp. Først når knappen trykkes, brukes tokenet. Da kan ikke en skanner i
+//    e-postprogrammet logge inn ved å åpne lenken.
+//  - Økten er en tilfeldig verdi i en HttpOnly-informasjonskapsel. Bare SHA-256 lagres, og den varer i 30 dager.
+import { RateLimiter } from "./rate-limit.js";
+import { clientIp, getCookie, testMode } from "./http.js";
+
+export const LOGIN_TTL_MS = 30 * 60 * 1000;
+export const SESSION_TTL_S = 30 * 24 * 3600;
+export const LINKS_PER_EMAIL_PER_HOUR = 3;
+const ipLimit = new RateLimiter({ limit: 10, windowMs: 3600_000 });
+
+const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+export function randomToken() {
+  return b64url(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+export async function sha256(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
+const EMAIL_RE = /^[^\s@<>()[\]\\,;:"]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}$/;
+
+export function normalizeEmail(value) {
+  const email = String(value ?? "").trim().toLowerCase();
+  return email.length <= 254 && EMAIL_RE.test(email) ? email : null;
+}
+
+export function cleanName(value) {
+  return String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 100);
+}
+
+// Turnstile: sjekker tokenet hos Cloudflare. I testmodus godtas bare tokenet «test-pass», uten nettverk.
+export async function verifyTurnstile(env, request, token, action) {
+  if (typeof token !== "string" || token.length === 0 || token.length > 2048) return false;
+  if (testMode(env, request)) return token === "test-pass";
+  if (!env.TURNSTILE_SECRET) return false;
+  const body = new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token, remoteip: clientIp(request) });
+  try {
+    const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body });
+    const data = await res.json();
+    return data.success === true && (!action || data.action === action);
+  } catch {
+    return false;
+  }
+}
+
+// Lager en innloggingslenke og sender den. Svarer alltid likt utad, så ingen kan finne ut hvilke adresser som finnes.
+// Gir { ok: true } eller { error: "limit" | "email" }.
+export async function requestLoginLink(env, request, { email, name, next }) {
+  if (!ipLimit.allow(clientIp(request))) return { error: "limit" };
+  const recent = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM login_tokens WHERE email = ? AND created_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 hour')",
+  ).bind(email).first("n");
+  if (recent >= LINKS_PER_EMAIL_PER_HOUR) return { error: "limit" };
+  const token = randomToken();
+  const expires = new Date(Date.now() + LOGIN_TTL_MS).toISOString();
+  await env.DB.prepare("INSERT INTO login_tokens (token_hash, email, name, expires_at) VALUES (?, ?, ?, ?)")
+    .bind(await sha256(token), email, name, expires).run();
+  const origin = new URL(request.url).origin;
+  const link = `${origin}/logg-inn?t=${token}${next ? `&neste=${encodeURIComponent(next)}` : ""}`;
+  await sendEmail(env, request, {
+    to: email,
+    subject: "Innlogging til foto- og videokonkurransen",
+    text: [
+      "Hei!",
+      "",
+      "Bruk lenken under for å logge inn i foto- og videokonkurransen til Harstad Hang- og Paragliderklubb.",
+      "Lenken virker én gang og i 30 minutter.",
+      "",
+      link,
+      "",
+      "Har du ikke bedt om denne e-posten, kan du se bort fra den.",
+    ].join("\n"),
+  });
+  return { ok: true };
+}
+
+// Bruker en innloggingslenke: gir { userId } eller null når lenken er brukt, utløpt eller ukjent.
+export async function consumeLoginToken(env, token) {
+  if (!TOKEN_RE.test(token ?? "")) return null;
+  const hash = await sha256(token);
+  // Merkes som brukt i samme setning, så to samtidige forsøk ikke begge lykkes
+  const row = await env.DB.prepare(
+    "UPDATE login_tokens SET used_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE token_hash = ? AND used_at IS NULL AND expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now') RETURNING email, name",
+  ).bind(hash).first();
+  if (!row) return null;
+  const existing = await env.DB.prepare("SELECT id, name FROM users WHERE email = ?").bind(row.email).first();
+  let userId = existing?.id;
+  if (!userId) {
+    userId = crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO users (id, email, name) VALUES (?, ?, ?)").bind(userId, row.email, row.name).run();
+  } else if (row.name && row.name !== existing.name) {
+    await env.DB.prepare("UPDATE users SET name = ? WHERE id = ?").bind(row.name, userId).run();
+  }
+  return { userId };
+}
+
+export async function createSession(env, userId) {
+  const value = randomToken();
+  const expires = new Date(Date.now() + SESSION_TTL_S * 1000).toISOString();
+  await env.DB.prepare("INSERT INTO sessions (id_hash, user_id, expires_at) VALUES (?, ?, ?)").bind(await sha256(value), userId, expires).run();
+  return value;
+}
+
+// Brukeren for økten i forespørselen, eller null
+export async function currentUser(env, request) {
+  const value = getCookie(request, "sid");
+  if (!TOKEN_RE.test(value ?? "")) return null;
+  return env.DB.prepare(
+    "SELECT u.id, u.email, u.name FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id_hash = ? AND s.expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
+  ).bind(await sha256(value)).first();
+}
+
+export async function endSession(env, request) {
+  const value = getCookie(request, "sid");
+  if (TOKEN_RE.test(value ?? "")) await env.DB.prepare("DELETE FROM sessions WHERE id_hash = ?").bind(await sha256(value)).run();
+}
+
+// E-post med Cloudflare Email Service. Avsenderen er på samme domene som siden (konkurranse.hpgt.com eller
+// testadressen), som er satt opp for sending. Svar går til klubben.
+export async function sendEmail(env, request, { to, subject, text }) {
+  const host = new URL(request.url).hostname;
+  const domain = host === "127.0.0.1" || host === "localhost" ? "konkurranse-test.hpgt.com" : host;
+  await env.EMAIL.send({
+    from: { email: `noreply@${domain}`, name: "HPGT konkurranse" },
+    to,
+    replyTo: env.REPLY_TO || "leder@hpgt.com",
+    subject,
+    text,
+  });
+}

@@ -17,7 +17,7 @@ export async function setup() {
   const server = await startServer();
   const browser = await chromium.launch({
     ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
-    args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"],
+    args: ["--host-resolver-rules=MAP localhost 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"],
   });
   const { origin } = server;
 
@@ -46,7 +46,7 @@ export async function setup() {
     await browser.close();
     await server.close();
   };
-  return { origin, browser, newContext, close };
+  return { origin, browser, newContext, close, output: server.output };
 }
 
 // Feil i skriptene og i konsollen. Svar med feilstatus som testen venter (som 404-siden), sendes inn i expected.
