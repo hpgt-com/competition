@@ -77,14 +77,10 @@ til neste år.
 Instagram og YouTube via API (samarbeidsinnlegg, visninger, musikk),
 Instagram-kort og felt for vinneren i Reels i hpgt-web.
 
-## Åpne spørsmål
-
-| Spørsmål | Når det må avgjøres |
-|---|---|
-| Juryen: lenke og passord, eller Access med engangskode? Det som er enklest for juryen avgjør. | Før fase 4 |
-
 ## Avgjort
 
+- **Juryen** logger inn med lenke på e-post til adressen som er registrert for gruppen
+  ([0005](decisions/0005-jury-login.md)).
 - **Internettstemmingen** er med, i perioden etter fristen mens juryene vurderer, og stenger samtidig med juryene.
 - **Workers Paid** tas først hvis døgngrensen på gratisplanen faktisk nås. Rutinen for det står i
   `docs/operations.md`: oppgrader i dashbordet, publiser på nytt om nødvendig, og bruk stemmer for hånd i salen mens

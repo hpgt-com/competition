@@ -11,6 +11,7 @@ export function renderAdminEntries(admin, entries, msg) {
   const counts = Object.fromEntries(["pending", "approved", "rejected"].map((s) => [s, entries.filter((e) => e.status === s).length]));
   return html`
     <h1>Bidrag</h1>
+    ${adminNav("/admin/bidrag")}
     ${msg ? html`<p class="notice ${msg.kind}" role="${msg.kind === "error" ? "alert" : "status"}">${msg.text}</p>` : ""}
     <p>Innlogget som ${admin.email}. ${counts.pending} venter, ${counts.approved} godkjent, ${counts.rejected} avvist.</p>
     ${CATEGORIES.map((c) => {
@@ -40,3 +41,138 @@ export function renderAdminEntries(admin, entries, msg) {
 }
 
 export { catName };
+
+export function adminNav(path) {
+  const links = [["/admin/bidrag", "Bidrag"], ["/admin/jury", "Jury"], ["/admin/innstillinger", "Innstillinger"], ["/admin/logg", "Logg"]];
+  return html`<nav aria-label="Admin"><ul class="tabs">${links.map(([href, label]) => html`<li><a href="${href}"${href === path ? html` aria-current="page"` : ""}>${label}</a></li>`)}</ul></nav>`;
+}
+
+const notice = (msg) => (msg ? html`<p class="notice ${msg.kind}" role="${msg.kind === "error" ? "alert" : "status"}">${msg.text}</p>` : "");
+
+function groupFields(prefix, g = { name: "", email: "", members: [], share: { foto: 100, film: 100, reels: 100 } }) {
+  return html`
+    <label for="${prefix}-name">Navn på gruppen</label><input id="${prefix}-name" name="name" maxlength="80" required value="${g.name}">
+    <label for="${prefix}-email">E-post <span class="hint">(gruppen logger inn med denne)</span></label>
+    <input id="${prefix}-email" name="email" type="email" maxlength="254" required value="${g.email}">
+    <label for="${prefix}-members">Medlemmer <span class="hint">(kommaseparert)</span></label>
+    <input id="${prefix}-members" name="members" maxlength="500" value="${g.members.join(", ")}">
+    <fieldset><legend>Andel av juryens poeng (%)</legend>
+      ${CATEGORIES.map((c) => html`<label for="${prefix}-share-${c.id}">${c.name}</label>
+        <input id="${prefix}-share-${c.id}" name="share_${c.id}" type="number" min="0" max="100" required value="${g.share[c.id]}">`)}
+    </fieldset>`;
+}
+
+export function renderAdminJury({ groups, missing, totals, msg }) {
+  return html`
+    <h1>Jury og internettstemming</h1>
+    ${adminNav("/admin/jury")}
+    ${notice(msg)}
+    <p>Stemmer på internett så langt: ${CATEGORIES.map((c) => `${c.name} ${totals[c.id] ?? 0}`).join(", ")}. Hvem som leder, vises ikke før kåringen.</p>
+    <h2>Grupper</h2>
+    ${groups.length ? "" : html`<p>Ingen jurygrupper ennå.</p>`}
+    <ul class="entries">${groups.map((g) => html`<li>
+      <h3>${g.name}</h3>
+      <p>${g.email} · ${g.deliveredAt ? html`<strong>Levert</strong> ${g.deliveredAt.slice(0, 10)} av ${g.deliveredBy}` : html`${missing[g.id]} vurderinger mangler`}</p>
+      ${g.deliveredAt ? html`<p>Andel: ${CATEGORIES.map((c) => `${c.name} ${g.share[c.id]} %`).join(", ")}</p>` : html`
+        <form method="post" action="/admin/jury/${g.id}" class="form">${groupFields(`g-${g.id}`, g)}<button type="submit">Lagre</button></form>
+        <form method="post" action="/admin/jury/${g.id}/inviter"><button type="submit" class="secondary">Send invitasjon på e-post</button></form>`}
+    </li>`)}</ul>
+    <h2>Ny gruppe</h2>
+    <form method="post" action="/admin/jury" class="form">${groupFields("new")}<button type="submit">Legg til gruppen</button></form>
+  `;
+}
+
+const field = (name, label, value, type = "text", extra = {}) => html`<label for="s-${name}">${label}</label>
+  <input id="s-${name}" name="${name}" type="${type}" value="${value}"${extra.min !== undefined ? html` min="${extra.min}"` : ""}${extra.max !== undefined ? html` max="${extra.max}"` : ""}${extra.step ? html` step="${extra.step}"` : ""} required>`;
+
+export function renderAdminSettings({ settings: s, errors = [], msg }) {
+  return html`
+    <h1>Innstillinger</h1>
+    ${adminNav("/admin/innstillinger")}
+    ${notice(msg)}
+    ${errors.length ? html`<div class="notice error" role="alert"><p>Innstillingene ble ikke lagret:</p><ul>${errors.map((e) => html`<li>${e}</li>`)}</ul></div>` : ""}
+    <p>Tidspunktene er norsk tid. Reglene og personvernerklæringen lages fra disse innstillingene.</p>
+    <form method="post" action="/admin/innstillinger" class="form">
+      <fieldset><legend>År og tema</legend>
+        ${field("year", "År", s.year, "number", { min: 2026, max: 2100 })}
+        ${field("photoTheme", "Tema for foto", s.photoTheme)}
+      </fieldset>
+      <fieldset><legend>Datoer</legend>
+        ${field("periodFrom", "Materialet tatt fra", s.periodFrom, "date")}
+        ${field("periodTo", "Materialet tatt til", s.periodTo, "date")}
+        ${field("deadline", "Frist for innsending", s.deadline, "datetime-local")}
+        ${field("webFrom", "Internettstemmingen åpner", s.webFrom, "date")}
+        ${field("webTo", "Internettstemmingen stenger, og juryene leverer innen", s.webTo, "datetime-local")}
+        ${field("eventDate", "Kåringen", s.eventDate, "date")}
+        ${field("eventName", "Kåringen holdes på", s.eventName)}
+      </fieldset>
+      <fieldset><legend>Grenser</legend>
+        ${field("maxPerCat", "Maks bidrag per kategori per deltaker", s.maxPerCat, "number", { min: 1, max: 5 })}
+        ${field("maxVideoMB", "Maks størrelse på video (MB)", s.maxVideoMB, "number", { min: 100, max: 10000 })}
+        ${field("maxImageMB", "Maks størrelse på bilder (MB)", s.maxImageMB, "number", { min: 5, max: 200 })}
+        ${field("deleteAfterDays", "Personopplysninger slettes etter kåringen (dager)", s.deleteAfterDays, "number", { min: 1, max: 365 })}
+        <label for="s-contact">Kontakt for spørsmål <span class="hint">(vises i reglene, valgfri)</span></label>
+        <input id="s-contact" name="contact" maxlength="200" value="${s.contact}">
+      </fieldset>
+      <fieldset><legend>Poengberegning</legend>
+        <label for="s-mode">Modus</label>
+        <select id="s-mode" name="mode">${[["rank", "Plasspoeng for alle"], ["hybrid", "Juryen regnes om, publikum plasspoeng"], ["prop", "Andel av beste resultat"]].map(
+          ([v, l]) => html`<option value="${v}"${s.mode === v ? html` selected` : ""}>${l}</option>`)}</select>
+        ${field("wJ", "Vekt for juryen (%)", s.wJ, "number", { min: 0, max: 100, step: 10 })}
+        ${field("wN", "Vekt for internett (%)", s.wN, "number", { min: 0, max: 100, step: 10 })}
+        <p class="hint">Salen får resten.</p>
+        <label for="s-juryReveal">Juryens poeng avsløres</label>
+        <select id="s-juryReveal" name="juryReveal">${[["group", "Gruppe for gruppe"], ["all", "Samlet"]].map(
+          ([v, l]) => html`<option value="${v}"${s.juryReveal === v ? html` selected` : ""}>${l}</option>`)}</select>
+        <label class="choice"><input type="checkbox" name="whyFirst" value="1"${s.whyFirst ? html` checked` : ""}> Vis begrunnelsen før poengene</label>
+      </fieldset>
+      <fieldset><legend>Premier</legend>
+        ${CATEGORIES.map((c) => [0, 1, 2].map((i) => html`<label for="p-${c.id}-${i}">${c.name}, ${i + 1}. plass</label>
+          <input id="p-${c.id}-${i}" name="prize_${c.id}_${i}" maxlength="80" value="${s.prizes[c.id][i]}">`))}
+      </fieldset>
+      <button type="submit">Lagre innstillingene</button>
+    </form>
+  `;
+}
+
+export function renderAdminLog(rows) {
+  return html`
+    <h1>Logg</h1>
+    ${adminNav("/admin/logg")}
+    <p>De siste 500 endringene. Loggen kan ikke endres.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Logg"><table>
+      <thead><tr><th scope="col">Tid (UTC)</th><th scope="col">Hvem</th><th scope="col">Hva</th><th scope="col">Detaljer</th></tr></thead>
+      <tbody>${rows.map((r) => html`<tr><td>${r.at.slice(0, 16).replace("T", " ")}</td><td>${r.actor}</td><td>${r.action}</td><td>${r.details ?? ""}</td></tr>`)}</tbody>
+    </table></div>
+  `;
+}
+
+// Gjør skjemaet om til innstillinger med riktige typer. Kontrollen skjer i validateSettings.
+export function settingsFromForm(form, current) {
+  const num = (k) => (form.has(k) && form.get(k) !== "" ? Number(form.get(k)) : NaN);
+  const str = (k) => String(form.get(k) ?? "").trim();
+  const prizes = Object.fromEntries(CATEGORIES.map((c) => [c.id, [0, 1, 2].map((i) => str(`prize_${c.id}_${i}`).slice(0, 80))]));
+  return {
+    ...current,
+    year: num("year"),
+    photoTheme: str("photoTheme"),
+    periodFrom: str("periodFrom"),
+    periodTo: str("periodTo"),
+    deadline: str("deadline").slice(0, 16),
+    webFrom: str("webFrom"),
+    webTo: str("webTo").slice(0, 16),
+    eventDate: str("eventDate"),
+    eventName: str("eventName"),
+    maxPerCat: num("maxPerCat"),
+    maxVideoMB: num("maxVideoMB"),
+    maxImageMB: num("maxImageMB"),
+    deleteAfterDays: num("deleteAfterDays"),
+    contact: str("contact"),
+    mode: str("mode"),
+    wJ: num("wJ"),
+    wN: num("wN"),
+    juryReveal: str("juryReveal"),
+    whyFirst: form.get("whyFirst") === "1",
+    prizes,
+  };
+}

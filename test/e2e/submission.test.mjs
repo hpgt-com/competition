@@ -4,51 +4,17 @@
 // brudd, og manuelt mot testmiljøet (docs/operations.md).
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { setup, watchErrors, cspViolations, axe, MOBILE } from "./helpers.mjs";
+import { setup, watchErrors, cspViolations, axe, MOBILE, loginAs, waitForLoginLink, countLoginLinks, sentEmails } from "./helpers.mjs";
 
 let env;
 before(async () => { env = await setup(); });
 after(() => env.close());
 
 const MB = 1024 * 1024;
-
-// E-postene som er «sendt»: wrangler dev skriver mottaker i konsollen og teksten til en fil
-function sentEmails() {
-  const out = env.output();
-  return [...out.matchAll(/send_email binding called[\s\S]*?\nTo: (\S+)[\s\S]*?\nText: (\S+\.txt)/g)].map((m) => ({
-    to: m[1],
-    text: readFileSync(m[2], "utf8"),
-  }));
-}
-const emails = (to) => sentEmails().filter((e) => e.to === to).length;
-const linkCount = () => sentEmails().filter((e) => /\/logg-inn\?t=/.test(e.text)).length;
-
-async function loginLink(email, sent) {
-  for (let i = 0; i < 50; i++) {
-    const links = sentEmails().filter((e) => /\/logg-inn\?t=/.test(e.text));
-    if (links.length > sent) {
-      const last = links.at(-1);
-      assert.equal(last.to, email);
-      return last.text.match(/\/logg-inn\?t=[A-Za-z0-9_-]{43}(?:&neste=[^\s]*)?/)[0];
-    }
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  throw new Error(`fant ingen innloggingslenke til ${email}`);
-}
-
-async function login(page, email, name) {
-  const before = linkCount();
-  await page.goto(`${env.origin}/delta`);
-  await page.getByLabel("Navn").fill(name);
-  await page.getByLabel("E-post").fill(email);
-  await page.getByRole("button", { name: "Send innloggingslenke" }).click();
-  await page.getByRole("heading", { name: "Sjekk e-posten" }).waitFor();
-  const link = await loginLink(email, before);
-  await page.goto(env.origin + link);
-  await page.getByRole("button", { name: "Logg inn" }).click();
-  await page.getByRole("heading", { name: "Mine bidrag" }).waitFor();
-}
+const login = (page, email, name) => loginAs(env, page, email, name);
+const loginLink = (email, sent) => waitForLoginLink(env, email, sent);
+const linkCount = () => countLoginLinks(env);
+const emails = (to) => sentEmails(env).filter((e) => e.to === to).length;
 
 test("innlogging, opplasting i tre deler med brudd, og godkjenning", async () => {
   const context = await env.newContext(MOBILE);

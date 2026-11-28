@@ -2,6 +2,7 @@
 // blokkeres, så testene trenger ikke nett. CHROMIUM_PATH: en Chromium eller Chrome som allerede er installert (på GitHubs
 // runnere /usr/bin/google-chrome), så ingen nettleser lastes ned.
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { chromium, devices } from "playwright";
 import { startServer } from "./server.mjs";
@@ -82,4 +83,40 @@ export async function axe(env, path, options = {}) {
   } finally {
     await context.close();
   }
+}
+
+// E-postene som er «sendt»: wrangler dev skriver mottaker i konsollen og teksten til en fil
+export function sentEmails(env) {
+  return [...env.output().matchAll(/send_email binding called[\s\S]*?\nTo: (\S+)[\s\S]*?\nText: (\S+\.txt)/g)].map((m) => ({
+    to: m[1],
+    text: readFileSync(m[2], "utf8"),
+  }));
+}
+const loginEmails = (env) => sentEmails(env).filter((e) => /\/logg-inn\?t=/.test(e.text));
+export const countLoginLinks = (env) => loginEmails(env).length;
+
+export async function waitForLoginLink(env, email, sent) {
+  for (let i = 0; i < 50; i++) {
+    const links = loginEmails(env);
+    if (links.length > sent) {
+      const last = links.at(-1);
+      if (last.to !== email) throw new Error(`lenken gikk til ${last.to}, ikke ${email}`);
+      return last.text.match(/\/logg-inn\?t=[A-Za-z0-9_-]{43}(?:&neste=\S*)?/)[0];
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`fant ingen innloggingslenke til ${email}`);
+}
+
+// Logger inn i nettleseren med lenken fra e-posten. start: siden som krever innlogging.
+export async function loginAs(env, page, email, name, start = "/delta") {
+  const before = countLoginLinks(env);
+  await page.goto(env.origin + start);
+  await page.getByLabel("Navn").fill(name);
+  await page.getByLabel("E-post").fill(email);
+  await page.getByRole("button", { name: "Send innloggingslenke" }).click();
+  await page.getByRole("heading", { name: "Sjekk e-posten" }).waitFor();
+  await page.goto(env.origin + (await waitForLoginLink(env, email, before)));
+  await page.getByRole("button", { name: "Logg inn" }).click();
+  await page.waitForLoadState("load");
 }

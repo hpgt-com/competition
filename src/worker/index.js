@@ -10,11 +10,21 @@ import { page, html } from "../pages/html.js";
 import { renderRules, rulesTitle } from "../pages/rules.js";
 import { renderPrivacy, privacyTitle } from "../pages/privacy.js";
 import { renderLogin, renderLinkSent, renderConfirmLogin, renderLoginFailed, renderMine, renderSubmit } from "../pages/participant.js";
-import { renderAdminEntries } from "../pages/admin.js";
-import { loadSettings } from "./settings-store.js";
-import { json, htmlPage, redirect, sameOrigin, readJson, readForm, sessionCookie, testMode, headers } from "./http.js";
+import { renderAdminEntries, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm } from "../pages/admin.js";
+import { renderJury, renderJuryNoGroup } from "../pages/jury.js";
+import { renderWebVote } from "../pages/webvote.js";
+import { loadSettings, saveSettings } from "./settings-store.js";
 import {
-  normalizeEmail, cleanName, verifyTurnstile, requestLoginLink, consumeLoginToken, createSession, currentUser, endSession,
+  groupsForEmail, approvedEntries, groupScores, missingForGroup, locked as juryLocked, saveScore, deliver, listGroups,
+  parseGroupForm, createGroup, updateGroup, periodClosed,
+} from "./jury.js";
+import { myVotes, castVote, webTotals } from "./webvote.js";
+import { osloToUtc } from "../time.js";
+import { audit } from "./audit.js";
+import { CATEGORY_IDS } from "../settings.js";
+import { json, htmlPage, redirect, sameOrigin, readJson, readForm, sessionCookie, testMode, headers, getCookie } from "./http.js";
+import {
+  normalizeEmail, cleanName, verifyTurnstile, sendEmail, requestLoginLink, consumeLoginToken, createSession, currentUser, endSession,
   SESSION_TTL_S, TOKEN_RE,
 } from "./auth.js";
 import { accessIdentity } from "./access.js";
@@ -48,6 +58,17 @@ const ROUTES = [
   ["/admin/bidrag", { GET: adminEntries }],
   [/^\/admin\/bidrag\/([0-9a-f-]{36})$/, { POST: adminDecide }],
   [/^\/admin\/bidrag\/([0-9a-f-]{36})\/fil$/, { GET: adminFile }],
+  ["/admin/jury", { GET: adminJury, POST: adminJuryCreate }],
+  [/^\/admin\/jury\/([0-9a-f-]{36})$/, { POST: adminJuryUpdate }],
+  [/^\/admin\/jury\/([0-9a-f-]{36})\/inviter$/, { POST: adminJuryInvite }],
+  ["/admin/innstillinger", { GET: adminSettings, POST: adminSettingsSave }],
+  ["/admin/logg", { GET: adminLog }],
+  ["/jury", { GET: juryPage }],
+  [/^\/jury\/bidrag\/([0-9a-f-]{36})$/, { POST: juryScore }],
+  [/^\/jury\/bidrag\/([0-9a-f-]{36})\/fil$/, { GET: juryFile }],
+  ["/jury/lever", { POST: juryDeliver }],
+  ["/stem-nett", { GET: webVotePage, POST: webVoteCast }],
+  [/^\/stem-nett\/bilde\/([0-9a-f-]{36})$/, { GET: webVoteImage }],
 ];
 
 function match(pathname) {
@@ -370,3 +391,246 @@ async function adminFile(request, env, id) {
     }),
   });
 }
+
+// ---- Styret: jury, innstillinger og logg ----
+
+const adminMsg = (request) => {
+  const p = new URL(request.url).searchParams;
+  return p.get("ok") ? { kind: "ok", text: "Lagret." } : p.get("feil") ? { kind: "error", text: p.get("feil").slice(0, 200) } : null;
+};
+
+async function adminJury(request, env) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  const groups = await listGroups(env);
+  const missing = {};
+  for (const g of groups) missing[g.id] = await missingForGroup(env, g);
+  return view(env, request, "Jury", renderAdminJury({ groups, missing, totals: await webTotals(env), msg: adminMsg(request) }), { noindex: true });
+}
+
+async function adminForm(request, env) {
+  if (!sameOrigin(request)) return { response: json(env, 403, { error: "origin" }) };
+  const { admin, response } = await requireAdmin(request, env);
+  if (response) return { response };
+  const form = await readForm(request, 16_384);
+  if (form.error) return { response: json(env, form.error, { error: "body" }) };
+  return { admin, form: form.value };
+}
+
+async function adminJuryCreate(request, env) {
+  const { admin, form, response } = await adminForm(request, env);
+  if (response) return response;
+  const parsed = parseGroupForm(form, normalizeEmail);
+  if (parsed.error) return redirect(env, `/admin/jury?feil=${encodeURIComponent(parsed.error)}`);
+  await createGroup(env, admin, parsed.group);
+  return redirect(env, "/admin/jury?ok=1");
+}
+
+async function adminJuryUpdate(request, env, id) {
+  const { admin, form, response } = await adminForm(request, env);
+  if (response) return response;
+  const parsed = parseGroupForm(form, normalizeEmail);
+  if (parsed.error) return redirect(env, `/admin/jury?feil=${encodeURIComponent(parsed.error)}`);
+  const r = await updateGroup(env, admin, id, parsed.group);
+  return redirect(env, r.error ? `/admin/jury?feil=${encodeURIComponent(r.error)}` : "/admin/jury?ok=1");
+}
+
+async function adminJuryInvite(request, env, id) {
+  const { admin, response } = await adminForm(request, env);
+  if (response) return response;
+  const group = (await listGroups(env)).find((g) => g.id === id);
+  if (!group) return redirect(env, "/admin/jury?feil=Fant%20ikke%20gruppen");
+  const { settings } = await loadSettings(env);
+  const origin = new URL(request.url).origin;
+  await sendEmail(env, request, {
+    to: group.email,
+    subject: `Jury i foto- og videokonkurransen ${settings.year}`,
+    text: [
+      `Hei, ${group.name}!`,
+      "",
+      `Takk for at dere er jury i foto- og videokonkurransen til Harstad Hang- og Paragliderklubb ${settings.year}.`,
+      `Bidragene kan vurderes fram til ${settings.webTo.replace("T", " kl. ")}. Logg inn med denne e-postadressen her:`,
+      "",
+      `${origin}/jury`,
+      "",
+      "Dere får en innloggingslenke på e-post hver gang. Reglene står på " + `${origin}/regler`,
+    ].join("\n"),
+  });
+  await audit(env, admin.email, "Sendte invitasjon til jurygruppe", id, group.name);
+  return redirect(env, "/admin/jury?ok=1");
+}
+
+async function adminSettings(request, env) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  const { settings } = await loadSettings(env);
+  return view(env, request, "Innstillinger", renderAdminSettings({ settings, msg: adminMsg(request) }), { noindex: true });
+}
+
+async function adminSettingsSave(request, env) {
+  const { admin, form, response } = await adminForm(request, env);
+  if (response) return response;
+  const { settings } = await loadSettings(env);
+  const next = settingsFromForm(form, settings);
+  const r = await saveSettings(env, admin, next);
+  if (r.errors) return view(env, request, "Innstillinger", renderAdminSettings({ settings: next, errors: r.errors }), { status: 400, noindex: true });
+  return redirect(env, "/admin/innstillinger?ok=1");
+}
+
+async function adminLog(request, env) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  const { results } = await env.DB.prepare("SELECT at, actor, action, details FROM audit_log ORDER BY id DESC LIMIT 500").all();
+  return view(env, request, "Logg", renderAdminLog(results), { noindex: true });
+}
+
+// ---- Juryen ----
+
+const MEMBER_COOKIE = "jm";
+const memberFrom = (request) => {
+  const v = getCookie(request, MEMBER_COOKIE);
+  try {
+    return v ? decodeURIComponent(v).slice(0, 80) : "";
+  } catch {
+    return "";
+  }
+};
+const memberCookie = (name) => `${MEMBER_COOKIE}=${encodeURIComponent(name)}; Path=/jury; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`;
+
+async function juryContext(request, env) {
+  const user = await currentUser(env, request);
+  if (!user) return { response: redirect(env, "/delta?neste=%2Fjury") };
+  const groups = await groupsForEmail(env, user.email);
+  if (!groups.length) return { response: view(env, request, "Jury", renderJuryNoGroup(user.email), { status: 403, path: "/jury" }) };
+  const want = new URL(request.url).searchParams.get("g");
+  const group = groups.find((g) => g.id === want) ?? groups[0];
+  const { settings } = await loadSettings(env);
+  return { user, groups, group, settings };
+}
+
+async function juryPage(request, env) {
+  const { groups, group, settings, response } = await juryContext(request, env);
+  if (response) return response;
+  const p = new URL(request.url).searchParams;
+  const allowed = CATEGORY_IDS.filter((c) => group.share[c] > 0);
+  const category = allowed.includes(p.get("k")) ? p.get("k") : allowed[0] ?? "foto";
+  const msg = p.get("ok") ? { kind: "ok", text: p.get("ok") === "levert" ? "Vurderingen er levert og låst. Takk!" : "Lagret." }
+    : p.get("feil") ? { kind: "error", text: p.get("feil").slice(0, 200) } : null;
+  return view(env, request, `Jury: ${group.name}`, renderJury({
+    settings, group, groups, category,
+    entries: await approvedEntries(env, category),
+    scores: await groupScores(env, group.id),
+    missing: await missingForGroup(env, group),
+    locked: juryLocked(group, settings),
+    member: memberFrom(request),
+    msg,
+  }), { path: "/jury", noindex: true });
+}
+
+const cleanMember = (group, value) => {
+  const name = String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 80);
+  if (!name) return null;
+  return group.members.length && !group.members.includes(name) ? null : name;
+};
+
+async function juryScore(request, env, id) {
+  if (!sameOrigin(request)) return json(env, 403, { error: "origin" });
+  const { group, settings, response } = await juryContext(request, env);
+  if (response) return response;
+  const form = await readForm(request, 8192);
+  if (form.error) return json(env, form.error, { error: "body" });
+  const entry = await env.DB.prepare("SELECT id, category FROM entries WHERE id = ? AND status = 'approved'").bind(id).first();
+  const back = (q) => redirect(env, `/jury?g=${group.id}&k=${entry?.category ?? "foto"}&${q}#b-${id}`);
+  if (!entry) return back("feil=Fant%20ikke%20bidraget");
+  const member = cleanMember(group, form.value.get("member"));
+  if (!member) return back("feil=Velg%20navnet%20ditt");
+  let r;
+  try {
+    r = await saveScore(env, group, entry, form.value, member, settings);
+  } catch {
+    r = { error: "Poengene er låst" };
+  }
+  const res = back(r.error ? `feil=${encodeURIComponent(r.error)}` : "ok=1");
+  res.headers.append("Set-Cookie", memberCookie(member));
+  return res;
+}
+
+async function juryDeliver(request, env) {
+  if (!sameOrigin(request)) return json(env, 403, { error: "origin" });
+  const { group, settings, response } = await juryContext(request, env);
+  if (response) return response;
+  const form = await readForm(request, 2048);
+  if (form.error) return json(env, form.error, { error: "body" });
+  const member = cleanMember(group, form.value.get("member"));
+  if (!member) return redirect(env, `/jury?g=${group.id}&feil=Velg%20navnet%20ditt`);
+  const r = await deliver(env, group, member, settings);
+  return redirect(env, `/jury?g=${group.id}&${r.error ? `feil=${encodeURIComponent(r.error)}` : "ok=levert"}`);
+}
+
+async function juryFile(request, env, id) {
+  const { group, response } = await juryContext(request, env);
+  if (response) return response;
+  const entry = await env.DB.prepare("SELECT category, file_key, file_type, file_name FROM entries WHERE id = ? AND status = 'approved'").bind(id).first();
+  if (!entry || !(group.share[entry.category] > 0)) return json(env, 404, { error: "not_found" });
+  return serveFile(env, request, entry, new URL(request.url).searchParams.get("vis") === "1" && entry.file_type.startsWith("image/"));
+}
+
+async function serveFile(env, request, entry, inline) {
+  const object = await env.MEDIA.get(entry.file_key);
+  if (!object) return json(env, 404, { error: "not_found" });
+  const name = entry.file_name.replace(/[^\w.\- ]/g, "_");
+  return new Response(object.body, {
+    headers: headers(env, {
+      "Content-Type": entry.file_type,
+      "Content-Length": String(object.size),
+      "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${name}"`,
+      "Cache-Control": "private, max-age=3600",
+    }),
+  });
+}
+
+// ---- Internettstemmingen ----
+
+function webPhase(settings, now = Date.now()) {
+  if (now < osloToUtc(`${settings.webFrom}T00:00`)) return "before";
+  return periodClosed(settings, now) ? "after" : "open";
+}
+
+async function webVotePage(request, env) {
+  const user = await currentUser(env, request);
+  if (!user) return redirect(env, "/delta?neste=%2Fstem-nett");
+  const { settings } = await loadSettings(env);
+  const p = new URL(request.url).searchParams;
+  const category = CATEGORY_IDS.includes(p.get("k")) ? p.get("k") : "foto";
+  const phase = webPhase(settings);
+  const msg = p.get("ok") ? { kind: "ok", text: "Stemmen er registrert." } : p.get("feil") ? { kind: "error", text: p.get("feil").slice(0, 200) } : null;
+  return view(env, request, "Stem på internett", renderWebVote({
+    settings, user, category, phase, msg,
+    entries: phase === "before" ? [] : await approvedEntries(env, category),
+    votes: await myVotes(env, user),
+  }), { path: "/stem-nett" });
+}
+
+async function webVoteCast(request, env) {
+  if (!sameOrigin(request)) return json(env, 403, { error: "origin" });
+  const user = await currentUser(env, request);
+  if (!user) return redirect(env, "/delta?neste=%2Fstem-nett");
+  const form = await readForm(request, 1024);
+  if (form.error) return json(env, form.error, { error: "body" });
+  const { settings } = await loadSettings(env);
+  const category = form.value.get("category");
+  const r = await castVote(env, user, category, form.value.get("entry"), settings);
+  const k = CATEGORY_IDS.includes(category) ? category : "foto";
+  return redirect(env, `/stem-nett?k=${k}&${r.error ? `feil=${encodeURIComponent(r.error)}` : "ok=1"}`);
+}
+
+async function webVoteImage(request, env, id) {
+  const user = await currentUser(env, request);
+  if (!user) return json(env, 401, { error: "login" });
+  const { settings } = await loadSettings(env);
+  if (webPhase(settings) === "before") return json(env, 404, { error: "not_found" });
+  const entry = await env.DB.prepare("SELECT file_key, file_type, file_name FROM entries WHERE id = ? AND status = 'approved' AND category = 'foto'").bind(id).first();
+  if (!entry) return json(env, 404, { error: "not_found" });
+  return serveFile(env, request, entry, true);
+}
+
