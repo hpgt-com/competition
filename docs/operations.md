@@ -103,16 +103,18 @@ npx wrangler secret put TURNSTILE_SECRET
 
 ### Access for admin
 
-Access står foran `/admin`, `/skjerm`, `/kontroll` og `/fjernkontroll` på begge adressene, med engangskode på e-post til
-administratorene (minst to). Workeren kontrollerer JWT-en mot teamet i `ACCESS_TEAM_DOMAIN` og AUD-taggen i `ACCESS_AUD`
-i `wrangler.jsonc`. Så lenge `ACCESS_AUD` er tom, svarer admin 503.
+Access står foran `/admin`, `/skjerm`, `/kontroll`, `/fjernkontroll`, `/ws/skjerm`, `/api/show` og `/api/admin` på begge
+adressene, med engangskode på e-post («Engangskode på e-post») til administratorene. Workeren kontrollerer i tillegg
+JWT-en mot teamet `hpgt.cloudflareaccess.com` og AUD-taggen i `ACCESS_AUD` i `wrangler.jsonc`.
 
-1. **Manuelt:** Zero Trust slås på for kontoen med gratisplanen (Zero Trust → velg plan Free). Det krever et
-   betalingskort i Cloudflare, selv om planen er gratis.
-2. Én Access-app per adresse (`konkurranse.hpgt.com` og `konkurranse-test.hpgt.com`) med stiene over, identitet
-   «One-time PIN», og en policy som tillater e-postene til administratorene.
-3. AUD-taggen til hver app settes i `ACCESS_AUD` i `wrangler.jsonc` (driftsmiljøet øverst, testmiljøet under
-   `env.staging`) i en pull request. Taggen er ikke hemmelig.
+| App i Zero Trust | Adresse | AUD i `wrangler.jsonc` |
+|---|---|---|
+| «Konkurranse: styret» | konkurranse.hpgt.com | Øverst |
+| «Konkurranse: styret (test)» | konkurranse-test.hpgt.com | Under `env.staging` |
+
+Policyen «Styret» tillater e-postadressene til administratorene, minst to. En ny administrator legges til i Zero Trust →
+Access → Applications → appen → Policies. Lages appen på nytt, endres AUD-taggen, og den settes i `wrangler.jsonc` i en
+pull request.
 
 ## Teste innsending mot testmiljøet
 
