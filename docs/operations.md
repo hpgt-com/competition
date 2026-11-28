@@ -64,10 +64,10 @@ En eier gjør dette én gang. Rekkefølgen står også i `docs/build-plan.md` (�
    Utløpsdatoen legges i `expiry.json` i operations. Tokenet for å lese planen i OpenTofu hører til operations.
 4. **Publiseringen** slås på med `gh variable set DEPLOY_ENABLED --body true --repo hpgt-com/competition`, og første
    publisering startes med Actions → «Publiser» → Run workflow → `staging`.
-5. **Egne domener** settes i dashbordet etter første publisering: Workers & Pages → `competition-staging` → Settings →
-   Domains & Routes → Add → Custom domain → `konkurranse-test.hpgt.com`, og det samme for `competition` med
-   `konkurranse.hpgt.com`. Cloudflare lager DNS-postene og sertifikatene. Navnene legges i `certificates.json` i
-   operations.
+5. **Egne domener:** `konkurranse-test.hpgt.com` er koblet til `competition-staging` og `konkurranse.hpgt.com` til
+   `competition` (Workers & Pages → Worker → Settings → Domains & Routes). Cloudflare lager DNS-postene og
+   sertifikatene, og de står ikke i `infra/` i operations. Koblingen blir stående når Workeren publiseres på nytt. Mangler
+   den, legges den til der som Custom domain. Navnene står i `certificates.json` i operations.
 6. **Kontroll:** `curl -sI https://konkurranse-test.hpgt.com/` viser CSP-en, og
    `https://konkurranse-test.hpgt.com/api/health` gir `{"ok":true}`.
 
