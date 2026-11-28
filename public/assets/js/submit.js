@@ -2,6 +2,7 @@
 // forsøk. Delene som er lastet opp, ligger på serveren, så opplastingen fortsetter der den stoppet, også etter at siden
 // er lastet på nytt (velg samme fil). Ingen HTML settes fra strenger: alt bygges med DOM-metoder og textContent.
 import { checkFile, formatBytes } from "./file-rules.js";
+import { mp4Info } from "./mp4.js";
 
 const form = document.getElementById("submit-form");
 const fileInput = document.getElementById("file");
@@ -43,24 +44,10 @@ async function readMeta(file) {
       m.width = bmp.width;
       m.height = bmp.height;
       bmp.close();
-    } else if (type.startsWith("video/")) {
-      const url = URL.createObjectURL(file);
-      try {
-        const v = document.createElement("video");
-        v.preload = "metadata";
-        v.muted = true;
-        await new Promise((res, rej) => {
-          v.onloadedmetadata = res;
-          v.onerror = rej;
-          setTimeout(rej, 8000);
-          v.src = url;
-        });
-        m.duration = Number.isFinite(v.duration) ? v.duration : undefined;
-        m.width = v.videoWidth || undefined;
-        m.height = v.videoHeight || undefined;
-      } finally {
-        URL.revokeObjectURL(url);
-      }
+    } else if (type === "video/mp4" || type === "video/quicktime") {
+      // Leses fra filen, uten avspilling og uten blob:-adresse
+      const info = await mp4Info((start, end) => file.slice(start, end).arrayBuffer(), file.size);
+      if (info) Object.assign(m, info);
     }
   } catch {
     // Kunne ikke leses i denne nettleseren: sjekkes av styret

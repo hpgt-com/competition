@@ -12,7 +12,6 @@ følger dem, og hvor det kontrolleres. Rapportering av sårbarheter: [SECURITY.m
 | CSP med `default-src 'none'`, Trusted Types (`trusted-types 'none'` til appen trenger en navngitt policy), `frame-ancestors 'none'` og rapporter til `/api/csp-report` | `src/headers.js` | `test/headers.test.js`, `test/e2e/headers.test.mjs` |
 | HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP og CORP | `src/headers.js` | `test/e2e/headers.test.mjs` |
 | Turnstile bare på sidene som trenger det (`/delta`): `challenges.cloudflare.com` i `script-src` og `frame-src` | `TURNSTILE_DIRECTIVES` i `src/headers.js` | `test/e2e/submission.test.mjs` |
-| `media-src blob:`, så lengden på en video kan leses lokalt før opplasting | `src/headers.js` | `test/e2e/submission.test.mjs` |
 | De samme hodene på statiske filer og på Workerens svar | `scripts/build.mjs` skriver `dist/_headers`, Workeren bruker `securityHeaders()` | `test/e2e/headers.test.mjs` sjekker begge |
 | Ingen innebygd skript, stilark eller hendelsesattributter, og ingen HTML fra strenger | `scripts/lib/checks.mjs` | Bygget stopper, `test/checks.test.js` |
 | Ingen CSP-brudd og ingen forespørsler til andre verter på sidene | Sidene i `public/` | `test/e2e/pages.test.mjs` |
