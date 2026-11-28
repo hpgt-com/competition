@@ -1,0 +1,54 @@
+// Personvernerklæringen for appen, laget fra innstillingene. Bygger på privacyHTML i reference/prototype.html, rettet etter
+// beslutning 0002 (innlogging med lenke på e-post, ikke Google) og arkitekturen (Cloudflare, data i EU, ingen IP-adresser).
+import { html } from "./html.js";
+import { addDays, formatDate } from "../settings.js";
+
+export function privacyTitle(s) {
+  return `Personvernerklæring for Foto- og videokonkurransen ${s.year}`;
+}
+
+export function renderPrivacy(s) {
+  const deletion = addDays(s.eventDate, s.deleteAfterDays);
+  return html`
+    <h1>${privacyTitle(s)}</h1>
+    <p>Harstad Hang- og Paragliderklubb er behandlingsansvarlig for personopplysningene som samles inn i konkurransen.
+      Erklæringen gjelder konkurranse.hpgt.com. For resten av hpgt.com gjelder klubbens egen personvernerklæring.</p>
+
+    <h2>Hva vi samler inn</h2>
+    <ul>
+      <li><strong>Deltakere:</strong> navn, e-postadresse og bidragene, med lenker og filer.</li>
+      <li><strong>Juryen:</strong> navn på medlemmene, en e-postadresse per jurygruppe og poengene med begrunnelser.</li>
+      <li><strong>Stemmer på internett:</strong> e-postadressen du logger inn med, slik at hver person bare kan stemme én
+        gang per kategori, og hvilket bidrag du stemte på.</li>
+      <li><strong>Stemmer i salen:</strong> lagres uten navn. Telefonen får en midlertidig nøkkel som bare brukes den
+        kvelden.</li>
+      <li><strong>Styret:</strong> hvem som har gjort endringer, i en logg.</li>
+    </ul>
+    <p>IP-adresser lagres ikke. De brukes bare i minnet for å begrense misbruk, og forsvinner etter kort tid.</p>
+
+    <h2>Informasjonskapsler</h2>
+    <p>Siden bruker bare informasjonskapsler som trengs: én for innloggingen og én for stemmingen. De brukes ikke til
+      sporing eller statistikk. Cloudflare Turnstile, som skiller mennesker fra roboter, kan sette sin egen
+      informasjonskapsel når du logger inn eller stemmer.</p>
+
+    <h2>Hvorfor</h2>
+    <p>For å gjennomføre konkurransen, kontakte deltakere og vinnere, hindre juks og vise bidragene på kåringen.
+      Grunnlaget er avtalen deltakeren inngår ved innsending, der publisering av bidraget med navn er en del av
+      deltakelsen. For stemmer og innlogging er grunnlaget klubbens berettigede interesse i en rettferdig konkurranse.</p>
+
+    <h2>Hvor lenge</h2>
+    <p>E-postadresser, innlogginger og stemmelogg slettes ${s.deleteAfterDays} dager etter kåringen
+      ${formatDate(s.eventDate)}, det vil si ${formatDate(deletion)}. Originalfilene (bilder og videoer) slettes samtidig.
+      Resultater og bilder som er publisert på hpgt.com, blir liggende der som en del av klubbens historikk. Ønsker du
+      senere at navnet ditt fjernes fra en publisert side, kan du be om det.</p>
+
+    <h2>Hvem som har tilgang</h2>
+    <p>Styret og den som administrerer konkurransen. Juryen ser bidragene, men ikke e-postadresser. Løsningen driftes hos
+      Cloudflare som databehandler for klubben. Databasen ligger i EU. E-post sendes med Cloudflare Email Service.</p>
+
+    <h2>Dine rettigheter</h2>
+    <p>Du kan be om innsyn i, retting av eller sletting av opplysningene om deg, og du kan be om at navnet ditt fjernes fra
+      publiserte resultater. ${s.contact ? html`Kontakt ${s.contact}.` : "Kontakt styret i klubben."} Du kan også klage
+      til Datatilsynet.</p>
+  `;
+}

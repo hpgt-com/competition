@@ -57,3 +57,16 @@ h1 { font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.2; margin: 1rem 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Navigasjon i konkurransen */
+.site-nav { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.5rem 0 0; padding: 0; }
+.site-nav a { display: inline-block; min-height: 24px; padding: 0.125rem 0; }
+
+/* Tabeller i reglene: rulles for seg på smale skjermer, så siden ikke rulles sidelengs */
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9375rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); }
+thead th { border-bottom-width: 2px; }
+.n { text-align: right; white-space: nowrap; }
+h2 { font-size: 1.25rem; margin: 2rem 0 0.5rem; }
+.table-wrap:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

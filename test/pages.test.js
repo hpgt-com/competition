@@ -1,0 +1,64 @@
+// Reglene og personvernerklæringen (src/pages/): innhold etter innstillingene, escaping og kontrollene i bygget
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DEFAULT_SETTINGS, mergeSettings } from "../src/settings.js";
+import { renderRules } from "../src/pages/rules.js";
+import { renderPrivacy } from "../src/pages/privacy.js";
+import { page, html, escapeHtml } from "../src/pages/html.js";
+import { checkHtml } from "../scripts/lib/checks.mjs";
+
+const text = (safe) => String(safe).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+test("html`` escaper verdier, men ikke nestet html``", () => {
+  assert.equal(String(html`<p>${"<b>&"}</p>`), "<p>&lt;b&gt;&amp;</p>");
+  assert.equal(String(html`<p>${html`<b>x</b>`}</p>`), "<p><b>x</b></p>");
+  assert.equal(String(html`${["<a>", html`<i></i>`]}`), "&lt;a&gt;<i></i>");
+  assert.equal(escapeHtml(`"'`), "&quot;&#39;");
+});
+
+test("reglene med standardinnstillingene", () => {
+  const t = text(renderRules(DEFAULT_SETTINGS));
+  assert.match(t, /Regler for Foto- og videokonkurransen 2027/);
+  assert.match(t, /innen 15\. oktober 2027 kl\. 18:00/);
+  assert.match(t, /Tema: «Lys»/);
+  assert.match(t, /jury ×6, salen ×3, internett ×1\. Maks er 72 \+ 36 \+ 12 = 120/);
+  assert.match(t, /Internett: åpent for alle fra 22\. oktober 2027 til 20\. november 2027 kl\. 23:59/);
+  assert.match(t, /Juryen er ikke satt opp ennå/);
+  assert.match(t, /Premiene blir kunngjort senere/);
+  assert.match(t, /Videofiler kan være opptil 4,0 GB og bilder opptil 50 MB/);
+});
+
+test("uten internettstemming nevnes den ikke", () => {
+  const t = text(renderRules(mergeSettings({ wN: 0 })));
+  assert.doesNotMatch(t, /Internett:/);
+  assert.match(t, /jury ×6, salen ×4\. Maks er 72 \+ 48 = 120/);
+});
+
+test("modusene har hver sin forklaring", () => {
+  assert.match(text(renderRules(mergeSettings({ mode: "hybrid" }))), /beste bidrag får 12 og svakeste 0/);
+  assert.match(text(renderRules(mergeSettings({ mode: "prop" }))), /12 × eget resultat ÷ beste resultat/);
+});
+
+test("jurygrupper og premier vises i tabeller, og tekst escapes", () => {
+  const groups = [{ name: "Fotoklubben <b>", share: { foto: 75, film: 50, reels: 0 } }, { name: "Avisa", share: { foto: 25, film: 50, reels: 100 } }];
+  const out = String(renderRules(mergeSettings({ prizes: { foto: ["Gavekort & krus", "", ""] } }), groups));
+  assert.match(out, /Fotoklubben &lt;b&gt;/);
+  assert.match(out, /Gavekort &amp; krus/);
+  assert.match(text(out), /Fotoklubben &lt;b&gt; 75 % 50 % 0 %/);
+  assert.doesNotMatch(out, /<b>/);
+});
+
+test("personvernerklæringen har slettedatoen og kontakten", () => {
+  const t = text(renderPrivacy(mergeSettings({ contact: "leder@hpgt.com" })));
+  assert.match(t, /slettes 90 dager etter kåringen 27\. november 2027, det vil si 25\. februar 2028/);
+  assert.match(t, /Kontakt leder@hpgt\.com\./);
+  assert.match(t, /IP-adresser lagres ikke/);
+  assert.match(text(renderPrivacy(DEFAULT_SETTINGS)), /Kontakt styret i klubben\./);
+});
+
+test("sidene består kontrollene i bygget", () => {
+  for (const body of [renderRules(DEFAULT_SETTINGS), renderPrivacy(DEFAULT_SETTINGS)]) {
+    assert.deepEqual(checkHtml("side", page({ title: "T", body, path: "/regler" })), []);
+  }
+  assert.match(page({ title: "T", body: "", path: "/regler" }), /<a href="\/regler" aria-current="page">/);
+});

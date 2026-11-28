@@ -23,6 +23,7 @@ innebygd skript, publiseres ikke, og er bare fasit for oppførsel.
 | Endepunkt | Metoder | Grenser |
 |---|---|---|
 | `/api/health` | `GET`, `HEAD` | Gir bare `{"ok":true}` eller `{"ok":false}` |
+| `/regler`, `/personvern` | `GET`, `HEAD` | HTML fra innstillingene, med all tekst escapet (`src/pages/html.js`). Mellomlagres i 5 minutter |
 | `/api/csp-report` | `POST` | Innholdstype for rapporter, maks 8 KB lest med tak, 30 i minuttet per IP i minnet. Logger bare direktiv, vertsnavn og sti |
 
 Andre metoder gir 405 med `Allow`, og ukjente stier under `/api/` gir 404 uten detaljer
@@ -42,5 +43,6 @@ kommer i fasene som trenger dem, og står her da.
 
 ## Personopplysninger
 
-Appen har ingen informasjonskapsler, innlogging eller personopplysninger i fase 1. Logger og lagrede data inneholder
-aldri IP-adresser (AGENTS.md). Personvernerklæringen (`/personvern`) kommer i fase 2, før noe samles inn.
+Appen har ingen informasjonskapsler, innlogging eller personopplysninger ennå. Logger og lagrede data inneholder aldri
+IP-adresser (AGENTS.md). Personvernerklæringen (`/personvern`) beskriver det som samles inn fra fase 3, og oppdateres
+når noe nytt samles inn.

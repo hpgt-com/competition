@@ -4,10 +4,16 @@
 // Endepunktene:
 //   GET|HEAD /api/health      at Workeren og databasen svarer (overvåking og røyktest etter publisering)
 //   POST     /api/csp-report  rapporter om brudd på CSP-en. Bare direktivet og stien logges, aldri IP eller innhold.
+//   GET|HEAD /regler          reglene for året, laget fra innstillingene (src/pages/rules.js)
+//   GET|HEAD /personvern      personvernerklæringen, laget fra innstillingene (src/pages/privacy.js)
 // Alt annet under /api/ gir 404, og feil metode gir 405 med Allow.
 import { securityHeaders, CSP_REPORT_PATH } from "../headers.js";
 import { readLimited } from "./body.js";
 import { RateLimiter } from "./rate-limit.js";
+import { page } from "../pages/html.js";
+import { renderRules, rulesTitle } from "../pages/rules.js";
+import { renderPrivacy, privacyTitle } from "../pages/privacy.js";
+import { loadSettings } from "./settings-store.js";
 
 const MAX_REPORT_BYTES = 8 * 1024;
 const REPORT_TYPES = ["application/csp-report", "application/reports+json", "application/json"];
@@ -17,6 +23,8 @@ const reportLimit = new RateLimiter({ limit: 30, windowMs: 60_000 });
 const ROUTES = {
   "/api/health": { GET: health, HEAD: health },
   [CSP_REPORT_PATH]: { POST: cspReport },
+  "/regler": { GET: rulesPage, HEAD: rulesPage },
+  "/personvern": { GET: privacyPage, HEAD: privacyPage },
 };
 
 export default {
@@ -49,6 +57,34 @@ async function health(request, env) {
   const status = db ? 200 : 503;
   if (request.method === "HEAD") return new Response(null, { status, headers: headers(env, { "Cache-Control": "no-store" }) });
   return json(env, status, { ok: db }, { "Cache-Control": "no-store" });
+}
+
+async function rulesPage(request, env) {
+  const { settings, groups } = await loadSettings(env);
+  return htmlResponse(env, request, page({
+    title: rulesTitle(settings),
+    path: "/regler",
+    description: "Reglene for foto- og videokonkurransen til Harstad Hang- og Paragliderklubb.",
+    body: renderRules(settings, groups),
+  }));
+}
+
+async function privacyPage(request, env) {
+  const { settings } = await loadSettings(env);
+  return htmlResponse(env, request, page({
+    title: privacyTitle(settings),
+    path: "/personvern",
+    description: "Hvordan konkurransen behandler personopplysninger.",
+    body: renderPrivacy(settings),
+  }));
+}
+
+// Sidene mellomlagres kort, så en endring i innstillingene vises innen fem minutter
+function htmlResponse(env, request, body) {
+  return new Response(request.method === "HEAD" ? null : body, {
+    status: 200,
+    headers: headers(env, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" }),
+  });
 }
 
 async function cspReport(request, env, url) {
