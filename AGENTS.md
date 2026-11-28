@@ -21,7 +21,7 @@ annet `innerHTML` og innebygd skript. Bygg på nytt etter retningslinjene, og br
 | `npm run dev` | Lokal utvikling (`wrangler dev`) |
 | `npm run build` | Før hver pull request: statisk kontroll og bygg-kontroller |
 | `npm test` | Etter endringer i koden: enhetstester |
-| `npm run test:e2e` | Etter bygget: Playwright med samme hoder som i drift, med axe |
+| `npm run test:e2e` | Etter bygget: Playwright med samme hoder som i drift, med axe, og hele innsendingen |
 | `npm run test:load` | Før kåringen og etter endringer i stemmingen: lasttestene fra spiken (kommer med `VoteRoom` i fase 5) |
 
 `npm run test:e2e` bruker `CHROMIUM_PATH` hvis den er satt. Oppdater tabellen når kommandoene endres.
@@ -44,3 +44,4 @@ annet `innerHTML` og innebygd skript. Bygg på nytt etter retningslinjene, og br
 - Poengberegningen er `src/scoring.js`. `test/scoring.test.js` sammenligner den med `calc` i prototypen, og den testen
   skal alltid gå grønt.
 - HTML som lages på serveren, bygges med malfunksjonen `html` i `src/pages/html.js`, som escaper alle verdier.
+- `E2E_TEST_MODE` settes bare av `test/e2e/server.mjs` med `--var`, aldri i `wrangler.jsonc`. Bygget stopper hvis den står der.

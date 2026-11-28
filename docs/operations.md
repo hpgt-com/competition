@@ -79,6 +79,47 @@ En eier gjør dette én gang. Rekkefølgen står også i `docs/build-plan.md` (�
 6. **Kontroll:** `curl -sI https://konkurranse-test.hpgt.com/` viser CSP-en, og
    `https://konkurranse-test.hpgt.com/api/health` gir `{"ok":true}`.
 
+## Ressurser i Cloudflare
+
+Laget én gang i kontoen HPGT. Navnene står i `wrangler.jsonc`.
+
+| Ressurs | Testmiljøet | Driftsmiljøet | Merknad |
+|---|---|---|---|
+| D1 | `competition-staging` | `competition` | `jurisdiction: eu` |
+| R2 | `competition-media-staging` | `competition-media` | `jurisdiction: eu`, privat. Lages med `npx wrangler r2 bucket create <navn> --jurisdiction eu` |
+| E-post (Email Sending) | `konkurranse-test.hpgt.com` | `konkurranse.hpgt.com` | Compute → Email Service → Email Sending. Postene under `cf-bounce`, DKIM og DMARC (`p=reject`) lages og låses av Cloudflare (`docs/competition.md` i operations) |
+| Turnstile | Widgeten «konkurranse.hpgt.com» | samme | Vertsnavn `hpgt.com` med forhåndsklarering på nivået `managed`. Nøkkelen står i `wrangler.jsonc`, og hemmeligheten ligger som secret `TURNSTILE_SECRET` på begge Workerne |
+| Access | Teamet `hpgt.cloudflareaccess.com` | samme | Se under |
+
+### Turnstile-hemmeligheten
+
+Hemmeligheten settes på Workeren, ikke i GitHub. Den blir stående ved hver publisering. Lages widgeten på nytt:
+
+```bash
+npx wrangler secret put TURNSTILE_SECRET --env staging
+npx wrangler secret put TURNSTILE_SECRET
+```
+
+### Access for admin
+
+Access står foran `/admin`, `/skjerm`, `/kontroll` og `/fjernkontroll` på begge adressene, med engangskode på e-post til
+administratorene (minst to). Workeren kontrollerer JWT-en mot teamet i `ACCESS_TEAM_DOMAIN` og AUD-taggen i `ACCESS_AUD`
+i `wrangler.jsonc`. Så lenge `ACCESS_AUD` er tom, svarer admin 503.
+
+1. **Manuelt:** Zero Trust slås på for kontoen med gratisplanen (Zero Trust → velg plan Free). Det krever et
+   betalingskort i Cloudflare, selv om planen er gratis.
+2. Én Access-app per adresse (`konkurranse.hpgt.com` og `konkurranse-test.hpgt.com`) med stiene over, identitet
+   «One-time PIN», og en policy som tillater e-postene til administratorene.
+3. AUD-taggen til hver app settes i `ACCESS_AUD` i `wrangler.jsonc` (driftsmiljøet øverst, testmiljøet under
+   `env.staging`) i en pull request. Taggen er ikke hemmelig.
+
+## Teste innsending mot testmiljøet
+
+Ende-til-ende-testene laster opp en fil i tre deler med et brudd. Ferdig-kriteriet i fase 3 er en video på 2 GB fra mobil
+med brudd underveis, og den testes for hånd mot konkurranse-test.hpgt.com: logg inn på mobilen, send inn en stor video,
+slå av mobilnettet midt i, slå det på igjen og se at opplastingen fortsetter. Godkjenn bidraget i `/admin/bidrag`, og
+last ned filen for å se at den er hel.
+
 ## Databasen (D1)
 
 - Migreringene ligger i `migrations/` med nummer først (`0002_entries.sql`). En migrering som er kjørt, endres aldri.
