@@ -7,9 +7,11 @@ name: Publiser
 # Kjører bare når repovariabelen DEPLOY_ENABLED er «true», etter at databasene og tokenet finnes (docs/operations.md).
 #
 # To jobber, så tokenet ikke er tilgjengelig for mer kode enn nødvendig:
-#   build    installerer pakkene og bygger, uten hemmeligheter. Resultatet leveres videre som artefakt.
+#   build    installerer pakkene, bygger og pakker Workeren med avhengighetene (wrangler --dry-run --outdir), uten
+#            hemmeligheter. Resultatet leveres videre som artefakt.
 #   publish  har Cloudflare-tokenet for miljøet (Editor bare for den ene Workeren, og D1 Write), men kjører ingen
-#            npm-kode fra repoet, bare Wrangler fra deploy/package-lock.json.
+#            npm-kode fra repoet, bare Wrangler fra deploy/package-lock.json, og publiserer den ferdige pakken
+#            (--no-bundle).
 
 on:
   push:
@@ -64,12 +66,20 @@ jobs:
           TARGET: ${{ steps.target.outputs.target }}
       - run: npm test
 
+      # Workeren pakkes her, med avhengighetene fra låsefilen. Publiseringen sender pakken som den er.
+      - name: Pakk Workeren
+        env:
+          TARGET: ${{ steps.target.outputs.target }}
+        run: |
+          if [ "$TARGET" = "production" ]; then args=(); else args=(--env staging); fi
+          npx wrangler deploy --dry-run "${args[@]}" --outdir worker
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app
           path: |
             dist
-            src
+            worker/index.js
             migrations
             wrangler.jsonc
           # Med skjulte filer, ellers forsvinner dist/.well-known/ (security.txt)
@@ -128,7 +138,7 @@ jobs:
           TARGET: ${{ needs.build.outputs.target }}
         run: |
           if [ "$TARGET" = "production" ]; then args=(); else args=(--env staging); fi
-          deploy/node_modules/.bin/wrangler deploy "${args[@]}"
+          deploy/node_modules/.bin/wrangler deploy worker/index.js --no-bundle "${args[@]}"
 
       # Røyktest: helsesjekken svarer, og hodene er på plass
       - name: Sjekk adressen etter publisering
