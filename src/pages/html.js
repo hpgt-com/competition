@@ -40,7 +40,29 @@ const NAV = [
 ];
 
 // Hele siden, med samme oppbygging og stilark som de statiske sidene i public/
-export function page({ title, description = "", body, noindex = false, path = "" }) {
+export function page({ title, description = "", body, noindex = false, path = "", bare = false }) {
+  // bare: storskjermen, uten meny og bunntekst
+  if (bare) {
+    return html`<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${title} – HPGT</title>
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/screen.css">
+</head>
+<body class="screen-body">
+  <main id="main">
+${body}
+  </main>
+</body>
+</html>
+`.value;
+  }
   return html`<!doctype html>
 <html lang="nb">
 <head>

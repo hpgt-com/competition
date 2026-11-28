@@ -24,12 +24,14 @@ const freePort = () =>
     });
   });
 
-export async function startServer() {
+// seedSql: SQL som kjøres i den lokale databasen etter migreringene (lasttesten bruker det)
+export async function startServer({ seedSql } = {}) {
   await access(join(root, "dist", "_headers")).catch(() => {
     throw new Error("dist/ mangler: kjør `npm run build` først");
   });
   const persist = await mkdtemp(join(tmpdir(), "competition-e2e-"));
   await promisify(execFile)(wrangler, ["d1", "migrations", "apply", "DB", "--local", "--persist-to", persist], { cwd: root, env });
+  if (seedSql) await promisify(execFile)(wrangler, ["d1", "execute", "DB", "--local", "--persist-to", persist, "--command", seedSql], { cwd: root, env });
   const port = await freePort();
   // E2E_TEST_MODE: Turnstile godtar «test-pass» og admin godtar X-Test-Admin, bare på 127.0.0.1 (src/worker/http.js).
   // UPLOAD_PART_MB: små deler, så testene kan laste opp flere deler uten store filer.
@@ -65,5 +67,9 @@ export async function startServer() {
     await new Promise((r) => (child.exitCode !== null ? r() : child.once("exit", r)));
     await rm(persist, { recursive: true, force: true });
   };
-  return { origin, close, output: () => output };
+  const sql = async (command) => {
+    const { stdout } = await promisify(execFile)(wrangler, ["d1", "execute", "DB", "--local", "--persist-to", persist, "--json", "--command", command], { cwd: root, env });
+    return JSON.parse(stdout)[0].results;
+  };
+  return { origin, close, output: () => output, sql };
 }

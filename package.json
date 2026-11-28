@@ -3,16 +3,22 @@
   "private": true,
   "type": "module",
   "description": "Konkurranseappen på konkurranse.hpgt.com",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "node scripts/build.mjs && wrangler d1 migrations apply DB --local --env staging && wrangler dev --env staging",
     "build": "node scripts/build.mjs",
-    "test": "node --test \"test/*.test.js\"",
-    "test:e2e": "node --test --test-concurrency=1 \"test/e2e/*.test.mjs\""
+    "test": "node --import ./test/setup.mjs --test \"test/*.test.js\"",
+    "test:e2e": "node --test --test-concurrency=1 \"test/e2e/*.test.mjs\"",
+    "test:load": "npm run build && node test/load/hall.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.1",
     "playwright": "1.65.1",
     "wrangler": "4.164.0"
+  },
+  "dependencies": {
+    "qrcode-generator": "2.0.4"
   }
 }

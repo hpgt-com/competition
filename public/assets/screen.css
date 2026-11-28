@@ -1,0 +1,37 @@
+/* Storskjermen: mørk, stor tekst, lesbar fra bakerst i salen. Bevegelse slås av ved prefers-reduced-motion (site.css). */
+.screen-body { background: #0b1520; color: #f4f7fa; margin: 0; }
+.screen-body main { max-width: none; padding: 2vh 3vw; }
+.screen { font-size: clamp(1rem, 2.2vw, 2.4rem); min-height: 96vh; display: grid; align-content: start; gap: 2vh; }
+.offline .screen { outline: 6px solid #b3261e; outline-offset: -6px; }
+.s-head h1 { margin: 0; font-size: 2.4em; }
+.s-head p { margin: 0.2em 0; color: #b7c7d6; }
+.s-countdown { font-size: 1.4em; color: #ffd166; }
+.s-join { text-align: center; }
+.s-join img { width: min(40vh, 60vw); height: auto; background: #fff; padding: 1vh; border-radius: 1vh; }
+.s-code strong { font-size: 2em; letter-spacing: 0.1em; }
+.s-url { font-size: 1.4em; margin: 0.5em 0; }
+.s-pause { position: fixed; inset: 0; background: #0b1520; display: grid; place-content: center; text-align: center; z-index: 10; }
+.s-brand { font-size: 1.6em; font-weight: 700; }
+.s-present { text-align: center; }
+.s-media img, .s-media video { max-width: 100%; max-height: 62vh; border-radius: 1vh; }
+.s-present h2 { font-size: 1.8em; margin: 0.4em 0 0; }
+.s-reason { max-width: 70ch; margin: 0 auto; }
+.s-reason-title { font-size: 1.4em; font-weight: 700; }
+.s-reason blockquote { margin: 0.6em 0; padding-left: 0.8em; border-left: 0.2em solid #7cc7ec; font-size: 1.2em; }
+.s-reason footer { color: #b7c7d6; font-size: 0.8em; }
+.s-board { width: 100%; border-collapse: collapse; }
+.s-board th, .s-board td { padding: 0.35em 0.5em; border-bottom: 1px solid #2a3a4a; }
+.s-board small { color: #b7c7d6; }
+.s-board .total { font-weight: 800; }
+.s-board tr.last { background: #1d3b52; transition: background 0.4s; }
+.s-board .rank { color: #b7c7d6; }
+.s-podium { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 2vw; text-align: center; min-height: 60vh; }
+.s-podium .step { background: #1d3b52; border-radius: 1vh 1vh 0 0; padding: 2vh 1vw; opacity: 0.35; }
+.s-podium .step.shown { opacity: 1; animation: rise 0.8s ease-out; }
+.s-podium .place-1 { min-height: 50vh; background: #8a6d1d; }
+.s-podium .place-2 { min-height: 38vh; background: #5b6770; }
+.s-podium .place-3 { min-height: 28vh; background: #7a4a2a; }
+.s-podium .place { font-size: 2.4em; font-weight: 800; margin: 0; }
+.s-podium .title { font-size: 1.3em; font-weight: 700; }
+@keyframes rise { from { transform: translateY(20vh); opacity: 0; } to { transform: none; opacity: 1; } }
+.s-status { color: #b7c7d6; }

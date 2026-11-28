@@ -14,10 +14,10 @@ export function json(env, status, body, extra = {}) {
 }
 
 // HTML-sider. Sider med personlig innhold mellomlagres ikke.
-export function htmlPage(env, request, body, { status = 200, cache = "no-store", turnstile = false, extra = {} } = {}) {
+export function htmlPage(env, request, body, { status = 200, cache = "no-store", turnstile = false, screen = false, extra = {} } = {}) {
   return new Response(request.method === "HEAD" ? null : body, {
     status,
-    headers: headers(env, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": cache, ...extra }, { turnstile }),
+    headers: headers(env, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": cache, ...extra }, { turnstile, screen }),
   });
 }
 
