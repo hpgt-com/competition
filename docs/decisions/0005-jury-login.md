@@ -8,7 +8,7 @@ Planen hadde ett åpent spørsmål: lenke og passord for juryen som i prototypen
 enklest for juryen, avgjør. Beslutning 0002 gir deltakerne innlogging med lenke på e-post.
 
 ## Beslutning
-Juryen logger inn på `/jury` med samme lenke på e-post som deltakerne, til adressen styret har registrert for gruppen.
+Juryen logger inn på `/jury` med samme lenke på e-post som deltakerne, til adressen en administrator har registrert for gruppen.
 Workeren finner gruppen ut fra e-postadressen. Den som vurderer eller leverer, velger navnet sitt fra listen over
 medlemmer, og navnet står i loggen.
 

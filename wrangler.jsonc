@@ -28,7 +28,7 @@
     "ACCESS_TEAM_DOMAIN": "hpgt.cloudflareaccess.com",
     "ACCESS_AUD": "5a07ee5bf9fc383bd0d0a08aece06f079e984a6276ea4e6ebf2ca67c599f1806",
     "REPLY_TO": "leder@hpgt.com",
-    // GitHub-appen «HPGT Kåring» for pull requests til hpgt-web. Nøkkelen GITHUB_APP_PRIVATE_KEY er en secret.
+    // GitHub-appen «HPGT Competition» for pull requests til hpgt-web. Nøkkelen GITHUB_APP_PRIVATE_KEY er en secret.
     // Tomme verdier betyr at appen ikke er satt opp, og admin kan laste ned en pakke i stedet.
     "PUBLISH_REPO": "hpgt-com/hpgt-web",
     // Kortadressen på storskjermen og i QR-koden. stem.hpgt.com sendes videre til konkurranse.hpgt.com/stem av en regel i

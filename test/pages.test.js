@@ -53,7 +53,7 @@ test("personvernerklæringen har slettedatoen og kontakten", () => {
   assert.match(t, /slettes 90 dager etter kåringen 27\. november 2027, det vil si 25\. februar 2028/);
   assert.match(t, /Kontakt leder@hpgt\.com\./);
   assert.match(t, /IP-adresser lagres ikke/);
-  assert.match(text(renderPrivacy(DEFAULT_SETTINGS)), /Kontakt styret i klubben\./);
+  assert.match(text(renderPrivacy(DEFAULT_SETTINGS)), /Kontakt klubben\./);
 });
 
 test("sidene består kontrollene i bygget", () => {

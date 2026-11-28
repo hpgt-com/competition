@@ -12,9 +12,9 @@ Utkast fra prototypen og spiken (november 2026). Oppdateres i samme pull request
 | Sanntid | Durable Object `VoteRoom`, ett per avstemning i salen | Enkelttrådet, så hver stemme telles nøyaktig. Tålte 1800 samtidige mobiler i spiken |
 | Data | D1-databasen `competition` i EU (`jurisdiction: eu`) | Bidrag, jurygrupper, poeng, internettstemmer, innstillinger og logg. Time Travel gir gjenoppretting |
 | Filer | R2-bøtten `competition-media` (privat, i EU) | Originalfilene. Opplasting i deler gjennom Workeren med R2-bindingen, uten R2-nøkkel ([0004](decisions/0004-upload-through-worker.md)) |
-| Innlogging | Cloudflare Access for styret, innloggingslenke på e-post for deltakere, stemmegivere på nett og juryen | Ingen passord å forvalte ([0002](decisions/0002-access-and-email-links.md), [0005](decisions/0005-jury-login.md)) |
+| Innlogging | Cloudflare Access for administratorene, innloggingslenke på e-post for deltakere, stemmegivere på nett og juryen | Ingen passord å forvalte ([0002](decisions/0002-access-and-email-links.md), [0005](decisions/0005-jury-login.md)) |
 | Roboter | Turnstile med forhåndsklarering, brannmurregler, grenser per økt | Robottrafikk stoppes før Workeren der det går |
-| Publisering | Pull request til hpgt-web med siden og bildene | Følger strukturen i hpgt-web. Ingenting publiseres uten at styret fletter |
+| Publisering | Pull request til hpgt-web med siden og bildene | Følger strukturen i hpgt-web. Ingenting publiseres før pull requesten er flettet i hpgt-web |
 | Personvern | Egen erklæring på konkurranse.hpgt.com/personvern | Erklæringen på hpgt.com sier at siden ikke har informasjonskapsler eller innlogging. Det gjelder ikke appen |
 
 ## Dataflyt
@@ -29,7 +29,7 @@ flowchart LR
   M -->|stemme, WebSocket| W
   J[Jury] --> W
   N[Internettstemming, i perioden etter fristen] -->|e-postlenke, Turnstile| W
-  S[Styret: admin, storskjerm, kontroll] --> A[Cloudflare Access] --> W
+  S[Administratorer: admin, storskjerm, kontroll] --> A[Cloudflare Access] --> W
   W[Worker competition] --> VR[Durable Object VoteRoom]
   W --> D1[(D1 competition)]
   W --> R2
@@ -46,7 +46,7 @@ flowchart LR
   CI -->|merge til main| Staging[Testmiljøet: D1-migreringer, publiser Workeren]
   Staging -->|Run workflow, bare main| Deploy[Driftsmiljøet: D1-migreringer, publiser Workeren]
   Admin[Admin: Publiser på hpgt.com] -->|GitHub-app, bare hpgt-web| PR[Pull request i hpgt-web]
-  PR -->|styret fletter| Site[hpgt.com/klubben/konkurranser/ÅR/]
+  PR -->|flettes i hpgt-web| Site[hpgt.com/klubben/konkurranser/ÅR/]
   Ops[operations: infra/hpgt.com] -->|OpenTofu| Zone[DNS, videresending, brannmurregler]
 ```
 
@@ -57,9 +57,9 @@ flowchart LR
 | Worker `competition` | Sider, API, innlogging, opplasting til R2 | konkurranse.hpgt.com (eget domene, workers.dev av) | D1, R2, VoteRoom, Turnstile-hemmeligheten, e-post |
 | `VoteRoom` | Stemmer, tellinger, nedtelling, live oppdateringer | `/stem`, `/ws/*` via Workeren | Egen SQLite-lagring |
 | D1 `competition` | Alt som skal overleve kvelden | Ingen | Bare Workeren |
-| R2 `competition-media` (`competition-media-staging` i testmiljøet) | Originalfiler, i EU | Ingen. Styret laster ned gjennom `/admin` | Workeren |
-| Access | Admin, storskjerm og kontroll | `/admin`, `/skjerm`, `/kontroll`, `/fjernkontroll` | Styret, minst to administratorer |
-| GitHub-app «HPGT Kåring» | Pull request med resultatene | api.github.com | Contents og pull requests, bare hpgt-web |
+| R2 `competition-media` (`competition-media-staging` i testmiljøet) | Originalfiler, i EU | Ingen. Administratorene laster ned gjennom `/admin` | Workeren |
+| Access | Admin, storskjerm og kontroll | `/admin`, `/skjerm`, `/kontroll`, `/fjernkontroll` | Administratorene, minst to |
+| GitHub-app «HPGT Competition» | Pull request med resultatene | api.github.com | Contents og pull requests, bare hpgt-web |
 
 ## Moduler
 
@@ -72,7 +72,7 @@ flowchart LR
 | `src/worker/room.js` | `VoteRoom`: stemming i salen, tilstanden for kåringen med angre og pause, og oppdateringer til storskjerm, kontroll og mobiler over WebSocket |
 | `src/qr.js` | QR-koden til stemmesiden som SVG, laget på serveren |
 | `src/publish.js` | Konkurransesiden for hpgt-web: bytter bare avsnittene og feltene appen eier ([0003](decisions/0003-publish-via-pull-request.md)) |
-| `src/worker/github.js`, `src/worker/publication.js` | Pull request til hpgt-web som GitHub-appen «HPGT Kåring», og innholdet som publiseres |
+| `src/worker/github.js`, `src/worker/publication.js` | Pull request til hpgt-web som GitHub-appen «HPGT Competition», og innholdet som publiseres |
 | `src/worker/lifecycle.js` | Sikkerhetskopi, gjenoppretting, sletting av personopplysninger (også hver natt) og nullstilling til neste år |
 | `src/worker/` | Ruting, endepunkter, grenser og lesing av innstillingene. `auth.js`: innlogging med lenke på e-post og økter. `access.js`: kontroll av Access-JWT for admin. `entries.js`: bidrag og opplasting. `jury.js`: juryens poeng, levering og lås. `webvote.js`: internettstemmingen |
 | `src/file-rules.js` | Kravene til filene (type, størrelse, lengde, format), brukt både i nettleseren og i Workeren |
@@ -103,7 +103,7 @@ faktisk nås. Da oppgraderes den til Workers Paid i dashbordet, uten endringer i
 | Nr. | Beslutning | Status |
 |---|---|---|
 | [0001](decisions/0001-workers-durable-objects.md) | Worker, Durable Objects, D1 og R2 på konkurranse.hpgt.com | Foreslått |
-| [0002](decisions/0002-access-and-email-links.md) | Access for styret og innloggingslenke på e-post for deltakere | Foreslått |
+| [0002](decisions/0002-access-and-email-links.md) | Access for administratorene og innloggingslenke på e-post for deltakere | Foreslått |
 | [0003](decisions/0003-publish-via-pull-request.md) | Publisering med pull request til hpgt-web | Foreslått |
 | [0004](decisions/0004-upload-through-worker.md) | Opplasting i deler gjennom Workeren | Vedtatt |
 | [0005](decisions/0005-jury-login.md) | Juryen logger inn med lenke på e-post | Vedtatt |

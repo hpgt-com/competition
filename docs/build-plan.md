@@ -26,7 +26,7 @@ requests med tester, og ingenting er ferdig før det er testet mot det som publi
 - [ ] Eget domene på Workeren (konkurranse.hpgt.com og testadressen) i dashbordet, beskrevet i `docs/operations.md`.
 - [ ] Turnstile-widget for konkurranse.hpgt.com med forhåndsklarering. Sjekk at planen støtter det.
 - [ ] Access med programmer for admin, storskjerm og kontroll, og minst to administratorer.
-- [ ] Senere: GitHub-appen «HPGT Kåring» med tilgang bare til hpgt-web (fase 5), og Meta-appen (fase 7).
+- [ ] Senere: GitHub-appen «HPGT Competition» med tilgang bare til hpgt-web (fase 5), og Meta-appen (fase 7).
 
 ## Faser
 

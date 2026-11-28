@@ -40,7 +40,7 @@ export function renderRules(s, groups = []) {
     <h2>Innsending</h2>
     <p>Bidrag sendes inn på påmeldingssiden innen ${formatDate(s.deadline)}. Originalfilen lastes alltid opp, for film og
       reels i tillegg til lenken, slik at bidraget kan vises i best mulig kvalitet på kåringen. Videofiler kan være opptil
-      ${formatSize(s.maxVideoMB)} og bilder opptil ${formatSize(s.maxImageMB)}. Styret godkjenner bidragene før de går
+      ${formatSize(s.maxVideoMB)} og bilder opptil ${formatSize(s.maxImageMB)}. Arrangøren godkjenner bidragene før de går
       videre til juryen.</p>
 
     <h2>Krav til innholdet</h2>
@@ -50,7 +50,7 @@ export function renderRules(s, groups = []) {
         fargekorrigering og teksting.</li>
       <li>Generert innhold er ikke lov: AI-genererte bilder eller klipp, og generativ fyll som legger til eller fjerner
         vesentlige elementer.</li>
-      <li>Juryen eller styret kan be om originalfil eller råklipp. Kan dette ikke leveres, diskvalifiseres bidraget.</li>
+      <li>Juryen eller arrangøren kan be om originalfil eller råklipp. Kan dette ikke leveres, diskvalifiseres bidraget.</li>
       <li>Bidrag som viser brudd på luftromsregler, uforsvarlig flyging eller ulovlig dronebruk, kan avvises.</li>
       <li>Personer som kan gjenkjennes, må ha samtykket til å være med.</li>
       <li>Musikk og lyd må være lov å bruke.</li>
@@ -109,7 +109,7 @@ export function renderRules(s, groups = []) {
     <h2>Kontroll</h2>
     <ul>
       <li>Juryens poeng låses når gruppen leverer, og senest ${formatDate(s.webTo)}.</li>
-      <li>Ingen, heller ikke styret, kan endre poeng eller stemmer under kåringen. Alle endringer logges.</li>
+      <li>Ingen, heller ikke arrangøren, kan endre poeng eller stemmer under kåringen. Alle endringer logges.</li>
       <li>Hvis stemmingen på mobil svikter, kan stemmene telles med håndsopprekning og legges inn for hånd. Det logges.</li>
     </ul>
 

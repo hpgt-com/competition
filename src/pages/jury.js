@@ -8,7 +8,7 @@ const linkLabel = (url) => (/youtu/.test(url) ? "Se på YouTube" : /instagram/.t
 
 export function renderJuryNoGroup(email) {
   return html`<h1>Jury</h1><p class="notice error" role="alert">${email} er ikke registrert for en jurygruppe. Logg inn med
-    e-postadressen styret har registrert for gruppen din, eller kontakt styret.</p>
+    e-postadressen arrangøren har registrert for gruppen din, eller kontakt arrangøren.</p>
     <form method="post" action="/logg-ut"><button type="submit" class="secondary">Logg ut</button></form>`;
 }
 
@@ -63,7 +63,7 @@ export function renderJury({ settings, group, groups, category, entries, scores,
     ${group.deliveredAt ? html`<p>Levert ${group.deliveredAt.slice(0, 10)} av ${group.deliveredBy}.</p>`
       : locked ? html`<p>Perioden har stengt.</p>`
       : html`<p>${missing ? `${missing} vurderinger mangler i alle kategorier til sammen. Bidrag merket inhabil teller som ferdige.` : "Alle bidrag er vurdert. Klar til levering."}
-        Når vurderingen er levert, kan ingen endre poengene, heller ikke styret.</p>
+        Når vurderingen er levert, kan ingen endre poengene, heller ikke arrangøren.</p>
         <form method="post" action="/jury/lever?g=${group.id}" class="form">
           ${memberField("m-deliver")}
           <button type="submit"${missing ? html` disabled` : ""}>Lever endelig vurdering</button>

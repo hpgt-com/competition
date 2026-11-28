@@ -1,5 +1,5 @@
 // Innsendingen fra start til slutt: innlogging med lenke på e-post, opplasting i deler med brudd underveis, «Mine
-// bidrag», grensen per kategori, og styrets godkjenning. E-posten sendes ikke: wrangler dev skriver den i konsollen,
+// bidrag», grensen per kategori, og godkjenningen. E-posten sendes ikke: wrangler dev skriver den i konsollen,
 // og testen leser lenken derfra. Ferdig-kriteriet i fase 3 (2 GB fra mobil) dekkes her av en fil i tre deler med et
 // brudd, og manuelt mot testmiljøet (docs/operations.md).
 import { test, before, after } from "node:test";
@@ -57,8 +57,8 @@ test("innlogging, opplasting i tre deler med brudd, og godkjenning", async () =>
     assert.equal(res.status, 409);
     assert.match(res.body.error, /allerede sendt inn 1 bidrag/);
 
-    // Styret godkjenner (Access i drift, X-Test-Admin bare i testmodus)
-    const admin = await env.newContext({ extraHTTPHeaders: { "x-test-admin": "styret@example.com" } });
+    // En administrator godkjenner (Access i drift, X-Test-Admin bare i testmodus)
+    const admin = await env.newContext({ extraHTTPHeaders: { "x-test-admin": "admin@example.com" } });
     const ap = await admin.newPage();
     await ap.goto(`${env.origin}/admin/bidrag`);
     assert.match(await ap.textContent("main"), /Over Kvitfjell[\s\S]*Kari Testesen[\s\S]*Venter på godkjenning/);
@@ -67,7 +67,7 @@ test("innlogging, opplasting i tre deler med brudd, og godkjenning", async () =>
     const before = emails("deltaker@example.com");
     await ap.getByRole("button", { name: "Godkjenn" }).click();
     await ap.waitForURL(/ok=1/);
-    assert.match(await ap.textContent("main"), /Godkjent\s+av styret@example\.com/);
+    assert.match(await ap.textContent("main"), /Godkjent\s+av admin@example\.com/);
     await admin.close();
     assert.ok(emails("deltaker@example.com") > before, "deltakeren fikk e-post om godkjenningen");
 
@@ -91,7 +91,7 @@ test("avvisning krever begrunnelse, og deltakeren ser den", async () => {
     await page.getByRole("button", { name: "Send inn" }).click();
     await page.waitForURL(/\/mine\?sendt/);
 
-    const admin = await env.newContext({ extraHTTPHeaders: { "x-test-admin": "styret@example.com" } });
+    const admin = await env.newContext({ extraHTTPHeaders: { "x-test-admin": "admin@example.com" } });
     const ap = await admin.newPage();
     await ap.goto(`${env.origin}/admin/bidrag`);
     const item = ap.locator("li", { hasText: "Lys over Hinnøya" });

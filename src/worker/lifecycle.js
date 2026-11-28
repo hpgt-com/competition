@@ -1,10 +1,10 @@
 // Året: sikkerhetskopi, gjenoppretting, sletting av personopplysninger og nullstilling til neste år.
 //
 //  - Sikkerhetskopien er alle tabellene som JSON (konkurranse-ÅR-dato.json), uten innlogginger og økter. Filene i R2
-//    er ikke med. Den inneholder personopplysninger og lastes bare ned av styret.
+//    er ikke med. Den inneholder personopplysninger og lastes bare ned av administratorene.
 //  - Gjenoppretting går bare inn i en tom database, så den aldri kan endre poeng eller stemmer som er låst.
 //  - Personopplysningene slettes når fristen i innstillingene (deleteAfterDays etter kåringen) er passert: av den
-//    daglige kjøringen (scheduled) eller av styret. E-postadresser, innlogginger, stemmelogg og originalfiler slettes.
+//    daglige kjøringen (scheduled) eller av en administrator. E-postadresser, innlogginger, stemmelogg og originalfiler slettes.
 //    Navn, titler og resultatene blir stående, fordi de er publisert.
 //  - Nullstilling til neste år krever at personopplysningene er slettet.
 import { addDays, mergeSettings, SETTINGS_KEY } from "../settings.js";

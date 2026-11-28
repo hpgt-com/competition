@@ -1,4 +1,4 @@
-// Styrets sider bak Access. Godkjenning og avvisning med begrunnelse. Virker uten JavaScript.
+// Administratorenes sider bak Access. Godkjenning og avvisning med begrunnelse. Virker uten JavaScript.
 import { html } from "./html.js";
 import { CATEGORIES } from "../settings.js";
 import { formatBytes } from "../file-rules.js";
@@ -184,7 +184,7 @@ export function renderAdminPublish({ settings, githubReady, notDone }) {
     ${adminNav("/admin/publiser")}
     <p>Lager siden src/content/pages/konkurranser/${settings.year}.md i hpgt-web med bildene, skalert til maks 2400 px og uten
       EXIF og GPS. Avsnitt og felt som er skrevet i Pages CMS (som Innledning og Sponsorer), blir stående. Ingenting publiseres
-      før styret fletter pull requesten.</p>
+      før pull requesten er flettet i hpgt-web.</p>
     ${notDone.length ? html`<p class="notice error" role="alert">Kåringen er ikke ferdig i: ${notDone.join(", ")}. De kategoriene står uten resultater.</p>` : ""}
     <form id="publish-form" class="form" data-github="${githubReady ? "1" : "0"}" data-year="${settings.year}">
       <fieldset><legend>Ta med</legend>
@@ -194,7 +194,7 @@ export function renderAdminPublish({ settings, githubReady, notDone }) {
       <button type="button" id="publish-pr"${githubReady ? "" : html` disabled`}>Lag pull request</button>
       <button type="button" id="publish-zip" class="secondary">Last ned pakke</button>
     </form>
-    ${githubReady ? "" : html`<p class="hint">GitHub-appen «HPGT Kåring» er ikke satt opp. Last ned pakken og legg filene i hpgt-web med samme stier.</p>`}
+    ${githubReady ? "" : html`<p class="hint">GitHub-appen «HPGT Competition» er ikke satt opp. Last ned pakken og legg filene i hpgt-web med samme stier.</p>`}
     <p id="publish-status" role="status"></p>
     <h2>Forhåndsvisning</h2>
     <pre id="publish-preview-text" class="preview" tabindex="0"></pre>

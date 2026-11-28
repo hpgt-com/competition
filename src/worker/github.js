@@ -1,4 +1,4 @@
-// Pull request til hpgt-web med konkurransesiden og bildene (beslutning 0003), som GitHub-appen «HPGT Kåring».
+// Pull request til hpgt-web med konkurransesiden og bildene (beslutning 0003), som GitHub-appen «HPGT Competition».
 // Appen har bare Contents og Pull requests (skrive) på hpgt-web. For hver publisering bes GitHub om et token som varer
 // én time og bare gjelder hpgt-web. Innloggingen er den samme som i hpgt-web (worker/github-app.js).
 //

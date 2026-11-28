@@ -378,7 +378,7 @@ async function apiComplete(request, env, id) {
   return json(env, r.status, r.error ? { error: r.error } : { ok: true });
 }
 
-// ---- Styret ----
+// ---- Administratorene ----
 
 async function requireAdmin(request, env) {
   const id = await accessIdentity(env, request, { testMode: testMode(env, request) });
@@ -423,7 +423,7 @@ async function adminFile(request, env, id) {
   });
 }
 
-// ---- Styret: jury, innstillinger og logg ----
+// ---- Administratorene: jury, innstillinger og logg ----
 
 const adminMsg = (request) => {
   const p = new URL(request.url).searchParams;

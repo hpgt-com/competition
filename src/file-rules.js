@@ -1,6 +1,6 @@
 // Kravene til filene, felles for nettleseren (sjekk før opplasting) og Workeren (sjekk av det nettleseren oppgir).
 // Samme regler som analyzeFile i reference/prototype.html. Lengde og oppløsning leses i nettleseren og kontrolleres
-// av styret ved godkjenning. Bygget kopierer fila til dist/assets/js/, så begge bruker samme kode.
+// av arrangøren ved godkjenning. Bygget kopierer fila til dist/assets/js/, så begge bruker samme kode.
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "image/avif"];
 export const VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm"];
@@ -33,7 +33,7 @@ export function checkFile(meta, limits) {
     if (typeof d === "number" && d > 0) {
       const text = d >= 60 ? `${Math.floor(d / 60)}:${String(Math.round(d % 60)).padStart(2, "0")} min` : `${Math.round(d)} s`;
       add(d >= lo && d <= hi ? "ok" : "bad", `Lengde ${text} (skal være ${meta.category === "reels" ? "15–90 sekunder" : "1–3 minutter"})`);
-    } else add("warn", "Lengden kunne ikke leses. Den sjekkes av styret.");
+    } else add("warn", "Lengden kunne ikke leses. Den sjekkes av arrangøren.");
     if (w && h) {
       const portrait = h > w;
       const near = Math.abs(Math.max(w, h) / Math.min(w, h) - 16 / 9) < 0.08;
@@ -44,7 +44,7 @@ export function checkFile(meta, limits) {
   } else if (w && h) {
     const big = Math.max(w, h) >= 2000;
     add(big ? "ok" : "warn", `${w}×${h} piksler${big ? "" : ", lav oppløsning for storskjermen"}`);
-  } else add("warn", "Bildet kunne ikke leses i nettleseren. Det sjekkes av styret.");
+  } else add("warn", "Bildet kunne ikke leses i nettleseren. Det sjekkes av arrangøren.");
   return { ok: !items.some((i) => i.level === "bad"), items };
 }
 

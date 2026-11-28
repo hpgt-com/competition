@@ -22,7 +22,7 @@ export function renderPrivacy(s) {
         gang per kategori, og hvilket bidrag du stemte på.</li>
       <li><strong>Stemmer i salen:</strong> lagres uten navn. Telefonen får en midlertidig nøkkel som bare brukes den
         kvelden.</li>
-      <li><strong>Styret:</strong> hvem som har gjort endringer, i en logg.</li>
+      <li><strong>Arrangøren:</strong> hvem som har gjort endringer, i en logg.</li>
     </ul>
     <p>IP-adresser lagres ikke. De brukes bare i minnet for å begrense misbruk, og forsvinner etter kort tid.</p>
 
@@ -43,12 +43,12 @@ export function renderPrivacy(s) {
       senere at navnet ditt fjernes fra en publisert side, kan du be om det.</p>
 
     <h2>Hvem som har tilgang</h2>
-    <p>Styret og den som administrerer konkurransen. Juryen ser bidragene, men ikke e-postadresser. Løsningen driftes hos
+    <p>De som administrerer konkurransen for klubben. Juryen ser bidragene, men ikke e-postadresser. Løsningen driftes hos
       Cloudflare som databehandler for klubben. Databasen ligger i EU. E-post sendes med Cloudflare Email Service.</p>
 
     <h2>Dine rettigheter</h2>
     <p>Du kan be om innsyn i, retting av eller sletting av opplysningene om deg, og du kan be om at navnet ditt fjernes fra
-      publiserte resultater. ${s.contact ? html`Kontakt ${s.contact}.` : "Kontakt styret i klubben."} Du kan også klage
+      publiserte resultater. ${s.contact ? html`Kontakt ${s.contact}.` : "Kontakt klubben."} Du kan også klage
       til Datatilsynet.</p>
   `;
 }
