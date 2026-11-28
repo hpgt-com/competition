@@ -1,0 +1,8 @@
+{
+  "name": "competition-deploy",
+  "private": true,
+  "description": "Bare Wrangler, låst med package-lock.json. Brukes av publiseringen (.github/workflows/deploy.yml), som har Cloudflare-tokenet.",
+  "dependencies": {
+    "wrangler": "4.164.0"
+  }
+}

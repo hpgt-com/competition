@@ -22,3 +22,6 @@ __pycache__/
 *.key
 *.p12
 *.pfx
+
+# Wrangler (lokal database og bygg)
+.wrangler/

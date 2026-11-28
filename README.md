@@ -5,7 +5,31 @@ stemming i salen, kåring på storskjerm og publisering av resultatene på hpgt.
 
 - [Plan for byggingen](docs/build-plan.md)
 - [Arkitektur](docs/architecture.md) og [beslutninger](docs/decisions/)
+- [Drift](docs/operations.md) og [sikkerhet](docs/security.md)
 - [Prototypen](reference/prototype.html) (åpne filen i en nettleser) og [spiken for stemmingen](reference/spike/README.md)
+
+## Kom i gang
+
+Node 22 (`.nvmrc`). Kommandoene står i [AGENTS.md](AGENTS.md#kommandoer), og publisering og oppsett i
+[docs/operations.md](docs/operations.md).
+
+```bash
+npm ci
+npm run dev
+```
+
+## Mapper
+
+| Mappe | Innhold |
+|---|---|
+| `public/` | Statiske sider, stilark og ikoner. Kopieres til `dist/` av bygget |
+| `src/headers.js` | Sikkerhetshodene, felles for statiske filer og Workeren |
+| `src/worker/` | Workeren (`/api/*`) |
+| `migrations/` | D1-migreringene |
+| `scripts/` | Bygget (`build.mjs`) og kontrollene i det (`lib/checks.mjs`) |
+| `test/` | Enhetstester, og ende-til-ende og tilgjengelighet i `test/e2e/` |
+| `deploy/` | Bare Wrangler, for publiseringen |
+| `reference/` | Prototypen og spiken. Fasit for oppførsel, ikke produksjonskode |
 
 ## Sikkerhet
 

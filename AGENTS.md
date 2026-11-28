@@ -22,9 +22,9 @@ annet `innerHTML` og innebygd skript. Bygg på nytt etter retningslinjene, og br
 | `npm run build` | Før hver pull request: statisk kontroll og bygg-kontroller |
 | `npm test` | Etter endringer i koden: enhetstester |
 | `npm run test:e2e` | Etter bygget: Playwright med samme hoder som i drift, med axe |
-| `npm run test:load` | Før kåringen og etter endringer i stemmingen: lasttestene fra spiken |
+| `npm run test:load` | Før kåringen og etter endringer i stemmingen: lasttestene fra spiken (kommer med `VoteRoom` i fase 5) |
 
-Kommandoene finnes ikke før fase 1 i planen er gjort. Oppdater tabellen når de endres.
+`npm run test:e2e` bruker `CHROMIUM_PATH` hvis den er satt. Oppdater tabellen når kommandoene endres.
 
 ## Regler
 
@@ -38,3 +38,5 @@ Kommandoene finnes ikke før fase 1 i planen er gjort. Oppdater tabellen når de
 - Ingen kan endre poeng eller stemmer etter at de er låst, heller ikke admin. Alle endringer logges.
 - Logger og lagrede data inneholder ikke IP-adresser. Grenser per IP holdes bare i minnet.
 - Tekster brukerne ser, er på norsk (bokmål). Kode, mapper, felt og ressurser er på engelsk.
+- Sikkerhetshodene står bare i `src/headers.js`. Bygget skriver `dist/_headers` derfra, og Workeren bruker samme fil.
+- Workeren kjører bare for `/api/*` (`run_worker_first`). Statiske filer går utenom den og teller ikke mot døgnkvoten.

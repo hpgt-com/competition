@@ -1,0 +1,59 @@
+/* Felles stiler for konkurranse.hpgt.com. Lys og mørk visning følger systemet. */
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --fg: #1a1d21;
+  --muted: #4a5360;
+  --link: #0b5c80;
+  --focus: #b35c00;
+  --line: #d5dbe1;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418;
+    --fg: #eef1f4;
+    --muted: #b7c0ca;
+    --link: #7cc7ec;
+    --focus: #ffb366;
+    --line: #333a42;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 1.0625rem;
+}
+
+a { color: var(--link); text-underline-offset: 0.15em; }
+a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg);
+}
+.skip:focus { top: 1rem; }
+
+.site-header, main, .site-footer {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+.site-header { border-bottom: 1px solid var(--line); }
+.site-name { margin: 0; font-weight: 600; }
+.site-name a { color: var(--fg); text-decoration: none; display: inline-block; min-height: 24px; }
+h1 { font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.2; margin: 1rem 0; }
+.site-footer { color: var(--muted); border-top: 1px solid var(--line); font-size: 0.9375rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

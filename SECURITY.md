@@ -23,4 +23,7 @@ Rapporten kan skrives på norsk eller engelsk.
   nøkkelfiler.
 - Secret scanning med push protection, Dependabot-varsler og sikkerhetsoppdateringer er slått på.
 
-<!-- Beskriv det som er spesielt for dette repoet: hva som publiseres, hvor, med hvilke nøkler. -->
+- Påkrevde sjekker i tillegg: `build` og `e2e` (`.github/workflows/ci.yml`).
+- Appen publiseres til Cloudflare (konkurranse.hpgt.com og testadressen) av `.github/workflows/deploy.yml`, med et
+  token som bare ligger i miljøene `staging` og `production`. Sikkerhetsmodellen står i
+  [docs/security.md](docs/security.md).

@@ -1,0 +1,146 @@
+name: Publiser
+
+# Publiserer Workeren og de statiske filene til Cloudflare, og kjører D1-migreringene først.
+#   - Push til main: testmiljøet (konkurranse-test.hpgt.com, Worker competition-staging, miljøet «staging»).
+#   - Run workflow med «production»: driftsmiljøet (konkurranse.hpgt.com, Worker competition, miljøet «production»).
+#     Miljøet «production» tillater bare main.
+# Kjører bare når repovariabelen DEPLOY_ENABLED er «true», etter at databasene og tokenet finnes (docs/operations.md).
+#
+# To jobber, så tokenet ikke er tilgjengelig for mer kode enn nødvendig:
+#   build    installerer pakkene og bygger, uten hemmeligheter. Resultatet leveres videre som artefakt.
+#   publish  har Cloudflare-tokenet (Workers Scripts: Edit og D1: Edit), men kjører ingen npm-kode fra repoet, bare
+#            Wrangler fra deploy/package-lock.json.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Miljø
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  build:
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      target: ${{ steps.target.outputs.target }}
+    steps:
+      - id: target
+        env:
+          INPUT: ${{ inputs.target }}
+        run: |
+          target="${INPUT:-staging}"
+          [[ "$target" == "staging" || "$target" == "production" ]] || { echo "::error::Ukjent miljø"; exit 1; }
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Uten npm-cache: et bygg som publiseres, skal ikke kunne påvirkes av en cache en pull request har fylt
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - run: npm ci --ignore-scripts
+      - run: npm audit signatures
+      - run: node scripts/build.mjs --env "$TARGET"
+        env:
+          TARGET: ${{ steps.target.outputs.target }}
+      - run: npm test
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app
+          path: |
+            dist
+            src
+            migrations
+            wrangler.jsonc
+          # Med skjulte filer, ellers forsvinner dist/.well-known/ (security.txt)
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ needs.build.outputs.target }}
+    steps:
+      # Bare deploy/ (Wrangler med låsefil) og .nvmrc, ingen annen kode fra repoet
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            deploy
+            .nvmrc
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - run: npm ci --ignore-scripts
+        working-directory: deploy
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app
+          path: .
+
+      - name: Sjekk at databasen er satt opp
+        run: |
+          if grep -q '"database_id": "00000000-0000-0000-0000-000000000000"' wrangler.jsonc; then
+            echo "::error::database_id i wrangler.jsonc er ikke satt. Se docs/operations.md, «Første oppsett»."
+            exit 1
+          fi
+
+      # Migreringene først: koden som publiseres, kan forutsette dem. Migreringer legger bare til (docs/operations.md).
+      - name: Kjør D1-migreringene
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TARGET: ${{ needs.build.outputs.target }}
+        run: |
+          if [ "$TARGET" = "production" ]; then args=(); else args=(--env staging); fi
+          deploy/node_modules/.bin/wrangler d1 migrations apply DB --remote "${args[@]}"
+
+      - name: Publiser til Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TARGET: ${{ needs.build.outputs.target }}
+        run: |
+          if [ "$TARGET" = "production" ]; then args=(); else args=(--env staging); fi
+          deploy/node_modules/.bin/wrangler deploy "${args[@]}"
+
+      # Røyktest: helsesjekken svarer, og hodene er på plass
+      - name: Sjekk adressen etter publisering
+        env:
+          TARGET: ${{ needs.build.outputs.target }}
+        run: |
+          set -o pipefail
+          if [ "$TARGET" = "production" ]; then host=konkurranse.hpgt.com; else host=konkurranse-test.hpgt.com; fi
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 10 "https://$host/api/health" | grep -q '"ok":true'; then break; fi
+            [ "$i" -eq 6 ] && { echo "::error::https://$host/api/health svarer ikke"; exit 1; }
+            sleep 10
+          done
+          curl -fsSI --max-time 10 "https://$host/" | grep -qi "^content-security-policy: default-src 'none'" \
+            || { echo "::error::CSP mangler på https://$host/"; exit 1; }

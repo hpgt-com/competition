@@ -1,0 +1,115 @@
+# Drift
+
+Publisering, miljøer, nøkler, databasen og fremgangsmåter for konkurranse.hpgt.com. Arkitekturen står i
+[architecture.md](architecture.md), og det appen trenger i sonen hpgt.com (stem.hpgt.com, brannmurreglene og DNS for
+e-post), i `docs/competition.md` i hpgt-com/operations.
+
+## Miljøer
+
+| Miljø | Adresse | Worker | D1 | GitHub-miljø | Publiseres |
+|---|---|---|---|---|---|
+| Testmiljøet | konkurranse-test.hpgt.com | `competition-staging` | `competition-staging` | `staging` | Ved hver push til `main` |
+| Driftsmiljøet | konkurranse.hpgt.com | `competition` | `competition` | `production` (bare `main`) | Actions → «Publiser» → Run workflow → `production` |
+
+Oppsettet står i `wrangler.jsonc`: driftsmiljøet øverst og testmiljøet under `env.staging`. workers.dev og
+forhåndsvisningsadressene er av i begge. Testmiljøet har `X-Robots-Tag: noindex` på alle svar.
+
+## Arbeidsflyter
+
+| Fil | Jobber | Hva |
+|---|---|---|
+| `.github/workflows/ci.yml` | `build`, `e2e` | Bygg med kontroller, enhetstester, migreringene på en tom database, `wrangler deploy --dry-run`, og ende-til-ende med axe. Påkrevd |
+| `.github/workflows/security.yml` | `dependency-review`, `workflow-security` | Sårbare avhengigheter og zizmor. Påkrevd |
+| `.github/workflows/code-scanning.yml` | `analyze` | CodeQL for JavaScript og arbeidsflytene. Høy alvorlighet stopper merge |
+| `.github/workflows/deploy.yml` | `build`, `publish` | Bygger uten nøkler, kjører D1-migreringene og publiserer, og sjekker `/api/health` og CSP-en etterpå |
+| `.github/workflows/scorecard.yml` | `analysis` | OpenSSF Scorecard hver mandag |
+| `.github/workflows/dependabot-automerge.yml` | `automerge` | Automatisk merge av patch og minor for GitHub Actions |
+
+`deploy.yml` kjører bare når repovariabelen `DEPLOY_ENABLED` er `true`. Jobben `publish` installerer bare Wrangler
+fra `deploy/package-lock.json` og kjører ingen annen npm-kode fra repoet.
+
+Oppdateringer av npm-pakker (også Wrangler) merges for hånd i fase 1. Ende-til-ende-testene og
+`wrangler deploy --dry-run` dekker det som publiseres, så automatisk merge av patch og minor for npm kan slås på i
+`dependabot-automerge.yml`. Repoet publiserer ved push til `main`, så det krever et token fra en GitHub-app
+(github-security.md, «Automatisk merge»).
+
+## Første oppsett
+
+En eier gjør dette én gang. Rekkefølgen står også i `docs/build-plan.md` («Må gjøres av en eier»).
+
+1. **Repoet** lages fra `hpgt-com/repo-template` og legges til i `github.json` i operations med de påkrevde sjekkene
+   `build`, `e2e`, `dependency-review`, `workflow-security` og CodeQL. Miljøene `staging` og `production` (bare `main`)
+   står der også.
+2. **D1-databasene** lages, og ID-ene settes i `wrangler.jsonc` i en pull request:
+
+   ```bash
+   npx wrangler d1 create competition-staging
+   npx wrangler d1 create competition
+   ```
+
+   Publiseringen stopper så lenge ID-ene er nuller.
+3. **Cloudflare-tokenet** `competition-publish` lages for hånd under Manage Account → Account API Tokens, med
+   *Workers Scripts: Edit* og *D1: Edit* for kontoen HPGT og utløpsdato. Tokenet og konto-ID-en legges som secrets i
+   begge miljøene:
+
+   ```bash
+   gh secret set CLOUDFLARE_API_TOKEN --env staging --repo hpgt-com/competition
+   gh secret set CLOUDFLARE_ACCOUNT_ID --env staging --repo hpgt-com/competition
+   gh secret set CLOUDFLARE_API_TOKEN --env production --repo hpgt-com/competition
+   gh secret set CLOUDFLARE_ACCOUNT_ID --env production --repo hpgt-com/competition
+   ```
+
+   Utløpsdatoen legges i `expiry.json` i operations. Tokenet for å lese planen i OpenTofu hører til operations.
+4. **Publiseringen** slås på med `gh variable set DEPLOY_ENABLED --body true --repo hpgt-com/competition`, og første
+   publisering startes med Actions → «Publiser» → Run workflow → `staging`.
+5. **Egne domener** settes i dashbordet etter første publisering: Workers & Pages → `competition-staging` → Settings →
+   Domains & Routes → Add → Custom domain → `konkurranse-test.hpgt.com`, og det samme for `competition` med
+   `konkurranse.hpgt.com`. Cloudflare lager DNS-postene og sertifikatene. Navnene legges i `certificates.json` i
+   operations.
+6. **Kontroll:** `curl -sI https://konkurranse-test.hpgt.com/` viser CSP-en, og
+   `https://konkurranse-test.hpgt.com/api/health` gir `{"ok":true}`.
+
+## Databasen (D1)
+
+- Migreringene ligger i `migrations/` med nummer først (`0002_entries.sql`). En migrering som er kjørt, endres aldri.
+  En endring er en ny fil.
+- Migreringer legger bare til (nye tabeller, kolonner og indekser). Koden publiseres etter migreringene, så den
+  forrige versjonen av Workeren må tåle den nye databasen. Fjerning av en kolonne går over to pull requests: først
+  slutter koden å bruke den, så fjernes den.
+- `npm run dev` og ende-til-ende-testene bruker en lokal database. CI kjører alle migreringene på en tom database.
+- Gjenoppretting: D1 Time Travel går 7 dager tilbake på gratisplanen (30 på Workers Paid).
+  `npx wrangler d1 time-travel restore competition --timestamp <tid>` kjøres av en eier, og tidspunktet og grunnen logges i en issue.
+
+## Overvåking
+
+- `/api/health` svarer `{"ok":true}` når Workeren og databasen svarer, og 503 ellers. Publiseringen sjekker den.
+- Workers Logs har bare Workerens egne linjer, uten Cloudflares logg per kall (`invocation_logs: false`), fordi den
+  tar med IP-adresse og nettleser. Workeren logger aldri IP-adresser eller innhold fra brukerne.
+- CSP-brudd rapporteres til `/api/csp-report` og logges med direktiv, vertsnavn og sti, uten spørrestreng. Maks 30
+  rapporter i minuttet per IP, telt bare i minnet. Rapportene ses under Workers & Pages → `competition` →
+  Observability.
+
+## Når døgngrensen på gratisplanen nås
+
+Kontoen deler 100 000 forespørsler til Workers per døgn med data.hpgt.com og skjemaene. Statiske filer teller ikke,
+fordi Workeren bare kjører for `/api/*`. Når grensen nås, svarer Workeren med feil til midnatt UTC.
+
+1. En eier oppgraderer kontoen til Workers Paid i dashbordet: Workers & Pages → Plans. Oppsettet endres ikke.
+2. Svarer appen fortsatt ikke etter noen minutter: kjør «Publiser» på nytt for miljøet.
+3. Under kåringen brukes stemmer for hånd i salen mens det pågår (fase 5).
+
+## Rulle tilbake
+
+- Koden: `git revert` i en pull request, og publiser. Haster det: Workers & Pages → Worker → Deployments → Rollback
+  til forrige versjon, og så revert i en pull request, så `main` stemmer med det som er i drift.
+- Databasen rulles ikke tilbake med koden. Se «Databasen (D1)».
+
+## Lokalt
+
+```bash
+npm ci
+npm run dev          # bygger, kjører migreringene lokalt og starter wrangler dev for testmiljøet
+npm run build
+npm test
+npm run test:e2e     # krever bygget. CHROMIUM_PATH=<sti> bruker en installert Chromium
+```
