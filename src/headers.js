@@ -12,8 +12,6 @@ export const CSP_DIRECTIVES = {
   "script-src": ["'self'"],
   "style-src": ["'self'"],
   "img-src": ["'self'"],
-  // Lengden på en video leses lokalt fra en blob:-adresse før opplasting (public/assets/js/submit.js)
-  "media-src": ["'self'", "blob:"],
   "font-src": ["'self'"],
   "connect-src": ["'self'"],
   "manifest-src": ["'self'"],
