@@ -10,7 +10,12 @@ import { page, html } from "../pages/html.js";
 import { renderRules, rulesTitle } from "../pages/rules.js";
 import { renderPrivacy, privacyTitle } from "../pages/privacy.js";
 import { renderLogin, renderLinkSent, renderConfirmLogin, renderLoginFailed, renderMine, renderSubmit } from "../pages/participant.js";
-import { renderAdminEntries, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm } from "../pages/admin.js";
+import { renderAdminEntries, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm, renderAdminPublish, renderAdminYear } from "../pages/admin.js";
+import { buildPage, pagePath, mediaDir } from "../publish.js";
+import { publicationData, parseInclude } from "./publication.js";
+import { configured as githubConfigured, currentPage, createPullRequest } from "./github.js";
+import { backup, restore, wipedAt, deletionDue, wipePersonalData, scheduledDeletion, resetForNextYear } from "./lifecycle.js";
+import { addDays, formatDate } from "../settings.js";
 import { renderJury, renderJuryNoGroup } from "../pages/jury.js";
 import { renderWebVote } from "../pages/webvote.js";
 import { renderVote, renderScreen, renderControl, renderRemote } from "../pages/show.js";
@@ -83,6 +88,13 @@ const ROUTES = [
   ["/fjernkontroll", { GET: remotePage }],
   ["/api/show", { POST: showCommand }],
   ["/api/show/ready", { POST: showReady }],
+  ["/admin/publiser", { GET: adminPublishPage }],
+  ["/api/admin/publish", { GET: apiPublishPreview, POST: apiPublishPr }],
+  ["/admin/aar", { GET: adminYear }],
+  ["/admin/sikkerhetskopi", { GET: adminBackup }],
+  ["/admin/gjenopprett", { POST: adminRestore }],
+  ["/admin/slett", { POST: adminWipe }],
+  ["/admin/nullstill", { POST: adminReset }],
 ];
 
 function match(pathname) {
@@ -112,6 +124,11 @@ export default {
       console.error(JSON.stringify({ event: "error", path: url.pathname, type: err?.name ?? "Error" }));
       return json(env, 500, { error: "internal" });
     }
+  },
+
+  // Hver natt: sletter personopplysningene når fristen i innstillingene er passert (src/worker/lifecycle.js)
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(scheduledDeletion(env).then((r) => console.log(JSON.stringify({ event: "scheduled-deletion", ...r }))));
   },
 };
 
@@ -778,4 +795,130 @@ async function showReady(request, env) {
   const body = await readJson(request, 1024);
   if (body.error) return json(env, body.error, { error: "body" });
   return json(env, 200, await room(env).setReady(body.value ?? {}));
+}
+
+// ---- Publisering og året ----
+
+async function adminPublishPage(request, env) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  const { settings } = await loadSettings(env);
+  const { notDone } = await publicationData(env, room(env), settings, parseInclude(""));
+  return view(env, request, "Publiser", renderAdminPublish({ settings, githubReady: githubConfigured(env), notDone }), { noindex: true });
+}
+
+async function existingPage(env, year) {
+  if (!githubConfigured(env)) return null;
+  try {
+    return await currentPage(env, pagePath(year));
+  } catch {
+    return null;
+  }
+}
+
+async function apiPublishPreview(request, env) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  const { settings } = await loadSettings(env);
+  const include = parseInclude(new URL(request.url).searchParams.get("include"));
+  const { data, notDone } = await publicationData(env, room(env), settings, include);
+  const markdown = buildPage(await existingPage(env, settings.year), data);
+  return json(env, 200, {
+    markdown,
+    page: pagePath(settings.year),
+    images: include.images ? data.photos.map((p) => ({ id: p.id, path: `${mediaDir(settings.year)}/${p.file}` })) : [],
+    notDone,
+  });
+}
+
+async function apiPublishPr(request, env) {
+  if (!sameOrigin(request)) return json(env, 403, { error: "origin" });
+  const { admin, response } = await requireAdmin(request, env);
+  if (response) return response;
+  if (!githubConfigured(env)) return json(env, 409, { error: "GitHub-appen er ikke satt opp" });
+  const body = await readJson(request, 95 * 1024 * 1024);
+  if (body.error) return json(env, body.error, { error: "Ugyldig forespørsel" });
+  const { settings } = await loadSettings(env);
+  const include = parseInclude((body.value.include ?? []).join(","));
+  const { data } = await publicationData(env, room(env), settings, include);
+  const markdown = buildPage(await existingPage(env, settings.year), data);
+  // Bare bildene appen selv har beregnet stier for, og bare JPEG
+  const allowed = new Set(include.images ? data.photos.map((p) => `${mediaDir(settings.year)}/${p.file}`) : []);
+  const images = (body.value.images ?? []).filter((i) => allowed.has(i.path) && typeof i.base64 === "string" && i.base64.startsWith("/9j/"));
+  const toBase64 = (text) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
+  try {
+    const url = await createPullRequest(env, {
+      branch: `konkurranse-${settings.year}-${stamp}`,
+      title: `Resultatene fra foto- og videokonkurransen ${settings.year}`,
+      body: `Laget av konkurranseappen (${admin.email.replace(/@.*/, "")}). Siden og ${images.length} bilder. Avsnitt skrevet i Pages CMS er ikke endret.`,
+      files: [{ path: pagePath(settings.year), base64: toBase64(markdown) }, ...images.map((i) => ({ path: i.path, base64: i.base64 }))],
+    });
+    await audit(env, admin.email, "Lagde pull request til hpgt-web", null, url);
+    return json(env, 200, { url });
+  } catch (e) {
+    return json(env, 502, { error: e.message });
+  }
+}
+
+async function adminYear(request, env) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  const { settings } = await loadSettings(env);
+  return view(env, request, "Året", renderAdminYear({
+    settings,
+    wiped: (await wipedAt(env)) ? JSON.parse(await wipedAt(env)) : null,
+    due: deletionDue(settings),
+    deletionDate: formatDate(addDays(settings.eventDate, settings.deleteAfterDays)),
+    msg: adminMsg(request),
+  }), { noindex: true });
+}
+
+async function adminBackup(request, env) {
+  const { admin, response } = await requireAdmin(request, env);
+  if (response) return response;
+  const { settings } = await loadSettings(env);
+  const data = await backup(env);
+  await audit(env, admin.email, "Lastet ned sikkerhetskopi", null, null);
+  const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Oslo" }).format(new Date());
+  return new Response(JSON.stringify(data), {
+    headers: headers(env, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Content-Disposition": `attachment; filename="konkurranse-${settings.year}-${date}.json"`,
+      "Cache-Control": "no-store",
+    }),
+  });
+}
+
+async function adminRestore(request, env) {
+  if (!sameOrigin(request)) return json(env, 403, { error: "origin" });
+  const { admin, response } = await requireAdmin(request, env);
+  if (response) return response;
+  if (Number(request.headers.get("content-length")) > 50 * 1024 * 1024) return redirect(env, "/admin/aar?feil=Filen%20er%20for%20stor");
+  let data;
+  try {
+    const file = (await request.formData()).get("file");
+    data = JSON.parse(await file.text());
+  } catch {
+    return redirect(env, "/admin/aar?feil=Kunne%20ikke%20lese%20filen");
+  }
+  const r = await restore(env, admin, data);
+  return redirect(env, r.error ? `/admin/aar?feil=${encodeURIComponent(r.error)}` : "/admin/aar?ok=1");
+}
+
+async function adminWipe(request, env) {
+  const { admin, form, response } = await adminForm(request, env);
+  if (response) return response;
+  if (form.get("confirm") !== "SLETT") return redirect(env, "/admin/aar?feil=Skriv%20SLETT%20for%20%C3%A5%20bekrefte");
+  await wipePersonalData(env, admin.email);
+  return redirect(env, "/admin/aar?ok=1");
+}
+
+async function adminReset(request, env) {
+  const { admin, form, response } = await adminForm(request, env);
+  if (response) return response;
+  if (form.get("confirm") !== "NULLSTILL") return redirect(env, "/admin/aar?feil=Skriv%20NULLSTILL%20for%20%C3%A5%20bekrefte");
+  const { settings } = await loadSettings(env);
+  const r = await resetForNextYear(env, admin, settings, room(env));
+  return redirect(env, r.error ? `/admin/aar?feil=${encodeURIComponent(r.error)}` : "/admin/aar?ok=1");
 }

@@ -290,6 +290,29 @@ export class VoteRoom extends DurableObject {
     await this.env.DB.prepare("INSERT INTO audit_log (actor, action, subject) VALUES (?, ?, ?)").bind(String(actor).slice(0, 200), action, subject).run();
   }
 
+  // Resultatene per kategori, til publiseringen: bare kategorier der avsløringen har startet
+  async allResults() {
+    const st = this.state();
+    const out = {};
+    for (const id of CATEGORY_IDS) {
+      const result = this.get(`result:${id}`, null);
+      if (!result) continue;
+      out[id] = { phase: st.cats[id].phase, result, data: this.get(`data:${id}`, null) };
+    }
+    return out;
+  }
+
+  // Nullstilling til neste år: alt i objektet slettes
+  async reset() {
+    this.sql.exec("DELETE FROM votes");
+    this.sql.exec("DELETE FROM verified");
+    this.sql.exec("DELETE FROM meta");
+    this.buckets.clear();
+    this.ready = null;
+    this.broadcast();
+    return { ok: true };
+  }
+
   async setReady(info) {
     this.ready = { done: Number(info.done) || 0, total: Number(info.total) || 0, failed: Number(info.failed) || 0, at: Date.now() };
     this.broadcast();

@@ -138,6 +138,42 @@ nytt når som helst.
 Poengene regnes én gang, når avsløringen starter, og tallene fra salen lagres i D1 (`hall_tallies`). Starten på
 avsløringen kan ikke angres.
 
+## Publisering på hpgt.com
+
+Etter kåringen: `/admin/publiser` viser siden som lages, velg hva som skal med, og trykk «Lag pull request». Bildene
+skaleres i nettleseren til maks 2400 px som JPEG uten EXIF og GPS. Pull requesten i hpgt-web har siden
+`src/content/pages/konkurranser/ÅR.md` og bildene under `public/media/competitions/ÅR/entries/`. Styret ser over og
+fletter. Videoene blir liggende i R2 og lenkes fra YouTube og Instagram.
+
+Uten GitHub-appen: «Last ned pakke» gir en ZIP med de samme stiene, som pakkes ut i roten av hpgt-web og legges inn i
+en pull request for hånd.
+
+### GitHub-appen «HPGT Kåring» (manuelt, én gang)
+
+1. hpgt-com → Settings → Developer settings → GitHub Apps → New GitHub App: navn «HPGT Kåring», Webhook av, «Only on
+   this account». Repository permissions: Contents og Pull requests = Read and write. Ingenting annet.
+2. Generate a private key, og Install App → hpgt-com → «Only select repositories» → hpgt-web.
+3. App ID og installasjons-ID settes i `GH_APP_ID` og `GH_APP_INSTALLATION_ID` i `wrangler.jsonc` i en pull request (ikke
+   hemmelige). Nøkkelen settes som secret, og `.pem`-fila slettes etterpå:
+
+   ```bash
+   npx wrangler secret put GITHUB_APP_PRIVATE_KEY < hpgt-kaaring.pem
+   ```
+
+4. Appen legges i `github.json` i operations (`org.apps`), med hpgt-web i `manual`.
+
+## Året
+
+`/admin/aar`:
+
+- **Sikkerhetskopi** (`konkurranse-ÅR-dato.json`): alle tabellene unntatt innlogginger. Tas etter kåringen og før
+  sletting, og lagres i klubbens Google Drive.
+- **Gjenoppretting**: bare inn i en tom database, for eksempel etter at en konto er tapt.
+- **Sletting av personopplysninger**: skjer av seg selv hver natt (cron `17 3 * * *`) når fristen er passert
+  (`deleteAfterDays` etter kåringen), eller med knappen. E-postadresser, innlogginger, stemmelogg og originalfiler i R2
+  slettes. Navn, titler og resultater blir stående.
+- **Nullstilling til neste år**: etter publisering og sletting. Datoene flyttes ett år fram.
+
 ## Databasen (D1)
 
 - Migreringene ligger i `migrations/` med nummer først (`0002_entries.sql`). En migrering som er kjørt, endres aldri.

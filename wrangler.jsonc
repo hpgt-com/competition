@@ -16,6 +16,8 @@
     "html_handling": "auto-trailing-slash",
     "run_worker_first": ["/api/*", "/regler", "/personvern", "/delta", "/logg-inn", "/logg-inn/*", "/logg-ut", "/mine", "/mine/*", "/send-inn", "/admin", "/admin/*", "/jury", "/jury/*", "/stem-nett", "/stem-nett/*", "/stem", "/ws/*", "/skjerm", "/skjerm/*", "/kontroll", "/fjernkontroll"]
   },
+  // Hver natt: sletting av personopplysninger når fristen er passert (src/worker/lifecycle.js)
+  "triggers": { "crons": ["17 3 * * *"] },
   "vars": {
     "ENVIRONMENT": "production",
     // Turnstile-widgeten «konkurranse.hpgt.com» (forhåndsklarering for sonen hpgt.com). Hemmeligheten TURNSTILE_SECRET
@@ -24,7 +26,12 @@
     // Cloudflare Access for /admin (docs/operations.md). Tom AUD betyr at admin er stengt.
     "ACCESS_TEAM_DOMAIN": "hpgt.cloudflareaccess.com",
     "ACCESS_AUD": "",
-    "REPLY_TO": "leder@hpgt.com"
+    "REPLY_TO": "leder@hpgt.com",
+    // GitHub-appen «HPGT Kåring» for pull requests til hpgt-web. Nøkkelen GITHUB_APP_PRIVATE_KEY er en secret.
+    // Tomme verdier betyr at appen ikke er satt opp, og admin kan laste ned en pakke i stedet.
+    "PUBLISH_REPO": "hpgt-com/hpgt-web",
+    "GH_APP_ID": "",
+    "GH_APP_INSTALLATION_ID": ""
   },
   "d1_databases": [
     {
@@ -54,8 +61,12 @@
         "TURNSTILE_SITEKEY": "0x4AAAAAAGXb4Ey4gt5Q5kQ1",
         "ACCESS_TEAM_DOMAIN": "hpgt.cloudflareaccess.com",
         "ACCESS_AUD": "",
-        "REPLY_TO": "leder@hpgt.com"
+        "REPLY_TO": "leder@hpgt.com",
+        "PUBLISH_REPO": "hpgt-com/hpgt-web",
+        "GH_APP_ID": "",
+        "GH_APP_INSTALLATION_ID": ""
       },
+      "triggers": { "crons": ["17 3 * * *"] },
       "d1_databases": [
         {
           "binding": "DB",

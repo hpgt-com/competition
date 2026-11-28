@@ -71,6 +71,9 @@ flowchart LR
 | `src/show.js` | Kåringen som tilstandsmaskin: presentasjon, avsløring gruppe for gruppe, internett og salen fra lavest til høyest, podiet. Sammenlignes med prototypen steg for steg |
 | `src/worker/room.js` | `VoteRoom`: stemming i salen, tilstanden for kåringen med angre og pause, og oppdateringer til storskjerm, kontroll og mobiler over WebSocket |
 | `src/qr.js` | QR-koden til stemmesiden som SVG, laget på serveren |
+| `src/publish.js` | Konkurransesiden for hpgt-web: bytter bare avsnittene og feltene appen eier ([0003](decisions/0003-publish-via-pull-request.md)) |
+| `src/worker/github.js`, `src/worker/publication.js` | Pull request til hpgt-web som GitHub-appen «HPGT Kåring», og innholdet som publiseres |
+| `src/worker/lifecycle.js` | Sikkerhetskopi, gjenoppretting, sletting av personopplysninger (også hver natt) og nullstilling til neste år |
 | `src/worker/` | Ruting, endepunkter, grenser og lesing av innstillingene. `auth.js`: innlogging med lenke på e-post og økter. `access.js`: kontroll av Access-JWT for admin. `entries.js`: bidrag og opplasting. `jury.js`: juryens poeng, levering og lås. `webvote.js`: internettstemmingen |
 | `src/file-rules.js` | Kravene til filene (type, størrelse, lengde, format), brukt både i nettleseren og i Workeren |
 | `src/time.js` | Tidspunktene i innstillingene er norsk tid. Regner om til UTC med sommertid |

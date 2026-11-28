@@ -29,6 +29,7 @@ npm run dev
 | `src/file-rules.js` | Kravene til filene, felles for nettleseren og Workeren |
 | `src/show.js`, `src/worker/room.js` | Kåringen: tilstanden og `VoteRoom` |
 | `test/load/` | Lasttestene for stemmingen i salen (`npm run test:load`) |
+| `src/publish.js` | Konkurransesiden for hpgt-web |
 | `src/pages/` | Reglene og personvernerklæringen, laget på serveren |
 | `src/worker/` | Workeren (`/api/*`) |
 | `migrations/` | D1-migreringene |

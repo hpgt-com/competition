@@ -53,3 +53,10 @@ test("andelen per jurygruppe i prosent av kategorien", () => {
   assert.equal(groupShare(groups, groups[1], "film"), 0);
   assert.equal(groupShare(groups, groups[0], "reels"), 0);
 });
+
+test("fristen for sletting av personopplysninger", async () => {
+  const { deletionDue } = await import("../src/worker/lifecycle.js");
+  const s = mergeSettings({}); // kåring 27. november 2027, 90 dager: 25. februar 2028
+  assert.equal(deletionDue(s, Date.parse("2028-02-25T22:00:00Z")), false, "siste dag, norsk tid");
+  assert.equal(deletionDue(s, Date.parse("2028-02-25T23:00:00Z")), true, "dagen etter");
+});
