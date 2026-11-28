@@ -1,0 +1,88 @@
+# Arkitektur
+
+Utkast fra prototypen og spiken (november 2026). Oppdateres i samme pull request som endringene.
+
+## Oversikt
+
+| Område | Valg | Begrunnelse |
+|---|---|---|
+| Adresse | konkurranse.hpgt.com, med stem.hpgt.com som videresending til `/stem` | Én opprinnelse: én CSP, ett sett informasjonskapsler, ett sted å overvåke. stem.hpgt.com er kort å skrive på mobil |
+| Plattform | Cloudflare Worker `competition` med statiske filer | Samme plattform og sone som hpgt.com, flysteder.hpgt.com og data.hpgt.com |
+| Sanntid | Durable Object `VoteRoom`, ett per avstemning i salen | Enkelttrådet, så hver stemme telles nøyaktig. Tålte 1800 samtidige mobiler i spiken |
+| Data | D1-databasen `competition` | Bidrag, jurygrupper, poeng, internettstemmer, innstillinger og logg. Time Travel gir gjenoppretting |
+| Filer | R2-bøtten `competition-media` (privat) | Originalfilene. Opplasting rett fra nettleseren i deler med signerte adresser |
+| Innlogging | Cloudflare Access for styret, innloggingslenke på e-post for deltakere | Ingen passord å forvalte. Juryen: se åpne spørsmål i [build-plan.md](build-plan.md) |
+| Roboter | Turnstile med forhåndsklarering, brannmurregler, grenser per økt | Robottrafikk stoppes før Workeren der det går |
+| Publisering | Pull request til hpgt-web med siden og bildene | Følger strukturen i hpgt-web. Ingenting publiseres uten at styret fletter |
+| Personvern | Egen erklæring på konkurranse.hpgt.com/personvern | Erklæringen på hpgt.com sier at siden ikke har informasjonskapsler eller innlogging. Det gjelder ikke appen |
+
+## Dataflyt
+
+### Trafikk
+
+```mermaid
+flowchart LR
+  P[Deltaker] -->|innloggingslenke, skjema| W
+  P -->|filer i deler, signerte adresser| R2[(R2 competition-media)]
+  M[Mobil i salen] -->|stem.hpgt.com| RR[Videresending i sonen] --> W
+  M -->|stemme, WebSocket| W
+  J[Jury] --> W
+  N[Internettstemming, i perioden etter fristen] -->|e-postlenke, Turnstile| W
+  S[Styret: admin, storskjerm, kontroll] --> A[Cloudflare Access] --> W
+  W[Worker competition] --> VR[Durable Object VoteRoom]
+  W --> D1[(D1 competition)]
+  W --> R2
+  W -->|siteverify| T[Turnstile]
+  W -->|e-post| E[Cloudflare Email Service]
+  WAF[Brannmur og DDoS i sonen] -.foran.-> W
+```
+
+### Endringer og publisering
+
+```mermaid
+flowchart LR
+  Dev[Pull request] --> CI[GitHub Actions: bygg, tester, axe, CodeQL]
+  CI -->|merge til main| Deploy[Publiser Workeren, D1-migreringer]
+  Admin[Admin: Publiser på hpgt.com] -->|GitHub-app, bare hpgt-web| PR[Pull request i hpgt-web]
+  PR -->|styret fletter| Site[hpgt.com/klubben/konkurranser/ÅR/]
+  Ops[operations: infra/hpgt.com] -->|OpenTofu| Zone[DNS, videresending, brannmurregler]
+```
+
+## Komponenter
+
+| Komponent | Ansvar | Adresser | Tilganger |
+|---|---|---|---|
+| Worker `competition` | Sider, API, innlogging, signerte adresser til R2 | konkurranse.hpgt.com (eget domene, workers.dev av) | D1, R2, VoteRoom, Turnstile-hemmeligheten, e-post |
+| `VoteRoom` | Stemmer, tellinger, nedtelling, live oppdateringer | `/stem`, `/ws/*` via Workeren | Egen SQLite-lagring |
+| D1 `competition` | Alt som skal overleve kvelden | Ingen | Bare Workeren |
+| R2 `competition-media` | Originalfiler | Ingen offentlige. Signerte adresser med kort levetid | Workeren |
+| Access | Admin, storskjerm, kontroll og eventuelt juryen | `/admin`, `/skjerm`, `/kontroll`, `/fjernkontroll` | Styret, minst to administratorer |
+| GitHub-app «HPGT Kåring» | Pull request med resultatene | api.github.com | Contents og pull requests, bare hpgt-web |
+
+## Sikkerhet
+
+Etter [web-security.md](https://github.com/hpgt-com/guidelines/blob/main/web-security.md):
+
+- CSP med `default-src 'none'`, Trusted Types, ingen innebygd kode og ingen `innerHTML`. Titler og navn fra brukere
+  settes med `textContent`.
+- Stemmer krever riktig kode for kategorien, Turnstile første gang hver mobil stemmer, og `Origin` fra egen side.
+  Grenser per økt er strenge. Grenser per IP er romslige, fordi salen deler IP bak wifi (testet i spiken).
+- Økten er en `HttpOnly`, `Secure`, `SameSite=Lax`-informasjonskapsel med begrenset sti.
+- Kroppen leses med tak, ukjente metoder gir 405, store meldinger på WebSocket lukker forbindelsen (testet i spiken).
+- Brannmuren i sonen: utfordring på innsending av stemmer og WebSocket uten klarering, blokkering av ukjente stier og
+  metoder, og én regel for antall forespørsler per IP.
+
+## Kapasitet
+
+Spiken (`reference/spike/`) tålte lokalt 400 mobiler bak samme IP med median 6 ms, 1800 tilkoblede mobiler,
+530 stemmer i sekundet og 20 000 søppelforespørsler uten at salen merket det. Kontoen er på gratisplanen: 100 000
+forespørsler til Workers per døgn, delt med data.hpgt.com og skjemaene. Kontoen blir på gratisplanen til grensen
+faktisk nås. Da oppgraderes den til Workers Paid i dashbordet, uten endringer i oppsettet.
+
+## Beslutninger
+
+| Nr. | Beslutning | Status |
+|---|---|---|
+| [0001](decisions/0001-workers-durable-objects.md) | Worker, Durable Objects, D1 og R2 på konkurranse.hpgt.com | Foreslått |
+| [0002](decisions/0002-access-and-email-links.md) | Access for styret og innloggingslenke på e-post for deltakere | Foreslått |
+| [0003](decisions/0003-publish-via-pull-request.md) | Publisering med pull request til hpgt-web | Foreslått |

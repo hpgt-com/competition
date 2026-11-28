@@ -4,15 +4,27 @@ Instruksjoner for kodeagenter og andre som jobber i repoet. Beskrivelsen av pros
 
 ## Prosjektet
 
-<!-- Én eller to setninger: hva repoet er, hvilken plattform det kjører på, og hvor infrastrukturen er beskrevet. -->
+Konkurranseappen konkurranse.hpgt.com for foto- og videokonkurransen til Harstad Hang- og Paragliderklubb: innsending,
+jury, stemming i salen, kåring på storskjerm og publisering av resultatene på hpgt.com. Kjører som en Cloudflare
+Worker med Durable Objects, D1 og R2. Arkitekturen står i [docs/architecture.md](docs/architecture.md), og planen for
+byggingen i [docs/build-plan.md](docs/build-plan.md).
+
+`reference/` inneholder prototypen (`prototype.html`) og spiken for stemmingen (`spike/`). De viser funksjonene,
+tekstene, poengberegningen og beskyttelsene som er avtalt, men koden er ikke produksjonskode: prototypen bruker blant
+annet `innerHTML` og innebygd skript. Bygg på nytt etter retningslinjene, og bruk `reference/` som fasit for oppførsel.
 
 ## Kommandoer
 
 | Kommando | Når |
 |---|---|
-| <!-- f.eks. `npm ci` --> | Etter kloning og etter endringer i låsefilen |
-| <!-- f.eks. `npm run build` --> | Før hver pull request |
-| <!-- f.eks. `npm test` --> | Etter endringer i koden |
+| `npm ci` | Etter kloning og etter endringer i låsefilen |
+| `npm run dev` | Lokal utvikling (`wrangler dev`) |
+| `npm run build` | Før hver pull request: statisk kontroll og bygg-kontroller |
+| `npm test` | Etter endringer i koden: enhetstester |
+| `npm run test:e2e` | Etter bygget: Playwright med samme hoder som i drift, med axe |
+| `npm run test:load` | Før kåringen og etter endringer i stemmingen: lasttestene fra spiken |
+
+Kommandoene finnes ikke før fase 1 i planen er gjort. Oppdater tabellen når de endres.
 
 ## Regler
 
@@ -21,4 +33,8 @@ Instruksjoner for kodeagenter og andre som jobber i repoet. Beskrivelsen av pros
 - Alle endringer går via pull request med grønne sjekker. Ikke push til `main`.
 - Oppdater dokumentasjonen i samme pull request som endringen.
 - Ingen hemmeligheter, tokens eller private opplysninger i repoet.
-<!-- Legg til regler som alltid gjelder i dette repoet, f.eks. om sikkerhetshoder eller infrastruktur. -->
+- Poengberegningen er kjernen i konkurransen. Den ligger i én modul uten avhengigheter, med enhetstester for alle
+  regler i `reference/prototype.html` (`calc`), også likhet, inhabilitet, manglende jurygrupper og avrunding.
+- Ingen kan endre poeng eller stemmer etter at de er låst, heller ikke admin. Alle endringer logges.
+- Logger og lagrede data inneholder ikke IP-adresser. Grenser per IP holdes bare i minnet.
+- Tekster brukerne ser, er på norsk (bokmål). Kode, mapper, felt og ressurser er på engelsk.

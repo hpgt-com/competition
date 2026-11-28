@@ -1,0 +1,11 @@
+{
+  // Spike: den mest belastede delen av konkurranse.hpgt.com (stemmingen i salen), for last- og misbrukstester.
+  "name": "competition-spike",
+  "main": "src/index.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": false,
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "VoteRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["VoteRoom"] }],
+  // DEV=1: Turnstile simuleres (token «pass» godtas) og testene kan oppgi IP i en egen header.
+  "vars": { "DEV": "1", "ADMIN_TOKEN": "test-admin" }
+}
