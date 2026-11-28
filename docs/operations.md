@@ -4,6 +4,10 @@ Publisering, miljøer, nøkler, databasen og fremgangsmåter for konkurranse.hpg
 [architecture.md](architecture.md), og det appen trenger i sonen hpgt.com (stem.hpgt.com, brannmurreglene og DNS for
 e-post), i `docs/competition.md` i hpgt-com/operations.
 
+Brannmuren i sonen blokkerer alle stier og metoder som ikke står i regelen «ukjente metoder og stier». En ny rute legges
+inn i operations før den legges inn her. `test/firewall.test.js` har en kopi av listen og stopper en rute som ville
+blitt blokkert.
+
 ## Miljøer
 
 | Miljø | Adresse | Worker | D1 | GitHub-miljø | Publiseres |
