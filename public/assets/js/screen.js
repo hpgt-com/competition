@@ -77,7 +77,7 @@ function render(v) {
   if (v.code) {
     $("s-qr").src = `/skjerm/qr.svg?k=${v.code}`;
     $("s-code").textContent = `${v.code.slice(0, 3)} ${v.code.slice(3)}`;
-    $("s-url").textContent = `${location.host}/stem`;
+    $("s-url").textContent = (v.voteUrl || `${location.origin}/stem`).replace(/^https?:\/\//, "");
   }
   $("s-count").textContent = `${v.voters} tilkoblet · ${v.hallVotes} stemmer`;
   $("s-cat").textContent = v.catName;

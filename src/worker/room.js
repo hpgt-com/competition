@@ -363,6 +363,7 @@ export class VoteRoom extends DurableObject {
       prepared: c.entries.length > 0,
       manual: !!this.get(`manual:${st.cat}`, null),
       ready: this.ready,
+      voteUrl: this.env.VOTE_URL || "",
       categories: CATEGORIES.map((k) => ({ id: k.id, name: k.name, phase: st.cats[k.id].phase, count: st.cats[k.id].entries.length })),
       files: data.entries.map((e) => ({ id: e.id, fileType: e.fileType })),
     };

@@ -30,6 +30,9 @@
     // GitHub-appen «HPGT Kåring» for pull requests til hpgt-web. Nøkkelen GITHUB_APP_PRIVATE_KEY er en secret.
     // Tomme verdier betyr at appen ikke er satt opp, og admin kan laste ned en pakke i stedet.
     "PUBLISH_REPO": "hpgt-com/hpgt-web",
+    // Kortadressen på storskjermen og i QR-koden. stem.hpgt.com sendes videre til konkurranse.hpgt.com/stem av en regel i
+    // sonen (infra/ i hpgt-com/operations). Testmiljøet bruker sin egen adresse.
+    "VOTE_URL": "https://stem.hpgt.com",
     "GH_APP_ID": "",
     "GH_APP_INSTALLATION_ID": ""
   },
