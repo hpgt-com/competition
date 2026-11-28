@@ -8,8 +8,8 @@ name: Publiser
 #
 # To jobber, så tokenet ikke er tilgjengelig for mer kode enn nødvendig:
 #   build    installerer pakkene og bygger, uten hemmeligheter. Resultatet leveres videre som artefakt.
-#   publish  har Cloudflare-tokenet (Workers Scripts: Edit og D1: Edit), men kjører ingen npm-kode fra repoet, bare
-#            Wrangler fra deploy/package-lock.json.
+#   publish  har Cloudflare-tokenet for miljøet (Editor bare for den ene Workeren og databasen), men kjører ingen
+#            npm-kode fra repoet, bare Wrangler fra deploy/package-lock.json.
 
 on:
   push:

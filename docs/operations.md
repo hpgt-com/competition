@@ -50,20 +50,28 @@ En eier gjør dette én gang. Rekkefølgen står også i `docs/build-plan.md` (�
    ```
 
    Publiseringen stopper så lenge ID-ene i `wrangler.jsonc` er nuller.
-3. **Cloudflare-tokenet** `competition-publish` lages for hånd under Manage Account → Account API Tokens, med
-   *Workers Scripts: Edit* og *D1: Edit* for kontoen HPGT og utløpsdato. Tokenet og konto-ID-en legges som secrets i
-   begge miljøene:
+3. **Cloudflare-tokenene** lages for hånd under Manage Account → Account API Tokens → Create Token → Custom token,
+   ett per miljø, så tokenet for testmiljøet ikke kan publisere til drift eller til de andre Workerne i kontoen:
+
+   | Token | Workers | D1 | Ligger i miljøet |
+   |---|---|---|---|
+   | `competition-publish-staging` | Rollen *Editor* for Workeren `competition-staging` | *Editor* for databasen `competition-staging` | `staging` |
+   | `competition-publish` | Rollen *Editor* for Workeren `competition` | *Editor* for databasen `competition` | `production` |
+
+   *Editor* kan publisere en Worker som finnes, men ikke lage eller slette Workere. Workerne finnes fra før (punkt 5).
+   Tilbyr D1 ikke tilgang til én database, brukes *Editor* for alle D1-databasene. Begge har utløpsdatoen i
+   `expiry.json` i operations. Tokenene og konto-ID-en legges som secrets:
 
    ```bash
-   gh secret set CLOUDFLARE_API_TOKEN --env staging --repo hpgt-com/competition
+   gh secret set CLOUDFLARE_API_TOKEN --env staging --repo hpgt-com/competition      # competition-publish-staging
+   gh secret set CLOUDFLARE_API_TOKEN --env production --repo hpgt-com/competition   # competition-publish
    gh secret set CLOUDFLARE_ACCOUNT_ID --env staging --repo hpgt-com/competition
-   gh secret set CLOUDFLARE_API_TOKEN --env production --repo hpgt-com/competition
    gh secret set CLOUDFLARE_ACCOUNT_ID --env production --repo hpgt-com/competition
    ```
 
-   Utløpsdatoen legges i `expiry.json` i operations. Tokenet for å lese planen i OpenTofu hører til operations.
-4. **Publiseringen** slås på med `gh variable set DEPLOY_ENABLED --body true --repo hpgt-com/competition`, og første
-   publisering startes med Actions → «Publiser» → Run workflow → `staging`.
+   Tokenet for å lese planen i OpenTofu hører til operations.
+4. **Publiseringen** slås på av `DEPLOY_ENABLED=true` i `github.json` i operations (`apply-settings.mjs --apply`).
+   Deretter publiseres testmiljøet ved hver push til `main`.
 5. **Egne domener:** `konkurranse-test.hpgt.com` er koblet til `competition-staging` og `konkurranse.hpgt.com` til
    `competition` (Workers & Pages → Worker → Settings → Domains & Routes). Cloudflare lager DNS-postene og
    sertifikatene, og de står ikke i `infra/` i operations. Koblingen blir stående når Workeren publiseres på nytt. Mangler

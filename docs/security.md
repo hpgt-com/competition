@@ -33,7 +33,7 @@ forespørselen.
 
 | Nøkkel | Ligger | Rettigheter |
 |---|---|---|
-| `CLOUDFLARE_API_TOKEN` | GitHub-miljøene `staging` og `production` | *Workers Scripts: Edit* og *D1: Edit*, med utløpsdato |
+| `CLOUDFLARE_API_TOKEN` | GitHub-miljøene `staging` og `production`, ett token i hvert | *Editor* bare for Workeren og D1-databasen i det miljøet, med utløpsdato (`docs/operations.md`) |
 | `CLOUDFLARE_ACCOUNT_ID` | Samme miljøer | Ikke hemmelig, men følger tokenet |
 
 Bare jobben `publish` i `.github/workflows/deploy.yml` får tokenet, og den kjører bare Wrangler fra
