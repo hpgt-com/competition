@@ -67,7 +67,10 @@ flowchart LR
 |---|---|
 | `src/scoring.js` | Poengberegningen: plasspoeng, deling ved likt, jury normalisert per gruppe og vektet per kategori, vektene, avrunding og rekkefølgen for avsløringen. Ren logikk uten avhengigheter |
 | `src/settings.js` | Innstillingene for året med standardverdier, sammenslåing med det som er lagret i D1 (`settings`, nøkkelen `season`), kontroll og datoer på norsk |
-| `src/pages/` | Sidene som lages på serveren: reglene og personvernerklæringen fra innstillingene, med felles ramme og escaping |
+| `src/pages/` | Sidene som lages på serveren, med felles ramme og escaping |
+| `src/show.js` | Kåringen som tilstandsmaskin: presentasjon, avsløring gruppe for gruppe, internett og salen fra lavest til høyest, podiet. Sammenlignes med prototypen steg for steg |
+| `src/worker/room.js` | `VoteRoom`: stemming i salen, tilstanden for kåringen med angre og pause, og oppdateringer til storskjerm, kontroll og mobiler over WebSocket |
+| `src/qr.js` | QR-koden til stemmesiden som SVG, laget på serveren |
 | `src/worker/` | Ruting, endepunkter, grenser og lesing av innstillingene. `auth.js`: innlogging med lenke på e-post og økter. `access.js`: kontroll av Access-JWT for admin. `entries.js`: bidrag og opplasting. `jury.js`: juryens poeng, levering og lås. `webvote.js`: internettstemmingen |
 | `src/file-rules.js` | Kravene til filene (type, størrelse, lengde, format), brukt både i nettleseren og i Workeren |
 | `src/time.js` | Tidspunktene i innstillingene er norsk tid. Regner om til UTC med sommertid |

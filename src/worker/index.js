@@ -13,6 +13,10 @@ import { renderLogin, renderLinkSent, renderConfirmLogin, renderLoginFailed, ren
 import { renderAdminEntries, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm } from "../pages/admin.js";
 import { renderJury, renderJuryNoGroup } from "../pages/jury.js";
 import { renderWebVote } from "../pages/webvote.js";
+import { renderVote, renderScreen, renderControl, renderRemote } from "../pages/show.js";
+import { qrSvg } from "../qr.js";
+import { sha256, randomToken } from "./auth.js";
+export { VoteRoom } from "./room.js";
 import { loadSettings, saveSettings } from "./settings-store.js";
 import {
   groupsForEmail, approvedEntries, groupScores, missingForGroup, locked as juryLocked, saveScore, deliver, listGroups,
@@ -69,6 +73,16 @@ const ROUTES = [
   ["/jury/lever", { POST: juryDeliver }],
   ["/stem-nett", { GET: webVotePage, POST: webVoteCast }],
   [/^\/stem-nett\/bilde\/([0-9a-f-]{36})$/, { GET: webVoteImage }],
+  ["/stem", { GET: hallPage, POST: hallVote }],
+  ["/ws/stem", { GET: hallSocket }],
+  ["/ws/skjerm", { GET: screenSocket }],
+  ["/skjerm", { GET: screenPage }],
+  ["/skjerm/qr.svg", { GET: screenQr }],
+  [/^\/skjerm\/fil\/([0-9a-f-]{36})$/, { GET: screenFile }],
+  ["/kontroll", { GET: controlPage }],
+  ["/fjernkontroll", { GET: remotePage }],
+  ["/api/show", { POST: showCommand }],
+  ["/api/show/ready", { POST: showReady }],
 ];
 
 function match(pathname) {
@@ -634,3 +648,134 @@ async function webVoteImage(request, env, id) {
   return serveFile(env, request, entry, true);
 }
 
+
+// ---- Kåringen ----
+
+const room = (env) => env.ROOM.get(env.ROOM.idFromName("show"));
+const HALL_COOKIE = "s";
+const HALL_SID = /^[A-Za-z0-9_-]{43}$/;
+
+// IP-adressen brukes bare som SHA-256 i minnet til VoteRoom, aldri lagret. I testmodus kan lasttesten oppgi IP i
+// X-Test-Ip, så den kan simulere mange nett (test/load/hall.mjs).
+const ipKey = async (request, env) => {
+  const test = testMode(env, request) ? request.headers.get("x-test-ip") : null;
+  return (await sha256(test ?? request.headers.get("cf-connecting-ip") ?? "")).slice(0, 32);
+};
+const normCode = (v) => String(v ?? "").replace(/\D/g, "").slice(0, 6);
+
+async function hallPage(request, env) {
+  const info = await room(env).publicInfo();
+  const sid = getCookie(request, HALL_COOKIE);
+  const verified = HALL_SID.test(sid ?? "") ? await room(env).isVerified(sid) : false;
+  const p = new URL(request.url).searchParams;
+  const msg = p.get("stemt") ? { kind: "ok", text: "Stemmen er registrert. Du kan endre den til stemmingen stenger." }
+    : p.get("feil") ? { kind: "error", text: p.get("feil").slice(0, 200) } : null;
+  return view(env, request, "Stem", renderVote({
+    info,
+    code: normCode(p.get("k") ?? getCookie(request, "kode")),
+    verified,
+    sitekey: env.TURNSTILE_SITEKEY ?? "",
+    testToken: testMode(env, request) ? "test-pass" : null,
+    chosen: p.get("stemt"),
+    msg,
+  }), { turnstile: true, path: "/stem" });
+}
+
+async function hallVote(request, env) {
+  if (!sameOrigin(request)) return json(env, 403, { error: "origin" });
+  const form = await readForm(request, 4096);
+  if (form.error) return json(env, form.error, { error: "body" });
+  const f = form.value;
+  let sid = getCookie(request, HALL_COOKIE);
+  const fresh = !HALL_SID.test(sid ?? "");
+  if (fresh) sid = randomToken();
+  const r = room(env);
+  // Turnstile bare første gang en mobil stemmer. Senere endringer bruker økten.
+  const needsCheck = fresh || !(await r.isVerified(sid));
+  if (needsCheck && !(await verifyTurnstile(env, request, f.get("cf-turnstile-response"), "vote"))) {
+    return redirect(env, "/stem?feil=" + encodeURIComponent("Vi kunne ikke bekrefte at du er et menneske. Prøv igjen."));
+  }
+  const code = normCode(f.get("code"));
+  const result = await r.vote({ sid, ipKey: await ipKey(request, env), code, entry: String(f.get("entry") ?? ""), verified: needsCheck });
+  const cookies = [`${HALL_COOKIE}=${sid}; Path=/stem; HttpOnly; Secure; SameSite=Lax; Max-Age=86400`, `kode=${code}; Path=/stem; HttpOnly; Secure; SameSite=Lax; Max-Age=86400`];
+  const res = redirect(env, result.error ? `/stem?feil=${encodeURIComponent(result.error)}` : `/stem?stemt=${encodeURIComponent(result.entry)}`);
+  for (const c of cookies) res.headers.append("Set-Cookie", c);
+  return res;
+}
+
+async function hallSocket(request, env) {
+  if (request.headers.get("upgrade") !== "websocket") return json(env, 426, { error: "upgrade" });
+  if (!sameOrigin(request)) return json(env, 403, { error: "origin" });
+  const fwd = new Request(request, { headers: new Headers(request.headers) });
+  fwd.headers.set("x-role", "voter");
+  fwd.headers.set("x-ip-key", await ipKey(request, env));
+  return room(env).fetch(fwd);
+}
+
+async function screenSocket(request, env) {
+  if (request.headers.get("upgrade") !== "websocket") return json(env, 426, { error: "upgrade" });
+  if (!sameOrigin(request)) return json(env, 403, { error: "origin" });
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  const fwd = new Request(request, { headers: new Headers(request.headers) });
+  fwd.headers.set("x-role", "screen");
+  fwd.headers.set("x-ip-key", "");
+  return room(env).fetch(fwd);
+}
+
+async function screenPage(request, env) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  return htmlPage(env, request, page({ title: "Storskjerm", body: renderScreen(), bare: true }), { screen: true });
+}
+
+async function screenQr(request, env) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  const code = normCode(new URL(request.url).searchParams.get("k"));
+  const url = `${env.VOTE_URL || `${new URL(request.url).origin}/stem`}?k=${code}`;
+  return new Response(qrSvg(url), { headers: headers(env, { "Content-Type": "image/svg+xml", "Cache-Control": "private, max-age=60" }) });
+}
+
+async function screenFile(request, env, id) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  const entry = await env.DB.prepare("SELECT file_key, file_type, file_name FROM entries WHERE id = ? AND status = 'approved'").bind(id).first();
+  if (!entry) return json(env, 404, { error: "not_found" });
+  return serveFile(env, request, entry, true);
+}
+
+async function controlPage(request, env) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  return view(env, request, "Kontroll", renderControl(), { noindex: true });
+}
+
+async function remotePage(request, env) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  return view(env, request, "Fjernkontroll", renderRemote(), { noindex: true });
+}
+
+const SHOW_ACTIONS = ["prepare", "category", "open", "countdown", "newcode", "manual", "next", "undo", "pause", "join"];
+
+async function showCommand(request, env) {
+  if (!sameOrigin(request)) return json(env, 403, { error: "origin" });
+  const { admin, response } = await requireAdmin(request, env);
+  if (response) return response;
+  const body = await readJson(request, 16_384);
+  if (body.error) return json(env, body.error, { error: "body" });
+  const { action, ...args } = body.value ?? {};
+  if (!SHOW_ACTIONS.includes(action)) return json(env, 400, { error: "Ukjent kommando" });
+  const r = await room(env).command(action, args, admin.email);
+  return json(env, r.error ? 409 : 200, r);
+}
+
+async function showReady(request, env) {
+  if (!sameOrigin(request)) return json(env, 403, { error: "origin" });
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  const body = await readJson(request, 1024);
+  if (body.error) return json(env, body.error, { error: "body" });
+  return json(env, 200, await room(env).setReady(body.value ?? {}));
+}
