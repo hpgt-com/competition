@@ -13,6 +13,9 @@ test("en ren side gir ingen feil", () => {
 for (const [what, body] of [
   ["innebygd skript", "<script>alert(1)</script>"],
   ["skript med src og innhold", '<script src="/a.js">alert(1)</script>'],
+  ["innebygd skript med mellomrom i slutttaggen", "<script>alert(1)</script >"],
+  ["innebygd skript med store bokstaver", "<SCRIPT>alert(1)</SCRIPT>"],
+  ["innebygd skript uten slutttagg", "<script>alert(1)"],
   ["<style>", "<style>p{}</style>"],
   ["style-attributt", '<p style="color:red">x</p>'],
   ["hendelsesattributt", '<button onclick="x()">x</button>'],

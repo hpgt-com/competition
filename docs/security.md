@@ -15,6 +15,9 @@ følger dem, og hvor det kontrolleres. Rapportering av sårbarheter: [SECURITY.m
 | Ingen innebygd skript, stilark eller hendelsesattributter, og ingen HTML fra strenger | `scripts/lib/checks.mjs` | Bygget stopper, `test/checks.test.js` |
 | Ingen CSP-brudd og ingen forespørsler til andre verter på sidene | Sidene i `public/` | `test/e2e/pages.test.mjs` |
 
+CodeQL skanner alt unntatt `reference/` (`.github/workflows/code-scanning.yml`). Prototypen der bruker `innerHTML` og
+innebygd skript, publiseres ikke, og er bare fasit for oppførsel.
+
 ## Endepunkter
 
 | Endepunkt | Metoder | Grenser |

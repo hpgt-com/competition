@@ -4,9 +4,17 @@
 // HTML: ingen innebygd kode, siden har språk, og ingen adresser som kjører kode (web-security.md, accessibility-ux.md)
 export function checkHtml(name, html) {
   const errors = [];
-  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
-    if (!/\bsrc\s*=/.test(m[1])) errors.push(`${name}: <script> uten src (innebygd skript)`);
-    else if (m[2].trim()) errors.push(`${name}: <script src> med innhold`);
+  // Hver <script> leses fram til neste </script ...> (også med mellomrom eller attributter før >), eller til slutten av
+  // fila hvis den mangler. Et skript uten src, eller med innhold, stoppes.
+  const open = /<script\b([^>]*)>/gi;
+  const close = /<\/script[^>]*>/gi;
+  for (let m; (m = open.exec(html)); ) {
+    close.lastIndex = open.lastIndex;
+    const end = close.exec(html);
+    const content = html.slice(open.lastIndex, end ? end.index : html.length);
+    if (!/\bsrc\s*=/i.test(m[1])) errors.push(`${name}: <script> uten src (innebygd skript)`);
+    else if (content.trim()) errors.push(`${name}: <script src> med innhold`);
+    if (end) open.lastIndex = close.lastIndex;
   }
   if (/<style\b/i.test(html)) errors.push(`${name}: <style> (innebygd stilark)`);
   if (/\sstyle\s*=/i.test(html)) errors.push(`${name}: style-attributt`);
