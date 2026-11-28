@@ -1,0 +1,213 @@
+{
+ "hall150": {
+  "voters": 150,
+  "sameIp": "10.0.0.1",
+  "messagesToVoterPhones": 3000,
+  "requests": 195,
+  "statuses": {
+   "200": 195
+  },
+  "latencyMs": {
+   "n": 195,
+   "p50": 7.1,
+   "p95": 70.8,
+   "p99": 123.9,
+   "max": 131.3
+  },
+  "wallMs": 5621,
+  "socketsOpen": 150,
+  "socketsRejected": {},
+  "tallyMatchesExpected": true,
+  "screenMatchesFinal": true,
+  "screenUpdates": 21,
+  "votersSeenByServer": 150,
+  "rows": 150,
+  "stats": {
+   "accepted": 150,
+   "changed": 45,
+   "badCode": 0,
+   "limited": 0,
+   "closed": 0,
+   "badEntry": 0
+  }
+ },
+ "hall400": {
+  "voters": 400,
+  "sameIp": "10.0.0.1",
+  "messagesToVoterPhones": 10000,
+  "requests": 520,
+  "statuses": {
+   "200": 520
+  },
+  "latencyMs": {
+   "n": 520,
+   "p50": 6,
+   "p95": 26,
+   "p99": 43.4,
+   "max": 60.1
+  },
+  "wallMs": 6751,
+  "socketsOpen": 400,
+  "socketsRejected": {},
+  "tallyMatchesExpected": true,
+  "screenMatchesFinal": true,
+  "screenUpdates": 26,
+  "votersSeenByServer": 400,
+  "rows": 400,
+  "stats": {
+   "accepted": 400,
+   "changed": 120,
+   "badCode": 0,
+   "limited": 0,
+   "closed": 0,
+   "badEntry": 0
+  }
+ },
+ "throughput": {
+  "votes": 5000,
+  "concurrency": 200,
+  "seconds": 9.36,
+  "votesPerSecond": 534,
+  "statuses": {
+   "200": 5000
+  },
+  "latencyMs": {
+   "n": 5000,
+   "p50": 353,
+   "p95": 560.8,
+   "p99": 793.8,
+   "max": 814.7
+  },
+  "rows": 5000,
+  "allCounted": true
+ },
+ "fanout1800": {
+  "voters": 1800,
+  "sameIp": "ulike",
+  "messagesToVoterPhones": 50400,
+  "requests": 2340,
+  "statuses": {
+   "200": 2340
+  },
+  "latencyMs": {
+   "n": 2340,
+   "p50": 80.5,
+   "p95": 384.7,
+   "p99": 637.8,
+   "max": 733.1
+  },
+  "wallMs": 9729,
+  "socketsOpen": 1800,
+  "socketsRejected": {},
+  "tallyMatchesExpected": true,
+  "screenMatchesFinal": true,
+  "screenUpdates": 29,
+  "votersSeenByServer": 1800,
+  "rows": 1800,
+  "stats": {
+   "accepted": 1800,
+   "changed": 540,
+   "badCode": 0,
+   "limited": 0,
+   "closed": 0,
+   "badEntry": 0
+  }
+ },
+ "sockets": {
+  "sameIpTried": 700,
+  "sameIpOpen": 600,
+  "sameIpRejected": {
+   "429": 100
+  },
+  "otherIpsTried": 1500,
+  "otherIpsOpen": 1400,
+  "otherRejected": {
+   "503": 100
+  },
+  "totalOpen": 2000,
+  "serverCount": 2000,
+  "spamClientClosedWith": 1008,
+  "oversizedMessageClosedWith": 1008
+ },
+ "bruteForce": {
+  "attackerRequests": 3000,
+  "attackerStatuses": {
+   "403": 20,
+   "429": 2980
+  },
+  "attackerAccepted": 0,
+  "correctCodeWasInFirst3000": false,
+  "codeAttemptsBeforeBlock": 20,
+  "legitStatuses": {
+   "200": 150
+  },
+  "legitLatencyMs": {
+   "n": 150,
+   "p50": 66.2,
+   "p95": 78.6,
+   "p99": 79.8,
+   "max": 79.9
+  },
+  "seconds": 5.06,
+  "rows": 150
+ },
+ "stuffing": {
+  "botsWithoutTurnstile": {
+   "403": 1000
+  },
+  "oneDeviceRepeated": {
+   "200": 5,
+   "429": 45
+  },
+  "forgedCookiesWithoutTurnstile": {
+   "403": 200
+  },
+  "finalTally": {
+   "a": 0,
+   "b": 1,
+   "c": 0,
+   "d": 0,
+   "e": 0,
+   "f": 0,
+   "g": 0,
+   "h": 0
+  },
+  "rows": 1
+ },
+ "malformed": {
+  "hugeBody": 413,
+  "foreignOrigin": 403,
+  "noOrigin": 403,
+  "wrongType": 415,
+  "unknownEntry": 400,
+  "putMethod": 405,
+  "adminWithoutToken": 401,
+  "screenWithoutToken": 401,
+  "wsForeignOrigin": 403,
+  "voteWhenClosed": 409,
+  "rowsAfter": 0
+ },
+ "flood": {
+  "junkRequests": 20000,
+  "seconds": 14.48,
+  "junkPerSecond": 1381,
+  "junkStatuses": {
+   "403": 20000
+  },
+  "legitStatuses": {
+   "200": 150
+  },
+  "legitLatencyMs": {
+   "n": 150,
+   "p50": 137.2,
+   "p95": 222.6,
+   "p99": 253,
+   "max": 255.5
+  },
+  "rows": 150
+ },
+ "machine": {
+  "cpus": 2,
+  "node": "v22.23.5"
+ }
+}
