@@ -1,4 +1,5 @@
-// Publisering på hpgt.com: forhåndsvisning, skalering av bildene i nettleseren (maks 2400 px, JPEG, uten EXIF og GPS:
+// Publisering på hpgt.com: forhåndsvisningen er et vanlig skjema som åpner /admin/publiser/visning i en ny fane. Her:
+// markdownen for den som drifter nettsiden, skalering av bildene i nettleseren (maks 2400 px, JPEG, uten EXIF og GPS:
 // canvas tar ikke med metadata) og enten pull request gjennom Workeren eller en ZIP-pakke med stiene i hpgt-web.
 const form = document.getElementById("publish-form");
 const status = document.getElementById("publish-status");
@@ -97,8 +98,6 @@ function zip(files) {
   return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
 }
 
-document.getElementById("publish-preview").addEventListener("click", () => load().then(() => say("Forhåndsvisningen er oppdatert.")).catch((e) => say(e.message)));
-
 document.getElementById("publish-zip").addEventListener("click", async () => {
   try {
     const data = await load();
@@ -118,7 +117,7 @@ document.getElementById("publish-pr").addEventListener("click", async () => {
   try {
     const data = await load();
     const imgs = await images(data.images);
-    say("Lager pull request …");
+    say("Sender …");
     const res = await fetch("/api/admin/publish", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -126,10 +125,11 @@ document.getElementById("publish-pr").addEventListener("click", async () => {
     });
     const body = await res.json();
     if (!res.ok) throw new Error(body.error || `Feil ${res.status}`);
-    status.replaceChildren("Pull requesten er laget: ", Object.assign(document.createElement("a"), { href: body.url, textContent: body.url }));
+    status.replaceChildren("Sendt til godkjenning. Siden vises på hpgt.com når den er godkjent. ", Object.assign(document.createElement("a"), { href: body.url, textContent: "Se forespørselen på GitHub" }));
   } catch (e) {
     say(e.message);
   }
 });
 
+form.addEventListener("change", () => load().catch(() => {}));
 load().catch(() => {});

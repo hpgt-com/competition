@@ -1,8 +1,8 @@
-// Fase 6: publisering (pakken med siden og bildene), sikkerhetskopi, sletting av personopplysninger, nullstilling og
+// Fase 6: publisering (forhåndsvisningen og pakken med siden og bildene), sikkerhetskopi, sletting av personopplysninger, nullstilling og
 // gjenoppretting. Pull requesten til hpgt-web krever GitHub-appen og testes mot hpgt-web med pakken (docs/operations.md).
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { setup, loginAs } from "./helpers.mjs";
+import { setup, loginAs, axe, cspViolations } from "./helpers.mjs";
 
 let env;
 let admin;
@@ -66,7 +66,21 @@ test("publisering, sikkerhetskopi, sletting, nullstilling og gjenoppretting", as
 
   // Pakken med siden og bildene skalert til JPEG
   await admin.goto(`${env.origin}/admin/publiser`);
-  assert.equal(await admin.getByRole("button", { name: "Lag pull request" }).isDisabled(), true, "uten GitHub-appen");
+  assert.equal(await admin.getByRole("button", { name: "Send til hpgt.com" }).isDisabled(), true, "uten GitHub-appen");
+
+  // Forhåndsvisningen i en ny fane, formatert som på hpgt.com, med bildene fra originalene
+  const [tab] = await Promise.all([admin.context().waitForEvent("page"), admin.getByRole("button", { name: "Forhåndsvis siden" }).click()]);
+  await tab.waitForLoadState();
+  assert.match(tab.url(), /\/admin\/publiser\/visning\?include=winners&include=scores/);
+  assert.equal(await tab.getByRole("heading", { level: 1 }).textContent(), "Foto- og videokonkurransen 2027");
+  assert.ok(await tab.getByRole("cell", { name: "Nordlys over Kvitfjell (Anna Ås)" }).isVisible());
+  const loaded = await tab.locator("#innsendte-bilder + ul img").evaluateAll((imgs) => imgs.map((i) => i.complete && i.naturalWidth > 0));
+  assert.deepEqual(loaded, [true, true], "bildene vises");
+  assert.deepEqual(await cspViolations(tab).catch(() => undefined) ?? [], []);
+  assert.deepEqual(await axe(env, new URL(tab.url()).pathname + new URL(tab.url()).search, ADMIN), []);
+  await tab.close();
+
+  await admin.getByText("For den som drifter nettsiden").click();
   const [download] = await Promise.all([admin.waitForEvent("download"), admin.getByRole("button", { name: "Last ned pakke" }).click()]);
   const zip = await (async () => {
     const chunks = [];

@@ -83,3 +83,13 @@ test("siden for 2019 i hpgt-web kan leses", () => {
   assert.deepEqual(page.sections.map((s) => s.heading), ["Vinnere", "Sponsorer", "Innsendte bilder", "Videoer", "Regler"]);
   void DEFAULT_SETTINGS;
 });
+
+test("premier med bare mellomrom står ikke", () => {
+  const md = buildPage("", {
+    settings: { ...DEFAULT_SETTINGS, year: 2027, prizes: { foto: ["Gavekort", " "], film: [" "], reels: [] } },
+    include: { winners: true }, categories: { foto: { rows: [{ by: "A" }, { by: "B" }] }, film: { rows: [{ by: "C" }] } },
+    photos: [], videos: [], groups: [], today: "2027-11-28",
+  });
+  assert.match(md, /1\. \*\*A\*\* – Gavekort/);
+  assert.doesNotMatch(md, /\*\*B\*\*|\*\*C\*\*/);
+});

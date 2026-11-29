@@ -147,7 +147,9 @@ avsløringen kan ikke angres.
 
 ## Publisering på hpgt.com
 
-Etter kåringen: `/admin/publiser` viser siden som lages, velg hva som skal med, og trykk «Lag pull request». Bildene
+Etter kåringen: velg hva som skal med på `/admin/publiser`. «Forhåndsvis siden» åpner `/admin/publiser/visning` i en
+ny fane, med siden formatert omtrent som på hpgt.com (stilene i `public/assets/preview.css` er et utdrag av
+`src/design/style.css` i hpgt-web, og oppdateres når designet der endres). «Send til hpgt.com» lager pull requesten. Bildene
 skaleres i nettleseren til maks 2400 px som JPEG uten EXIF og GPS. Pull requesten i hpgt-web har siden
 `src/content/pages/konkurranser/ÅR.md` og bildene under `public/media/competitions/ÅR/entries/`. En med tilgang til hpgt-web ser over og
 fletter. Videoene blir liggende i R2 og lenkes fra YouTube og Instagram.

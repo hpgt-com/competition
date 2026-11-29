@@ -182,24 +182,53 @@ export function renderAdminPublish({ settings, githubReady, notDone }) {
   return html`
     <h1>Publiser på hpgt.com</h1>
     ${adminNav("/admin/publiser")}
-    <p>Lager siden src/content/pages/konkurranser/${settings.year}.md i hpgt-web med bildene, skalert til maks 2400 px og uten
-      EXIF og GPS. Avsnitt og felt som er skrevet i Pages CMS (som Innledning og Sponsorer), blir stående. Ingenting publiseres
-      før pull requesten er flettet i hpgt-web.</p>
+    <p>Resultatene blir en side under Klubben → Konkurranser på hpgt.com, med bildene skalert ned og uten posisjon og andre
+      opplysninger fra kameraet. Tekst som er skrevet i Pages CMS, som innledningen og sponsorene, blir stående.</p>
+    <p>«Send til hpgt.com» sender siden til godkjenning. Den vises på hpgt.com når en med tilgang til nettsiden har godkjent
+      den, vanligvis innen et døgn.</p>
     ${notDone.length ? html`<p class="notice error" role="alert">Kåringen er ikke ferdig i: ${notDone.join(", ")}. De kategoriene står uten resultater.</p>` : ""}
-    <form id="publish-form" class="form" data-github="${githubReady ? "1" : "0"}" data-year="${settings.year}">
+    <form id="publish-form" class="form" data-github="${githubReady ? "1" : "0"}" data-year="${settings.year}" method="get" action="/admin/publiser/visning" target="_blank">
       <fieldset><legend>Ta med</legend>
         ${options.map(([k, l]) => html`<label class="choice"><input type="checkbox" name="include" value="${k}" checked> ${l}</label>`)}
       </fieldset>
-      <button type="button" id="publish-preview" class="secondary">Forhåndsvis</button>
-      <button type="button" id="publish-pr"${githubReady ? "" : html` disabled`}>Lag pull request</button>
-      <button type="button" id="publish-zip" class="secondary">Last ned pakke</button>
+      <button type="submit" id="publish-preview" class="secondary">Forhåndsvis siden</button>
+      <button type="button" id="publish-pr"${githubReady ? "" : html` disabled`}>Send til hpgt.com</button>
     </form>
-    ${githubReady ? "" : html`<p class="hint">GitHub-appen «HPGT Competition» er ikke satt opp. Last ned pakken og legg filene i hpgt-web med samme stier.</p>`}
+    ${githubReady ? "" : html`<p class="hint">Sendingen er ikke satt opp (GitHub-appen «HPGT Competition»). Last ned pakken under, og gi den til en som har tilgang til nettsiden.</p>`}
     <p id="publish-status" role="status"></p>
-    <h2>Forhåndsvisning</h2>
-    <pre id="publish-preview-text" class="preview" tabindex="0"></pre>
+    <details>
+      <summary>For den som drifter nettsiden</summary>
+      <p>Siden blir src/content/pages/konkurranser/${settings.year}.md i hpgt-web, og «Send til hpgt.com» lager en pull request
+        med siden og bildene. Pakken har de samme filene med samme stier, til å legge inn for hånd.</p>
+      <p><button type="button" id="publish-zip" class="secondary">Last ned pakke</button></p>
+      <pre id="publish-preview-text" class="preview" tabindex="0"></pre>
+    </details>
     <script type="module" src="/assets/js/publish.js"></script>
   `;
+}
+
+// Forhåndsvisningen i en egen fane, med stilene fra hpgt-web (public/assets/preview.css) i stedet for site.css
+export function renderPublishPreview({ article }) {
+  return html`<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forhåndsvisning – HPGT</title>
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/preview.css">
+</head>
+<body>
+  <header class="preview-bar"><p><strong>Forhåndsvisning.</strong> Slik blir siden på hpgt.com. Den er ikke publisert.
+    <a href="/admin/publiser">Tilbake til publisering</a></p></header>
+  <main id="main">
+${article}
+  </main>
+</body>
+</html>
+`.value;
 }
 
 export function renderAdminYear({ settings, wiped, due, deletionDate, msg }) {

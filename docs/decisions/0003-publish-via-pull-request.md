@@ -10,7 +10,7 @@ utenom Pages CMS går via pull request.
 
 ## Beslutning
 Admin velger hva som skal publiseres (vinnere, begrunnelser, bilder og videoer, poengtabell, juryene, reglene) og ser en
-forhåndsvisning. «Lag pull request» henter dagens side fra hpgt-web, bytter bare avsnittene appen eier (Vinnere,
+forhåndsvisning av siden slik den blir på hpgt.com. «Send til hpgt.com» henter dagens side fra hpgt-web, bytter bare avsnittene appen eier (Vinnere,
 Poeng, Juryen, Innsendte bilder, Videoer, Regler) og feltene øverst den eier, og lager en pull request med siden og
 bildene. Bildene hentes fra R2, skaleres til maks 2400 px og får fjernet EXIF og GPS. Ingenting publiseres før en med tilgang til hpgt-web
 fletter. Uten GitHub-appen kan admin laste ned samme innhold som en pakke med stiene i repoet.
