@@ -318,6 +318,7 @@ async function loginRequest(request, env) {
   if (!(await verifyTurnstile(env, request, f.get("cf-turnstile-response"), "login"))) return retry("Vi kunne ikke bekrefte at du er et menneske. Prøv igjen.", 403);
   const result = await requestLoginLink(env, request, { email, name, next: safeNext(f.get("neste")) });
   if (result.error === "limit") return retry("Du har bedt om mange lenker. Vent litt og prøv igjen.", 429);
+  if (result.error === "email") return retry("Vi kunne ikke sende e-post akkurat nå. Prøv igjen senere, eller bruk «Meld fra» nederst på siden.", 503);
   return view(env, request, "Sjekk e-posten", renderLinkSent(email), { path: "/delta" });
 }
 
