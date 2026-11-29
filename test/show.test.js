@@ -11,13 +11,16 @@ const cut = (from, to) => proto.slice(proto.indexOf(from), proto.indexOf(to));
 const calcSource = cut("function calc(c,full){", "const mult=(r,m)=>");
 const nextEnd = proto.indexOf("\n}\n", proto.indexOf("function next(){")) + 2;
 const nextFn = proto.slice(proto.indexOf("function next(){"), nextEnd);
+const labelEnd = proto.indexOf("\n}\n", proto.indexOf("function nextLabel(c){")) + 2;
+const labelFn = proto.slice(proto.indexOf("function nextLabel(c){"), labelEnd);
 
 const makeProto = new Function(
   "state",
   `const PTS=[12,10,8,7,6,5,4,3,2,1];const G_=()=>(state.jury&&state.jury.groups)||[];
    const wS=()=>Math.max(0,100-state.wJ-state.wN);const cur=()=>state.cats[state.cat];
    const CAT={foto:{name:'Foto'}};const snap=()=>{};const logAdd=()=>{};const push=()=>{};const fanfare=()=>{};
-   ${calcSource};${nextFn};return {calc,next};`,
+   const locked=c=>!(c.phase==='ready'||c.phase==='open');const isClosed=c=>c.phase==='open'&&!!c.closeAt&&Date.now()>=c.closeAt;
+   ${calcSource};${nextFn};${labelFn};return {calc,next,nextLabel};`,
 );
 
 function rng(seed) {
@@ -81,6 +84,8 @@ test("hvert steg i kåringen viser det samme som prototypen, 200 tilfeldige kate
         assert.equal(mine[row.id].hall ?? null, row.p, `salen ${row.id}, ${where}`);
       }
       if (r.last) assert.deepEqual({ ...r.last }, { ...ps.last }, `siste, ${where}`);
+      const names = Object.fromEntries(x.groups.map((g) => [g.id, g.id]));
+      assert.equal(nextLabel(c, result, x.opts, names), p.nextLabel(pc), `knappen, ${where}`);
       if (c.phase === "done" && c.pod >= Math.min(3, c.entries.length)) break;
     }
     assert.equal(c.phase, "done", `seed ${seed} kom til podiet`);
@@ -98,7 +103,7 @@ test("presentasjon, begrunnelse før poeng, og podiet fra tredje plass", () => {
   assert.equal(c.show, 0);
   step(); step(); step();
   assert.equal(c.presented, true);
-  assert.equal(nextLabel(c, result, opts), "Start avsløringen (låser salen)");
+  assert.equal(nextLabel(c, result, opts), "Steng stemmingen og start juryen");
   step();
   assert.equal(c.phase, "jury");
   step();
@@ -110,5 +115,5 @@ test("presentasjon, begrunnelse før poeng, og podiet fra tredje plass", () => {
   step();
   assert.deepEqual(podium(c, result).map((p) => [p.place, p.shown]), [[1, false], [2, false], [3, true]]);
   step(); step();
-  assert.equal(nextLabel(c, result, opts), "Ferdig");
+  assert.equal(nextLabel(c, result, opts), "Kåringen er ferdig");
 });

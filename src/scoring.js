@@ -152,6 +152,8 @@ export function score({ entries, groups = [], scores = {}, hall = {}, web = {}, 
     mode,
     activeGroups: active.map((g) => g.id),
     groupPoints,
+    // Summen av kriteriene per gruppe og bidrag, til teksten på storskjermen («33 av 40 hos …»)
+    groupSums: Object.fromEntries(active.map((g) => [g.id, Object.fromEntries(es.map((e) => [e.id, gsum(e, g)]))])),
     raw,
     order: { juryReveal, groupReveal, webReveal: ascending(webPts), hallReveal: ascending(hallPts), juryRank: juryOrder },
   };

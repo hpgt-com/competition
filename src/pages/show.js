@@ -122,15 +122,20 @@ export function renderControl() {
   `;
 }
 
+// Visningen «Fjernkontroll» i prototypen. public/assets/js/remote.js fyller den over WebSocket.
 export function renderRemote() {
-  return html`
-    <h1>Fjernkontroll</h1>
-    <p id="c-conn" class="notice">Kobler til …</p>
-    <p id="c-status"></p>
-    <p class="remote"><button type="button" id="c-next" class="big">Neste</button></p>
-    <p class="remote"><button type="button" id="c-undo" class="secondary">Angre</button>
-      <button type="button" id="c-pause" class="secondary">Pause</button></p>
-    <p id="c-msg" role="status"></p>
-    <script type="module" src="/assets/js/control.js"></script>
-  `;
+  return html`<section class="view on" id="v-fjern">
+ <div class="remote">
+  <div><div class="brand">For konferansier på mobilen</div><h1>Fjernkontroll</h1></div>
+  <div class="seg" id="rTabs"><button type="button" data-cat="foto">Foto</button><button type="button" data-cat="film">Film</button><button type="button" data-cat="reels">Reels</button></div>
+  <div class="rnow"><span class="k">På skjermen nå</span><span class="v" id="rNow">Kobler til …</span><span class="k">Neste trykk</span><span class="v" id="rNextTxt"></span></div>
+  <div class="rbig"><button type="button" id="rPrev" disabled>Angre</button><button type="button" id="rNext" disabled>Neste</button></div>
+  <div class="rquick"><button type="button" id="rQr">Stor QR</button><button type="button" id="rPause">Pause</button><button type="button" id="rAll">Alle vinnere</button></div>
+  <div class="acts"><button type="button" class="btn" id="rOpen" hidden>Åpne stemmingen</button><button type="button" class="btn" id="rCount" hidden>Steng stemmingen om 60 s</button></div>
+  <p class="rstat" id="rStat"></p>
+  <p class="msg" id="rMsg" role="status"></p>
+  <p class="n">Telefonen styrer storskjermen over nettet. Presentasjonspekere virker på PC-en ved storskjermen: Page Down og → er Neste, Page Up og ← er Forrige/Angre, B eller punktum gir pauseskjerm.</p>
+ </div>
+</section>
+<script type="module" src="/assets/js/remote.js"></script>`;
 }

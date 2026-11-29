@@ -42,7 +42,7 @@ export async function command(action, args = {}) {
 export function keys(onError) {
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("input, textarea, select")) return;
-    const map = { ArrowRight: "next", PageDown: "next", " ": "next", Enter: "next", ArrowLeft: "undo", PageUp: "undo", b: "pause", B: "pause", ".": "pause", q: "join" };
+    const map = { ArrowRight: "next", PageDown: "next", " ": "next", Enter: "next", ArrowLeft: "undo", PageUp: "undo", b: "pause", B: "pause", ".": "pause", q: "join", Q: "join", v: "all", V: "all" };
     const action = map[e.key];
     if (!action) return;
     e.preventDefault();

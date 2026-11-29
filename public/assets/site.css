@@ -387,5 +387,9 @@ h1,h2,p,li,td,th{overflow-wrap:break-word}
 #vMode{margin-bottom:10px}
 #vCodeForm .msg{margin:0}
 #v-stem .msg{margin:0 0 8px}
+/* Fjernkontroll: style-attributtene i prototypen. Meldingen vises bare når den har tekst. */
+#rNow+.k{margin-top:6px}
+#v-fjern .acts{margin:0}
+#rMsg:empty{display:none}
 /* Tabeller som rulles for seg: fokus synlig for tastatur */
 .scroll:focus-visible{outline:3px solid var(--acc);outline-offset:2px}

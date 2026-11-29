@@ -46,6 +46,10 @@ const THEMES = ["light", "dark"];
 // tekstnodene fra appen inn i prototypen før skjermbildet, men bare der oppbyggingen er den samme (samme elementer i
 // samme rekkefølge). Er oppbyggingen ulik, blir teksten stående, og avviket vises.
 export const TEXT_FROM_APP = {
+  fjern: [
+    ["#rStat", "Koden for salen lages tilfeldig, og antall tilkoblede er ekte (prototypen simulerer 51)"],
+    [".n", "Merknaden om prototypen er byttet med hvordan det virker"],
+  ],
   deltaker: [
     ["#dLogin .stat", "Fristen står i teksten, og prototypens merknad om simulert innlogging er tatt bort"],
     ["#dLogin .acts", "Innlogging med lenke på e-post, ikke passord (beslutning 0002 og 0006)"],
