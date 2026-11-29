@@ -445,7 +445,33 @@ export class VoteRoom extends DurableObject {
       const x = data.scores?.[e.id]?.[g.id];
       return !x || (!x.inh && x.sc.some((v) => v == null));
     }).length, 0);
+    // Storskjermen: undertittel per kategori som i prototypen, overskriften over begrunnelsen, og pallen med poeng
+    const SUB = { foto: `Tema: «${settings.photoTheme}»`, film: "YouTube · 1–3 minutter", reels: "Instagram · 15–90 sekunder" };
+    const totals = Object.fromEntries((result?.rows ?? []).map((r) => [r.id, r.total]));
+    let reasonKick = "";
+    if (reason) {
+      const len = reason.gid ? result.order.groupReveal[reason.gid].length : c.entries.length;
+      reasonKick = reason.gid ? `${groupName(reason.gid)} · ${c.jStep + 1} av ${len}` : `Juryens vurdering · ${c.jStep + 1} av ${len}`;
+    }
+    // Alle vinnere: de tre beste i hver kategori som er ferdig kåret
+    const winners = CATEGORIES.map((k) => {
+      const kc = st.cats[k.id];
+      const kr = this.get(`result:${k.id}`, null);
+      const kd = this.get(`data:${k.id}`, { entries: [] });
+      const byK = Object.fromEntries(kd.entries.map((e) => [e.id, e]));
+      return { id: k.id, name: k.name, done: kc.phase === "done", top: kc.phase === "done" && kr ? kr.rows.slice(0, 3).map((r) => ({ id: r.id, title: byK[r.id]?.title ?? "", by: byK[r.id]?.by ?? "", total: r.total, fileType: byK[r.id]?.fileType ?? "" })) : [] };
+    });
     return {
+      year: settings.year,
+      sub: SUB[st.cat],
+      weightsText: { j: settings.wJ / 10, p: Math.max(0, 100 - settings.wJ - settings.wN) / 10, w: settings.wN / 10 },
+      entries: data.entries.map((e) => ({ id: e.id, title: e.title, by: e.by, fileType: e.fileType, url: e.url })),
+      reasonKick,
+      pod: c.pod ?? 0,
+      prizes: settings.prizes[st.cat] ?? [],
+      winners,
+      juries: data.groups.map((g) => g.name),
+      allPrizes: settings.prizes,
       hallCode: st.hallCode ?? "",
       settings: { mode: settings.mode, wJ: settings.wJ, wN: settings.wN, whyFirst: settings.whyFirst, webAll: !!settings.webAll, prizes: settings.prizes[st.cat] ?? ["", "", ""] },
       groups: data.groups.map((g) => ({ name: g.name, share: g.share, delivered: g.delivered })),
@@ -476,8 +502,8 @@ export class VoteRoom extends DurableObject {
       group: c.phase === "jury" && result && opts.juryReveal === "group" && result.activeGroups.length > 1 ? groupName(result.activeGroups[c.jg]) : null,
       rows: visible(c, result, opts).map((r) => ({ ...r, title: byId[r.id]?.title ?? "", by: byId[r.id]?.by ?? "" })),
       last: st.last,
-      reason: reason ? { title: byId[reason.id]?.title ?? "", by: byId[reason.id]?.by ?? "", texts: reasonText } : null,
-      podium: podium(c, result).map((p) => ({ ...p, title: byId[p.id]?.title ?? "", by: byId[p.id]?.by ?? "" })),
+      reason: reason ? { id: reason.id, fileType: byId[reason.id]?.fileType ?? "", url: byId[reason.id]?.url ?? "", title: byId[reason.id]?.title ?? "", by: byId[reason.id]?.by ?? "", texts: reasonText } : null,
+      podium: podium(c, result).map((p) => ({ ...p, title: byId[p.id]?.title ?? "", by: byId[p.id]?.by ?? "", total: totals[p.id] ?? 0, fileType: byId[p.id]?.fileType ?? "" })),
       label: nextLabel(c, result, opts, Object.fromEntries(data.groups.map((g) => [g.id, g.name]))),
       prepared: c.entries.length > 0,
       manual: !!this.get(`manual:${st.cat}`, null),

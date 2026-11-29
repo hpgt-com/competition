@@ -50,12 +50,12 @@ export function page({ title, description = "", body, noindex = false, path = ""
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title} – HPGT</title>
   <meta name="robots" content="noindex">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light dark">
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="stylesheet" href="/assets/screen.css">
 </head>
-<body class="screen-body">
+<body>
   <main id="main">
 ${body}
   </main>

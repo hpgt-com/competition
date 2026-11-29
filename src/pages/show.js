@@ -66,29 +66,55 @@ ${st.ok && !testToken ? html`<script src="https://challenges.cloudflare.com/turn
 <script type="module" src="/assets/js/vote.js"></script>`;
 }
 
+// Visningen «Storskjerm» i prototypen, med samme elementer og klasser. public/assets/js/screen.js fyller den over
+// WebSocket, som renderScreen i prototypen.
 export function renderScreen() {
-  return html`
-    <div id="screen" class="screen" data-state="loading" aria-live="polite">
-      <section id="s-pause" class="s-pause" hidden><p class="s-brand">Harstad Hang- og Paragliderklubb</p><p>Foto- og videokonkurransen</p></section>
-      <section id="s-join" class="s-join" hidden>
-        <h1>Stem nå!</h1>
-        <img id="s-qr" alt="QR-kode til stemmesiden" width="360" height="360">
-        <p class="s-url" id="s-url"></p>
-        <p class="s-code">Kode: <strong id="s-code"></strong></p>
-        <p id="s-count" class="s-count"></p>
-      </section>
-      <header class="s-head"><h1 id="s-cat"></h1><p id="s-sub"></p><p id="s-countdown" class="s-countdown" hidden></p></header>
-      <section id="s-present" class="s-present" hidden><div id="s-media" class="s-media"></div><h2 id="s-title"></h2><p id="s-by"></p></section>
-      <section id="s-reason" class="s-reason" hidden><p class="s-reason-title" id="s-reason-title"></p><div id="s-reason-texts"></div></section>
-      <table id="s-board" class="s-board" hidden>
-        <thead><tr><th scope="col">Bidrag</th><th scope="col" class="n">Jury</th><th scope="col" class="n">Internett</th><th scope="col" class="n">Salen</th><th scope="col" class="n">Sum</th></tr></thead>
-        <tbody></tbody>
-      </table>
-      <section id="s-podium" class="s-podium" hidden></section>
-      <p id="s-status" class="s-status"></p>
-    </div>
-    <script type="module" src="/assets/js/screen.js"></script>
-  `;
+  return html`<section class="view on" id="v-skjerm">
+ <div class="screen" id="screen">
+  <div class="shead">
+   <div><div class="brand" id="sBrand"></div><h2 id="sCat"></h2><div class="sub" id="sSub"></div></div>
+   <div class="meta"><span class="pill" id="sPhase">Kobler til …</span><span class="weights" id="sW"></span><span class="weights" id="sJoinLine"></span></div>
+  </div>
+  <div id="sOpen" class="sopen">
+   <div class="call">
+    <h3 id="sCallH">Stem på din favoritt</h3>
+    <p id="sCallP"></p>
+    <div class="hall"><div class="qr" id="sQr"></div><div><span class="hl">Kode</span><b class="hc" id="sHall"></b></div></div>
+    <div class="count"><span id="sCount">0</span><small id="sCountTxt">stemmer</small></div>
+    <div class="cdown" id="sCdown"></div>
+   </div>
+   <div class="mosaic" id="sMosaic"></div>
+  </div>
+  <div id="sBoard">
+   <div class="ann" id="sAnn"></div>
+   <div class="why" id="sWhy"></div>
+   <div class="cols"><span>Plass</span><span></span><span>Bidrag</span><span>Jury</span><span>Internett</span><span>Salen</span><span>Sum</span></div>
+   <div class="board" id="board"></div>
+  </div>
+  <div class="podium" id="podium"><div class="pods" id="pods"></div></div>
+  <div class="allwin" id="allwin"><div class="brand" id="awBrand"></div><h2 id="awTitle">Vinnerne</h2><div class="awgrid" id="awGrid"></div><p class="awthanks" id="awThanks"></p></div>
+  <div class="pause" id="pause"><div><div class="brand" id="pBrand"></div><h2 id="pText">Vi er straks tilbake</h2><p id="pSub"></p></div></div>
+  <div class="join" id="join">
+   <div class="jqr" id="jQr"></div>
+   <div><h3>Koble til avstemmingen</h3><p id="jText">Skann QR-koden, eller gå til <b id="jUrl">stem.hpgt.com</b> og skriv inn koden.</p><span class="hl">Kode</span><b class="jcode" id="jCode"></b><span class="jconn" id="jConn"></span></div>
+  </div>
+  <div class="ov" id="ov">
+   <div class="ovwrap"><div class="ovm" id="ovMedia"></div><button type="button" class="ovnav prev" id="ovPrev" aria-label="Forrige bidrag">‹</button><button type="button" class="ovnav next" id="ovNext" aria-label="Neste">›</button></div>
+   <div class="ovt"><div><div class="ovk" id="ovKick"></div><h3 id="ovTitle"></h3><p id="ovBy"></p><div class="ovwhy" id="ovWhy"></div><div class="ovsoon" id="ovSoon"></div></div><div class="ovside" id="ovSide"></div></div>
+  </div>
+  <div class="stools">
+   <span class="offline" id="sOffline"></span>
+   <button type="button" class="btn" id="sPrev">Forrige</button>
+   <button type="button" class="btn main" id="sNext"></button>
+   <button type="button" class="btn" id="sJoin">Vis QR-kode</button>
+   <button type="button" class="btn" id="sAll">Alle vinnere</button>
+   <button type="button" class="btn" id="sFull">Fullskjerm</button>
+   <span class="corner" id="sCorner"></span>
+   <span class="hint">← → / peker blar og angrer · Q stor QR · V alle vinnere · B pause · F fullskjerm</span>
+  </div>
+ </div>
+</section>
+<script type="module" src="/assets/js/screen.js"></script>`;
 }
 
 // Visningen «Kåring» i prototypen. public/assets/js/control.js fyller den over WebSocket. Simuleringen og «Start
