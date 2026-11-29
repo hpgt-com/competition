@@ -78,9 +78,10 @@ export function buildPage(existing, data) {
     const cats = CATEGORIES.filter((c) => data.categories[c.id]?.rows?.length);
     const row = (i) => `| ${i + 1}. | ${cats.map((c) => mdText(data.categories[c.id].rows[i]?.by ?? "")).join(" | ")} |`;
     const lines = [`| Plass | ${cats.map((c) => c.name).join(" | ")} |`, `|---|${cats.map(() => "---").join("|")}|`, row(0), row(1), row(2)];
-    const prizes = cats.filter((c) => (s.prizes[c.id] ?? []).some(Boolean));
+    const prize = (p) => String(p ?? "").trim();
+    const prizes = cats.filter((c) => (s.prizes[c.id] ?? []).some(prize));
     sections.Vinnere = lines.join("\n") + (prizes.length
-      ? "\n\n### Premier\n\n" + prizes.map((c) => `**${c.name}**\n\n` + s.prizes[c.id].map((p, i) => p ? `${i + 1}. **${mdText(data.categories[c.id].rows[i]?.by ?? "")}** – ${mdText(p)}` : null).filter(Boolean).join("\n")).join("\n\n")
+      ? "\n\n### Premier\n\n" + prizes.map((c) => `**${c.name}**\n\n` + s.prizes[c.id].map((p, i) => prize(p) ? `${i + 1}. **${mdText(data.categories[c.id].rows[i]?.by ?? "")}** – ${mdText(p)}` : null).filter(Boolean).join("\n")).join("\n\n")
       : "");
   }
   if (inc.scores) {

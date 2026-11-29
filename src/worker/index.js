@@ -10,8 +10,9 @@ import { page, html } from "../pages/html.js";
 import { renderRules, rulesTitle } from "../pages/rules.js";
 import { renderPrivacy, privacyTitle } from "../pages/privacy.js";
 import { renderLogin, renderLinkSent, renderConfirmLogin, renderLoginFailed, renderMine, renderSubmit } from "../pages/participant.js";
-import { renderAdminEntries, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm, renderAdminPublish, renderAdminYear } from "../pages/admin.js";
+import { renderAdminEntries, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm, renderAdminPublish, renderPublishPreview, renderAdminYear } from "../pages/admin.js";
 import { buildPage, pagePath, mediaDir } from "../publish.js";
+import { renderPreview } from "../preview.js";
 import { publicationData, parseInclude } from "./publication.js";
 import { configured as githubConfigured, currentPage, createPullRequest } from "./github.js";
 import { backup, restore, wipedAt, deletionDue, wipePersonalData, scheduledDeletion, resetForNextYear } from "./lifecycle.js";
@@ -89,6 +90,7 @@ const ROUTES = [
   ["/api/show", { POST: showCommand }],
   ["/api/show/ready", { POST: showReady }],
   ["/admin/publiser", { GET: adminPublishPage }],
+  ["/admin/publiser/visning", { GET: adminPublishView }],
   ["/api/admin/publish", { GET: apiPublishPreview, POST: apiPublishPr }],
   ["/admin/aar", { GET: adminYear }],
   ["/admin/sikkerhetskopi", { GET: adminBackup }],
@@ -804,6 +806,19 @@ async function adminPublishPage(request, env) {
   return view(env, request, "Publiser", renderAdminPublish({ settings, githubReady: githubConfigured(env), notDone }), { noindex: true });
 }
 
+// Siden slik den blir på hpgt.com. Bildene vises fra originalene her, i stedet for adressene på hpgt.com.
+async function adminPublishView(request, env) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  const { settings } = await loadSettings(env);
+  const url = new URL(request.url);
+  const include = parseInclude(url.searchParams.getAll("include").join(","));
+  const { data } = await publicationData(env, room(env), settings, include);
+  const markdown = buildPage(await existingPage(env, settings.year), data);
+  const images = Object.fromEntries(data.photos.map((p) => [`/media/competitions/${settings.year}/entries/${p.file}`, `/admin/bidrag/${p.id}/fil`]));
+  return htmlPage(env, request, renderPublishPreview({ article: renderPreview(markdown, images) }));
+}
+
 async function existingPage(env, year) {
   if (!githubConfigured(env)) return null;
   try {
@@ -848,7 +863,7 @@ async function apiPublishPr(request, env) {
     const url = await createPullRequest(env, {
       branch: `konkurranse-${settings.year}-${stamp}`,
       title: `Resultatene fra foto- og videokonkurransen ${settings.year}`,
-      body: `Laget av konkurranseappen (${admin.email.replace(/@.*/, "")}). Siden og ${images.length} bilder. Avsnitt skrevet i Pages CMS er ikke endret.`,
+      body: `Laget av konkurranseappen på konkurranse.hpgt.com. Siden og ${images.length} bilder. Avsnitt skrevet i Pages CMS er ikke endret.`,
       files: [{ path: pagePath(settings.year), base64: toBase64(markdown) }, ...images.map((i) => ({ path: i.path, base64: i.base64 }))],
     });
     await audit(env, admin.email, "Lagde pull request til hpgt-web", null, url);
