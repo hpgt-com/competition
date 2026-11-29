@@ -23,6 +23,7 @@
 [hidden]{display:none!important}
 .finfo{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:4px;font-size:15px}
 .finfo .ok::before{content:'✓ ';color:#1f8a5b;font-weight:700}.finfo .bad{color:#b3261e}.finfo .bad::before{content:'✕ ';font-weight:700}.finfo .warn::before{content:'! ';color:#a15c00;font-weight:700}
+.dsec{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px;margin:0;min-width:0}.dsec legend{font-weight:700;padding:0 6px}.dsec[disabled]{opacity:.6}
 .upbox{border:1px solid var(--line);border-radius:12px;padding:12px}.uphead{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}.uphead b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .upbox progress{width:100%;height:14px;accent-color:var(--acc)}.proto{opacity:.75}
 html,body{margin:0}
@@ -427,14 +428,19 @@ fieldset.form legend{padding:0;margin-bottom:6px}
 td.nowrap{white-space:nowrap}
 .preview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:16px;font-size:13px}
 details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
-/* Deltaker etter innlogging: skjemaet og «Mine bidrag» (style-attributtene i prototypen) */
-.dform,#dConfirm{display:grid;gap:12px}
-.dform h3{margin:0}
-.dform .cats{border:0;padding:0;margin:0;display:grid;gap:0}
-.dform .cats legend{padding:0;margin-bottom:4px}
+/* Deltaker etter innlogging: skjemaet med én del per kategori og «Mine bidrag» (style-attributtene i prototypen) */
+/* #dForm har display:grid;gap:12px i markeringen i prototypen, men renderPortal() nullstiller style.display når
+   skjemaet vises, så prototypen viser det som en blokk. Appen viser det slik prototypen ser ut. */
+#dConfirm{display:grid;gap:12px}
+#dForm>p.stat,#dForm .dsec>p.stat:not(.dfull),#dMsg{margin:0}
+#dUpTxt{margin:6px 0 0}
+#dUpNote{margin:4px 0 0}
+#dUp .acts{margin-top:8px}
 ul.finfo{list-style:none;margin:0}
 #dMinePanel{margin-top:16px}
-#progress .acts{margin-top:8px}
-#progress .stat{margin:6px 0 0}
+/* «Meld fra»: skjemaet i samme ramme */
+.dform{display:grid;gap:12px}
+.dform .cats{border:0;padding:0;margin:0;display:grid;gap:0}
+.dform .cats legend{padding:0;margin-bottom:4px}
 /* Tabeller som rulles for seg: fokus synlig for tastatur */
 .scroll:focus-visible{outline:3px solid var(--acc);outline-offset:2px}

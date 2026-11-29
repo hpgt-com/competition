@@ -2,7 +2,7 @@
 // internettstemmene låses automatisk når perioden stenger. Datoene settes av en administrator i /admin/innstillinger.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { setup, loginAs, cspViolations, axe } from "./helpers.mjs";
+import { setup, loginAs, cspViolations, axe, submitSections } from "./helpers.mjs";
 
 let env;
 let admin;
@@ -24,13 +24,7 @@ async function submitPhoto(email, name, title) {
   const ctx = await env.newContext();
   const page = await ctx.newPage();
   await loginAs(env, page, email, name);
-  await page.goto(`${env.origin}/send-inn`);
-  await page.getByRole("radio", { name: /^Foto/ }).check();
-  await page.getByLabel("Tittel").fill(title);
-  await page.getByLabel("Fil", { exact: true }).setInputFiles({ name: `${title}.png`, mimeType: "image/png", buffer: Buffer.alloc(3000, 2) });
-  await page.getByLabel(/Jeg har lest og godtar/).check();
-  await page.getByRole("button", { name: "Send inn" }).click();
-  await page.waitForURL(/\/mine\?sendt/);
+  await submitSections(env, page, { foto: { title, file: { name: `${title}.png`, mimeType: "image/png", buffer: Buffer.alloc(3000, 2) } } });
   return { ctx, page };
 }
 

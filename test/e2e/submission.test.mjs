@@ -4,7 +4,7 @@
 // brudd, og manuelt mot testmiljøet (docs/operations.md).
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { setup, watchErrors, cspViolations, axe, MOBILE, loginAs, waitForLoginLink, countLoginLinks, sentEmails } from "./helpers.mjs";
+import { setup, watchErrors, cspViolations, axe, MOBILE, loginAs, waitForLoginLink, countLoginLinks, sentEmails, submitSections } from "./helpers.mjs";
 
 let env;
 before(async () => { env = await setup(); });
@@ -31,17 +31,19 @@ test("innlogging, opplasting i tre deler med brudd, og godkjenning", async () =>
       return route.continue();
     });
 
-    await page.getByRole("link", { name: "Send inn et bidrag" }).click();
-    await page.getByRole("radio", { name: /^Film/ }).check();
-    await page.getByLabel("Tittel").fill("Over Kvitfjell");
-    await page.getByLabel(/Lenke til YouTube/).fill("https://youtu.be/abc123");
+    // Film og foto sendes inn samtidig, hver i sin del av skjemaet (prototypen: én del per kategori)
     const size = 11 * MB + 12345; // tre deler på 5 MB
-    await page.getByLabel("Fil", { exact: true }).setInputFiles({ name: "kvitfjell.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(size, 7) });
-    await page.getByLabel(/Jeg har lest og godtar/).check();
-    await page.getByRole("button", { name: "Send inn" }).click();
-    await page.waitForURL(/\/mine\?sendt/, { timeout: 30_000 });
+    await submitSections(env, page, {
+      foto: { title: "Midnattssol", file: { name: "sol.png", mimeType: "image/png", buffer: Buffer.alloc(2000, 1) } },
+      film: { title: "Over Kvitfjell", url: "https://youtu.be/abc123", file: { name: "kvitfjell.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(size, 7) } },
+    });
+    assert.match(await page.locator("#dMsg").textContent(), /^Takk! Bidragene i foto og film er lastet opp og venter på godkjenning\./);
     assert.equal(failed, 2, "del 2 ble sendt på nytt etter bruddet");
-    assert.match(await page.textContent("main"), /Over Kvitfjell[\s\S]*Venter på godkjenning/);
+    assert.match(await page.textContent("#dMine"), /Midnattssol[\s\S]*Venter på godkjenning[\s\S]*Over Kvitfjell[\s\S]*Venter på godkjenning/);
+    // Grensen er 1 per kategori: delene for foto og film er stengt, reels er åpen
+    assert.equal(await page.locator('fieldset[data-dsec="film"]').evaluate((el) => el.disabled), true);
+    assert.match(await page.locator('fieldset[data-dsec="film"] .dfull').textContent(), /Du har sendt inn et bidrag i film\. Trekk tilbake et som venter/);
+    assert.equal(await page.locator('fieldset[data-dsec="reels"]').evaluate((el) => el.disabled), false);
     assert.deepEqual(await cspViolations(page), []);
     assert.deepEqual(errors.filter((e) => !/net::ERR_CONNECTION_RESET|Failed to load resource/.test(e)), []);
 
@@ -50,7 +52,7 @@ test("innlogging, opplasting i tre deler med brudd, og godkjenning", async () =>
       const r = await fetch("/api/entries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ category: "film", title: "To", consent: true, file: { name: "a.mp4", type: "video/mp4", size: 10 } }),
+        body: JSON.stringify({ category: "film", title: "To", url: "https://youtu.be/x", consent: true, file: { name: "a.mp4", type: "video/mp4", size: 10 } }),
       });
       return { status: r.status, body: await r.json() };
     });
@@ -65,7 +67,7 @@ test("innlogging, opplasting i tre deler med brudd, og godkjenning", async () =>
     const download = await ap.request.get(env.origin + (await ap.getByRole("link", { name: /Last ned kvitfjell\.mp4/ }).getAttribute("href")));
     assert.equal((await download.body()).length, size, "filen er satt riktig sammen");
     const before = emails("deltaker@example.com");
-    await ap.getByRole("button", { name: "Godkjenn" }).click();
+    await ap.locator(".it", { hasText: "Over Kvitfjell" }).getByRole("button", { name: "Godkjenn" }).click();
     await ap.waitForURL(/ok=1/);
     assert.match(await ap.textContent("main"), /Godkjent\s+av admin@example\.com/);
     await admin.close();
@@ -83,13 +85,23 @@ test("avvisning krever begrunnelse, og deltakeren ser den", async () => {
   try {
     const page = await context.newPage();
     await login(page, "foto@example.com", "Ola Foto");
-    await page.goto(`${env.origin}/send-inn`);
-    await page.getByRole("radio", { name: /^Foto/ }).check();
-    await page.getByLabel("Tittel").fill("Lys over Hinnøya");
-    await page.getByLabel("Fil", { exact: true }).setInputFiles({ name: "lys.png", mimeType: "image/png", buffer: Buffer.alloc(2000, 1) });
-    await page.getByLabel(/Jeg har lest og godtar/).check();
+    // Sjekkene per del, med tekstene fra prototypen
     await page.getByRole("button", { name: "Send inn" }).click();
-    await page.waitForURL(/\/mine\?sendt/);
+    assert.equal(await page.locator("#dMsg").textContent(), "Fyll ut minst én kategori.");
+    await page.locator('fieldset[data-dsec="film"]').getByLabel("Tittel").fill("Uten lenke");
+    await page.locator('fieldset[data-dsec="reels"]').getByLabel(/^Lenke/).fill("http://instagram.com/reel/x");
+    await page.getByRole("button", { name: "Send inn" }).click();
+    assert.deepEqual((await page.locator("#dMsg").innerText()).split("\n"), [
+      "Film: legg inn lenken til YouTube (https://).",
+      "Film: last opp originalfilen.",
+      "Reels: skriv inn en tittel.",
+      "Reels: lenken må starte med https://.",
+      "Reels: last opp originalfilen.",
+      "Du må godta reglene og personvernerklæringen.",
+    ]);
+    await page.reload();
+    await submitSections(env, page, { foto: { title: "Lys over Hinnøya", file: { name: "lys.png", mimeType: "image/png", buffer: Buffer.alloc(2000, 1) } } });
+    assert.match(await page.locator("#dMsg").textContent(), /^Takk! Bidraget er lastet opp og venter på godkjenning\./);
 
     const admin = await env.newContext({ extraHTTPHeaders: { "x-test-admin": "admin@example.com" } });
     const ap = await admin.newPage();
@@ -165,3 +177,67 @@ for (const path of ["/delta"]) {
     await context.close();
   });
 }
+
+test("avbryt trekker tilbake bidraget, og en opplasting fortsetter fra «Mine bidrag»", async () => {
+  const context = await env.newContext();
+  try {
+    const page = await context.newPage();
+    const errors = watchErrors(page);
+    await login(page, "reels@example.com", "Rita Reels");
+
+    // Del 1 henger, så opplastingen kan avbrytes midt i
+    let hold = true;
+    await page.route(/\/api\/entries\/[0-9a-f-]+\/parts\/1$/, async (route) => {
+      if (route.request().method() === "PUT" && hold) return; // svarer aldri
+      return route.continue();
+    });
+    const reel = { name: "reel.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(3000, 5) };
+    const part = page.locator('fieldset[data-dsec="reels"]');
+    await part.getByLabel("Tittel").fill("Wingover");
+    await part.getByLabel(/^Lenke/).fill("https://www.instagram.com/reel/abc/");
+    await part.locator("#dFile-reels").setInputFiles(reel);
+    await page.getByLabel(/Jeg godtar/).check();
+    await page.getByRole("button", { name: "Send inn" }).click();
+    await page.locator("#dUp").waitFor();
+    assert.equal(await page.locator("#dUpName").textContent(), "reel.mp4");
+    assert.match(await page.locator("#dUpNote").textContent(), /^Hold siden åpen til opplastingen er ferdig/);
+    assert.equal(await part.evaluate((el) => el.disabled), true, "skjemaet er låst under opplastingen");
+    await page.getByRole("button", { name: "Avbryt" }).click();
+    await page.getByRole("button", { name: "Trykk igjen for å bekrefte" }).click();
+    await page.locator("#dMsg", { hasText: "Opplastingen ble avbrutt. Ingenting er sendt inn." }).waitFor();
+    await page.reload();
+    assert.match(await page.textContent("#dMine"), /Du har ikke sendt inn noe ennå/, "bidraget er trukket tilbake");
+
+    // Et bidrag som ikke er ferdig lastet opp (siden ble lukket), fortsetter med samme fil
+    hold = false;
+    const created = await page.evaluate(async () => {
+      const r = await fetch("/api/entries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category: "reels", title: "Topptur", url: "https://www.instagram.com/reel/def/", consent: true, file: { name: "topp.mp4", type: "video/mp4", size: 3000 } }),
+      });
+      return r.json();
+    });
+    await page.reload();
+    assert.match(await page.textContent("#dMine"), /Topptur[\s\S]*Ikke ferdig lastet opp/);
+    await page.getByRole("link", { name: "Fortsett opplastingen" }).click();
+    await page.waitForURL(`${env.origin}/mine?fortsett=${created.id}`);
+    assert.match(await page.locator("#dForm > p.stat").textContent(), /Velg den samme filen igjen for å fortsette opplastingen av «Topptur»/);
+    assert.equal(await page.locator("fieldset.dsec").count(), 1);
+    await page.locator("#dFile-reels").setInputFiles({ ...reel, name: "topp.mp4" });
+    await page.getByRole("button", { name: "Fortsett opplastingen" }).click();
+    await page.waitForURL(/\/mine\?sendt=reels/);
+    assert.match(await page.textContent("#dMine"), /Topptur[\s\S]*Venter på godkjenning/);
+    assert.deepEqual(errors.filter((e) => !/Failed to load resource/.test(e)), []);
+    assert.deepEqual(await cspViolations(page), []);
+
+    // Innlogget side: axe, og «Logg ut» er en lenke i statusen som i prototypen
+    assert.deepEqual(await axe(env, "/mine", { storageState: await context.storageState() }), []);
+    await page.getByRole("link", { name: "Logg ut" }).click();
+    await page.waitForURL(`${env.origin}/`);
+    const out = await context.request.get(`${env.origin}/mine`, { maxRedirects: 0 });
+    assert.equal(out.status(), 303, "logget ut");
+  } finally {
+    await context.close();
+  }
+});

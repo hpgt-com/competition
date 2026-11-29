@@ -23,7 +23,7 @@ export function checkFile(meta, limits) {
   }
   const max = (kind === "image" ? limits.maxImageMB : limits.maxVideoMB) * MB;
   if (!Number.isInteger(meta.size) || meta.size <= 0) add("bad", "Filen er tom");
-  else add(meta.size <= max ? "ok" : "bad", `${formatBytes(meta.size)}${meta.size > max ? ` (maks ${formatBytes(max)})` : ""}`);
+  else add(meta.size <= max ? "ok" : "bad", `${meta.name ? `${meta.name}, ` : ""}${formatBytes(meta.size)}${meta.size > max ? ` (maks ${formatBytes(max)})` : ""}`);
 
   const w = meta.width;
   const h = meta.height;
@@ -52,15 +52,14 @@ export function formatBytes(b) {
   return b >= 1e9 ? `${(b / 1e9).toFixed(1).replace(".", ",")} GB` : `${Math.max(0.1, b / 1e6).toFixed(b < 1e7 ? 1 : 0).replace(".", ",")} MB`;
 }
 
-// Lenken til bidraget: YouTube for film, Instagram for reels, ingen for foto. Bare https.
+// Lenken til bidraget, som i prototypen: valgfri for foto, YouTube for film og Instagram for reels. Bare https.
 export function checkLink(category, url) {
-  if (category === "foto") return url ? "Foto har ingen lenke" : null;
-  if (!url) return null; // lenken kan legges til senere
+  if (!url) return category === "foto" ? null : `Legg inn lenken til ${category === "film" ? "YouTube" : "Instagram"} (https://)`;
   let u;
   try {
     u = new URL(url);
   } catch {
-    return "Lenken er ikke gyldig";
+    return "Lenken må starte med https://";
   }
   if (u.protocol !== "https:") return "Lenken må starte med https://";
   const host = u.hostname.replace(/^www\./, "");

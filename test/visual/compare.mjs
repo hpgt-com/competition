@@ -22,7 +22,12 @@ const out = join(root, "test", "visual", "out");
 const MAX = Number(process.env.VISUAL_MAX ?? 1);
 const NOW = new Date("2027-11-27T20:30:00+01:00"); // kåringskvelden, som tilstanden i eksempeldataene
 
-// Visningene: id-en er fanen i prototypen (#id), app er adressen i appen, as er hvem som er logget inn
+// Før fristen, for skjemaet til deltakeren (prototypen skjuler det etter fristen, som appen)
+const BEFORE_DEADLINE = new Date("2027-10-01T12:00:00+02:00");
+const PARTICIPANT = { email: "kari@example.com", name: "Kari Testesen" };
+
+// Visningene: id-en er fanen i prototypen (#id), app er adressen i appen, as er hvem som er logget inn. name skiller
+// flere tilstander av samme visning, now er klokken (ellers kåringskvelden), og proto setter tilstanden i prototypen.
 export const VIEWS = [
   { id: "stem", app: "/stem" },
   { id: "nett", app: "/stem-nett" },
@@ -31,6 +36,20 @@ export const VIEWS = [
   { id: "kontroll", app: "/kontroll", as: "admin" },
   { id: "fjern", app: "/fjernkontroll", as: "admin" },
   { id: "deltaker", app: "/delta" },
+  {
+    id: "deltaker",
+    name: "deltaker-innlogget",
+    app: "/mine",
+    as: "participant",
+    now: BEFORE_DEADLINE,
+    // Prototypen logges inn med skjemaet sitt («Fortsett med Google» er simulert der)
+    proto: async (page, { name, email }) => {
+      await page.fill("#dName", name);
+      await page.fill("#dEmail", email);
+      await page.click("#dGoogle");
+      await page.locator("#dMain").waitFor();
+    },
+  },
   { id: "regler", app: "/regler" },
   { id: "personvern", app: "/personvern" },
 ];
@@ -65,6 +84,7 @@ export const TEXT_FROM_APP = {
     ["#dLogin .stat", "Fristen står i teksten, og prototypens merknad om simulert innlogging er tatt bort"],
     ["#dLogin .acts", "Innlogging med lenke på e-post, ikke passord (beslutning 0002 og 0006)"],
   ],
+  "deltaker-innlogget": [["#dHello", "Appen lagrer ikke om deltakeren logget inn med Google eller lenke på e-post, så det står ikke i statusen"]],
   regler: [
     [".brand", "Offentlig side: klubben, ikke «Genereres fra innstillingene i Admin»"],
     ["#rgBody", "Tekster endret etter vedtak: «arrangøren» i stedet for «styret», og lenke til personvernerklæringen"],
@@ -85,6 +105,7 @@ export const PROTOTYPE_ONLY = {
   jury: [["#jGroups", "Prototypen lar deg bytte jurygruppe. I appen åpner juryen sin egen gruppe etter innloggingen."]],
 };
 export const APP_ONLY = {
+  "deltaker-innlogget": [["noscript", "Melding uten JavaScript (opplastingen i deler trenger det)"]],
   jury: [["#jBody>form.acts", "Logg ut: juryen logger inn med Google eller lenke på e-post, ikke med jurylenke og passord"]],
 };
 
@@ -226,7 +247,7 @@ async function prepareShow(env, data) {
 
 async function main() {
   const only = process.argv.slice(2);
-  const views = only.length ? VIEWS.filter((v) => only.includes(v.id)) : VIEWS;
+  const views = only.length ? VIEWS.filter((v) => only.includes(v.id) || only.includes(v.name)) : VIEWS;
   await mkdir(out, { recursive: true });
   const data = sampleData();
   const env = await setup({ sample: true });
@@ -252,45 +273,58 @@ async function main() {
       return state;
     })();
 
+    // Innlogging som deltaker uten bidrag (prototypen har ingen innsendte bidrag i eksempeldataene)
+    const participantState = await (async () => {
+      const ctx = await env.newContext();
+      const page = await ctx.newPage();
+      await loginAs(env, page, PARTICIPANT.email, PARTICIPANT.name);
+      const state = await ctx.storageState();
+      await ctx.close();
+      return state;
+    })();
+
     for (const view of views) {
+      const key = view.name ?? view.id;
+      const now = view.now ?? NOW;
       for (const width of WIDTHS) {
         for (const theme of THEMES) {
-          const name = `${view.id}-${width}-${theme}`;
+          const name = `${key}-${width}-${theme}`;
           const opts = { viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: "reduce", deviceScaleFactor: 1 };
-          const appHeaders = { "x-test-now": NOW.toISOString(), ...(view.as === "admin" ? { "x-test-admin": "admin@example.com" } : {}) };
+          const appHeaders = { "x-test-now": now.toISOString(), ...(view.as === "admin" ? { "x-test-admin": "admin@example.com" } : {}) };
           // bypassCSP: bare for stilen som skjuler menyen (HIDE). CSP-en testes i ende-til-ende-testene.
           const actx = await env.browser.newContext({
             ...opts,
             bypassCSP: true,
             extraHTTPHeaders: appHeaders,
-            ...(view.as === "jury" ? { storageState: juryState } : {}),
+            ...(view.as === "jury" ? { storageState: juryState } : view.as === "participant" ? { storageState: participantState } : {}),
           });
           const app = await actx.newPage();
-          await app.clock.setFixedTime(NOW);
+          await app.clock.setFixedTime(now);
           await app.goto(env.origin + view.app);
           // Sidene for kåringen fylles over WebSocket: vent til de har fått tilstanden
           if (view.as === "admin") await app.waitForTimeout(1500);
           const texts = [];
-          for (const [sel] of TEXT_FROM_APP[view.id] ?? []) texts.push([`#v-${view.id} ${sel}`, await app.evaluate(readTexts, `#v-${view.id} ${sel}`)]);
+          for (const [sel] of TEXT_FROM_APP[key] ?? []) texts.push([`#v-${view.id} ${sel}`, await app.evaluate(readTexts, `#v-${view.id} ${sel}`)]);
           const htmls = [];
-          for (const [sel] of HTML_FROM_APP[view.id] ?? []) htmls.push([`#v-${view.id} ${sel}`, await app.evaluate((q) => document.querySelector(q)?.innerHTML ?? null, `#v-${view.id} ${sel}`)]);
-          for (const [sel] of APP_ONLY[view.id] ?? []) await app.evaluate((q) => document.querySelectorAll(q).forEach((el) => el.style.setProperty("display", "none", "important")), `#v-${view.id} ${sel}`);
+          for (const [sel] of HTML_FROM_APP[key] ?? []) htmls.push([`#v-${view.id} ${sel}`, await app.evaluate((q) => document.querySelector(q)?.innerHTML ?? null, `#v-${view.id} ${sel}`)]);
+          for (const [sel] of APP_ONLY[key] ?? []) await app.evaluate((q) => document.querySelectorAll(q).forEach((el) => el.style.setProperty("display", "none", "important")), `#v-${view.id} ${sel}`);
           const b = await shot(app, join(out, `${name}-app.png`));
           await actx.close();
 
           const pctx = await env.browser.newContext(opts);
           const proto = await pctx.newPage();
           await routePrototype(proto);
-          await proto.clock.setFixedTime(NOW);
+          await proto.clock.setFixedTime(now);
           await proto.goto(`${protoUrl}#${view.id}`);
+          if (view.proto) await view.proto(proto, PARTICIPANT);
           for (const t of texts) await proto.evaluate(writeTexts, t);
           for (const [sel, h] of htmls) await proto.evaluate(([q, v]) => { const el = document.querySelector(q); if (el && v !== null) el.innerHTML = v; }, [sel, h]);
-          for (const [sel] of PROTOTYPE_ONLY[view.id] ?? []) await proto.evaluate((q) => document.querySelectorAll(q).forEach((el) => el.style.setProperty("display", "none", "important")), `#v-${view.id} ${sel}`);
+          for (const [sel] of PROTOTYPE_ONLY[key] ?? []) await proto.evaluate((q) => document.querySelectorAll(q).forEach((el) => el.style.setProperty("display", "none", "important")), `#v-${view.id} ${sel}`);
           const a = await shot(proto, join(out, `${name}-prototype.png`));
           await pctx.close();
 
           const r = await compare(a, b, join(out, `${name}-diff.png`));
-          results.push({ view: view.id, width, theme, ...r });
+          results.push({ view: key, width, theme, ...r });
           console.log(`${name.padEnd(24)} ${r.percent.toFixed(2).padStart(6)} %`);
         }
       }
