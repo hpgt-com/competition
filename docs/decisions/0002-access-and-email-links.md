@@ -19,8 +19,9 @@ betyr å lagre passord, lage tilbakestilling og beskytte mot gjetting.
 ## Konsekvenser
 - Ingen passord i databasen for administratorene og deltakerne.
 - Gratisnivået i Access dekker 50 brukere, nok til administratorene og juryen, men ikke deltakerne. Derfor egen løsning for dem.
-- E-post sendes fra et eget avsenderdomene (for eksempel konkurranse.hpgt.com), så SPF og DMARC for hpgt.com ikke
-  endres. DNS for det legges i `infra/hpgt.com` i operations.
+- E-post sendes fra `noreply@hpgt.com` med Cloudflare Email Sending (endret 29.11.2026, først fra konkurranse.hpgt.com).
+  Returadressen er under `cf-bounce.hpgt.com` og DKIM er signert for hpgt.com, så SPF og DMARC for hpgt.com ikke
+  endres. Postene lages og låses av Cloudflare (`docs/competition.md` i operations).
 
 ## Alternativer som ble vurdert
 - Google og e-post med passord (prototypen): mer å bygge og forvalte, og Google er en tredjepart deltakerne må bruke.
