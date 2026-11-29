@@ -222,7 +222,6 @@ const reportView = (env, request, opts, status = 200) =>
   view(env, request, reportTitle, renderReport({
     sitekey: env.TURNSTILE_SITEKEY ?? "",
     testToken: testMode(env, request) ? "test-pass" : null,
-    replyTo: env.REPLY_TO ?? "",
     ...opts,
   }), { status, turnstile: true, path: "/meld-fra" });
 
@@ -269,17 +268,16 @@ async function reportSubmit(request, env) {
     ].join("\n"),
     labels: ["konkurranse"],
   };
-  const fallback = env.REPLY_TO ? ` Send e-post til ${env.REPLY_TO} i stedet.` : "";
   if (testMode(env, request)) {
     // Ende-til-ende-testene leser saken fra konsollen i wrangler dev, som e-postene
     console.log(`report-issue ${JSON.stringify(issue)}`);
   } else {
-    if (!reportConfigured(env)) return retry(`Skjemaet er ikke satt opp ennå.${fallback}`, 503);
+    if (!reportConfigured(env)) return retry("Skjemaet kan ikke ta imot meldinger akkurat nå. Prøv igjen senere.", 503);
     try {
       await createIssue(env, issue);
     } catch (e) {
       console.log(JSON.stringify({ event: "report-failed", error: e.message }));
-      return retry(`Meldingen kunne ikke sendes.${fallback}`, 502);
+      return retry("Meldingen kunne ikke sendes. Prøv igjen senere.", 502);
     }
   }
   return view(env, request, "Takk", renderReportSent(), { path: "/meld-fra" });
