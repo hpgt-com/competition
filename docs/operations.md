@@ -189,6 +189,7 @@ en pull request for hånd.
 4. Klient-ID-en settes i `GOOGLE_CLIENT_ID` i `wrangler.jsonc` for begge miljøene, i en pull request. Hemmeligheten
    settes som secret `GOOGLE_CLIENT_SECRET` på begge Workerne (Workers & Pages → Settings → Variables and Secrets).
 
+Prosjektet heter `hpgt-competition` og ligger i organisasjonen hpgt.com. Klienten heter «konkurranse.hpgt.com».
 Er `GOOGLE_CLIENT_ID` tom, vises bare lenken på e-post.
 
 ### E-post gjennom Resend (manuelt, én gang)
