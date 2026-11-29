@@ -16,7 +16,8 @@ export function renderPrivacy(s) {
 
     <h2>Hva vi samler inn</h2>
     <ul>
-      <li><strong>Deltakere:</strong> navn, e-postadresse og bidragene, med lenker og filer.</li>
+      <li><strong>Deltakere:</strong> navn, e-postadresse og bidragene, med lenker og filer. Logger du inn med Google,
+        får vi navnet og e-postadressen fra Google-kontoen din, ikke noe annet.</li>
       <li><strong>Juryen:</strong> navn på medlemmene, en e-postadresse per jurygruppe og poengene med begrunnelser.</li>
       <li><strong>Stemmer på internett:</strong> e-postadressen du logger inn med, slik at hver person bare kan stemme én
         gang per kategori, og hvilket bidrag du stemte på.</li>
@@ -47,8 +48,9 @@ export function renderPrivacy(s) {
 
     <h2>Hvem som har tilgang</h2>
     <p>De som administrerer konkurransen for klubben. Juryen ser bidragene, men ikke e-postadresser. Løsningen driftes hos
-      Cloudflare som databehandler for klubben. Databasen ligger i EU. E-post sendes med Cloudflare Email Service.
-      Meldinger fra «Meld fra» lagres hos GitHub. Cloudflare og GitHub er amerikanske selskaper, så opplysninger kan bli
+      Cloudflare som databehandler for klubben. Databasen ligger i EU. Innloggingslenker sendes med Resend.
+      Logger du inn med Google, ser Google at du logger inn her.
+      Meldinger fra «Meld fra» lagres hos GitHub. Cloudflare, GitHub, Google og Resend er amerikanske selskaper, så opplysninger kan bli
       overført til USA, under EUs rammeverk for overføring av personopplysninger til USA (EU–US Data Privacy
       Framework).</p>
 

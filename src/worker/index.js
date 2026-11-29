@@ -9,7 +9,7 @@ import { RateLimiter } from "./rate-limit.js";
 import { page, html } from "../pages/html.js";
 import { renderRules, rulesTitle } from "../pages/rules.js";
 import { renderPrivacy, privacyTitle } from "../pages/privacy.js";
-import { renderLogin, renderLinkSent, renderConfirmLogin, renderLoginFailed, renderMine, renderSubmit } from "../pages/participant.js";
+import { renderLogin, renderLinkSent, renderConfirmLogin, renderLoginFailed, renderGoogleFailed, renderMine, renderSubmit } from "../pages/participant.js";
 import { renderAdminEntries, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm, renderAdminPublish, renderPublishPreview, renderAdminYear } from "../pages/admin.js";
 import { buildPage, pagePath, mediaDir } from "../publish.js";
 import { renderPreview } from "../preview.js";
@@ -36,9 +36,10 @@ import { CATEGORY_IDS } from "../settings.js";
 import { json, htmlPage, redirect, sameOrigin, readJson, readForm, sessionCookie, testMode, headers, getCookie, clientIp } from "./http.js";
 import {
   normalizeEmail, cleanName, verifyTurnstile, sendEmail, requestLoginLink, consumeLoginToken, createSession, currentUser, endSession,
-  SESSION_TTL_S, TOKEN_RE,
+  SESSION_TTL_S, TOKEN_RE, userForEmail,
 } from "./auth.js";
 import { accessIdentity } from "./access.js";
+import { googleEnabled, startGoogle, finishGoogle, stateCookie } from "./oauth.js";
 import {
   validateNewEntry, activeCount, createEntry, getOwnEntry, uploadedParts, uploadPart, completeUpload, withdrawEntry,
   listOwnEntries, listAllEntries, decideEntry, getEntryForAdmin, deadlinePassed,
@@ -57,6 +58,8 @@ const ROUTES = [
   ["/meld-fra", { GET: reportPage, POST: reportSubmit }],
   ["/delta", { GET: loginPage }],
   ["/logg-inn/epost", { POST: loginRequest }],
+  ["/logg-inn/google", { GET: googleStart }],
+  ["/logg-inn/google/svar", { GET: googleCallback }],
   ["/logg-inn", { GET: loginConfirm, POST: loginVerify }],
   ["/logg-ut", { POST: logout }],
   ["/mine", { GET: minePage }],
@@ -292,6 +295,7 @@ async function loginPage(request, env) {
     testToken: testMode(env, request) ? "test-pass" : null,
     next,
     closed: deadlinePassed(settings),
+    google: googleEnabled(env, request),
   }), { turnstile: true, path: "/delta" });
 }
 
@@ -308,6 +312,7 @@ async function loginRequest(request, env) {
       next: safeNext(f.get("neste")),
       msg: { kind: "error", text },
       closed: deadlinePassed(settings),
+      google: googleEnabled(env, request),
     }), { status, turnstile: true, path: "/delta" });
   // Feltet «website» er skjult for mennesker. Er det fylt ut, er det en robot: svar som om alt gikk bra.
   const email = normalizeEmail(f.get("email"));
@@ -339,6 +344,26 @@ async function loginVerify(request, env) {
   if (!result) return view(env, request, "Logg inn", renderLoginFailed(), { status: 400, path: "/delta" });
   const sid = await createSession(env, result.userId);
   return redirect(env, safeNext(form.value.get("neste")), { "Set-Cookie": sessionCookie(sid, SESSION_TTL_S) });
+}
+
+// ---- Innlogging med Google (src/worker/oauth.js) ----
+
+async function googleStart(request, env) {
+  if (!googleEnabled(env, request)) return redirect(env, "/delta");
+  const { url, cookie } = await startGoogle(env, request, safeNext(new URL(request.url).searchParams.get("neste")));
+  return new Response(null, { status: 303, headers: headers(env, { Location: url, "Cache-Control": "no-store", "Set-Cookie": cookie }) });
+}
+
+async function googleCallback(request, env) {
+  if (!googleEnabled(env, request)) return redirect(env, "/delta");
+  const result = await finishGoogle(env, request);
+  const clear = { "Set-Cookie": stateCookie("", 0) };
+  if (result.error) return view(env, request, "Logg inn", renderGoogleFailed(result.error), { status: 400, path: "/delta", extra: clear });
+  const userId = await userForEmail(env, result.email, result.name, { keepName: true });
+  const sid = await createSession(env, userId);
+  const res = redirect(env, safeNext(result.next), { "Set-Cookie": sessionCookie(sid, SESSION_TTL_S) });
+  res.headers.append("Set-Cookie", stateCookie("", 0));
+  return res;
 }
 
 async function logout(request, env) {

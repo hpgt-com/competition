@@ -1,5 +1,6 @@
-// Sidene for deltakerne: innlogging, «Mine bidrag» og innsending. Lages på serveren. Innsendingen trenger JavaScript
-// for opplasting i deler (public/assets/js/submit.js). Innloggingen trenger JavaScript for Turnstile.
+// Sidene for deltakerne: innlogging (Google eller lenke på e-post), «Mine bidrag» og innsending. Lages på serveren.
+// Innsendingen trenger JavaScript
+// for opplasting i deler (public/assets/js/submit.js). Innloggingen med lenke trenger JavaScript for Turnstile.
 import { html } from "./html.js";
 import { CATEGORIES, formatDate } from "../settings.js";
 import { formatBytes } from "../file-rules.js";
@@ -15,12 +16,14 @@ const catName = (id) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
 
 const message = (msg) => (msg ? html`<p class="notice ${msg.kind}" role="${msg.kind === "error" ? "alert" : "status"}">${msg.text}</p>` : "");
 
-export function renderLogin(s, { sitekey, testToken, msg, next = "", closed = false }) {
+export function renderLogin(s, { sitekey, testToken, msg, next = "", closed = false, google = false }) {
   return html`
     <h1>Logg inn</h1>
     ${message(msg)}
     <p>Du logger inn med en lenke vi sender til e-posten din. Du trenger ikke passord.
       ${closed ? html`Fristen for innsending gikk ut ${formatDate(s.deadline)}, men du kan fortsatt se bidragene dine.` : html`Fristen for innsending er ${formatDate(s.deadline)}.`}</p>
+    ${google ? html`<p><a class="button google" href="/logg-inn/google${next ? html`?neste=${encodeURIComponent(next)}` : ""}">Logg inn med Google</a></p>
+      <p class="hint">Eller få en lenke på e-post:</p>` : ""}
     <form method="post" action="/logg-inn/epost" class="form">
       <label for="name">Navn <span class="hint">(vises med bidraget ditt)</span></label>
       <input id="name" name="name" autocomplete="name" maxlength="100" required>
@@ -56,6 +59,15 @@ export function renderConfirmLogin(token, next) {
       <input type="hidden" name="neste" value="${next}">
       <button type="submit">Logg inn</button>
     </form>
+  `;
+}
+
+export function renderGoogleFailed(reason) {
+  const text = reason === "cancelled" ? "Innloggingen med Google ble avbrutt." : "Innloggingen med Google gikk ikke. Prøv igjen, eller få en lenke på e-post.";
+  return html`
+    <h1>Logg inn</h1>
+    <p class="notice error" role="alert">${text}</p>
+    <p><a href="/delta">Tilbake til innloggingen</a>.</p>
   `;
 }
 

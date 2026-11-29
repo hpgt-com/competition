@@ -32,6 +32,9 @@
     "PUBLISH_REPO": "hpgt-com/hpgt-web",
     // «Meld fra» blir saker i dette private repoet, med etiketten «konkurranse» (som skjemaene på hpgt.com)
     "REPORT_REPO": "hpgt-com/form-submissions",
+    // Innlogging med Google (src/worker/oauth.js): klient-ID-en er ikke hemmelig, GOOGLE_CLIENT_SECRET er en secret.
+    // Tom betyr at bare lenken på e-post vises.
+    "GOOGLE_CLIENT_ID": "",
     // Kortadressen på storskjermen og i QR-koden. stem.hpgt.com sendes videre til konkurranse.hpgt.com/stem av en regel i
     // sonen (infra/ i hpgt-com/operations). Testmiljøet bruker sin egen adresse.
     "VOTE_URL": "https://stem.hpgt.com",
@@ -68,6 +71,7 @@
         "ACCESS_AUD": "587bbce797f653886695415743ab490d599f746eca756967348014404730fed0",
         "PUBLISH_REPO": "hpgt-com/hpgt-web",
         "REPORT_REPO": "hpgt-com/form-submissions",
+        "GOOGLE_CLIENT_ID": "",
         "GH_APP_ID": "5971114",
         "GH_APP_INSTALLATION_ID": "186952805"
       },

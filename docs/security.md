@@ -28,6 +28,7 @@ innebygd skript, publiseres ikke, og er bare fasit for oppførsel.
 | `/api/csp-report` | `POST` | Innholdstype for rapporter, maks 8 KB lest med tak, 30 i minuttet per IP i minnet. Logger bare direktiv, vertsnavn og sti |
 
 | `/delta`, `/logg-inn`, `/logg-inn/epost`, `/logg-ut` | `GET`, `POST` | Innlogging med lenke på e-post. Turnstile, skjult robotfelt, 3 lenker per adresse i timen (D1) og 10 per IP i timen (minnet). Lenken er engangs og gyldig i 30 minutter, og brukes først når knappen trykkes |
+| `/logg-inn/google`, `/logg-inn/google/svar` | `GET` | Innlogging med Google (beslutning 0006): OpenID Connect med PKCE (S256), state og nonce. State er bundet til nettleseren med informasjonskapselen `oauth` (HttpOnly, Secure, SameSite=Lax, bare stien `/logg-inn/google`, 10 minutter) og lagres som hash i D1, og kan brukes én gang. ID-tokenet hentes direkte fra Google med klienthemmeligheten, og utsteder, mottaker, utløp, nonce og `email_verified` sjekkes. Bare `openid email profile` |
 | `/meld-fra` | `GET`, `POST` | «Meld fra»: Turnstile (action `meldfra`), skjult robotfelt, 5 meldinger per IP på 10 minutter (minnet), `Origin` fra egen side. Blir en sak i det private repoet `form-submissions` med et token som bare kan lage saker der. Meldingen står i en kodeblokk, så den ikke kan lage lenker eller bilder i saken |
 | `/mine`, `/send-inn`, `/mine/:id/trekk` | `GET`, `POST` | Krever økt. Ellers videre til innlogging |
 | `/api/entries`, `/api/entries/:id/parts`, `/api/entries/:id/parts/:n`, `/api/entries/:id/complete` | `POST`, `GET`, `PUT` | Krever økt og eget bidrag. Frist og maks per kategori kontrolleres på serveren. Hver del må ha nøyaktig avtalt størrelse |
@@ -54,7 +55,7 @@ Alle forespørsler som endrer noe, krever `Origin` fra egen side. Kroppen leses 
 ### Testmodus
 
 Ende-til-ende-testene starter Workeren med `--var E2E_TEST_MODE:1`. Da godtar Turnstile tokenet `test-pass`, og admin
-godtar e-posten i `X-Test-Admin`. «Meld fra» skriver saken til konsollen i stedet for å sende den til GitHub. Modusen virker bare når forespørselen gjelder `localhost` eller `127.0.0.1`
+godtar e-posten i `X-Test-Admin`. Innloggingen med Google godtar koden «test.» fulgt av påstandene, uten nettverk, men sjekker dem som ellers. «Meld fra» skriver saken til konsollen i stedet for å sende den til GitHub. Modusen virker bare når forespørselen gjelder `localhost` eller `127.0.0.1`
 (`src/worker/http.js`), og bygget stopper hvis `E2E_TEST_MODE` står i `wrangler.jsonc`.
 
 Andre metoder gir 405 med `Allow`, og ukjente stier under `/api/` gir 404 uten detaljer
@@ -68,6 +69,8 @@ forespørselen.
 | `CLOUDFLARE_API_TOKEN` | GitHub-miljøene `staging` og `production`, ett token i hvert | *Individual Workers Editor* bare for Workeren i det miljøet, og *D1 Write* for kontoen (D1 kan ikke begrenses til én database), med utløpsdato (`docs/operations.md`) |
 | `CLOUDFLARE_ACCOUNT_ID` | Samme miljøer | Ikke hemmelig, men følger tokenet |
 | `GITHUB_APP_PRIVATE_KEY` | Secret på Workeren `competition` | Nøkkelen til GitHub-appen «HPGT Competition», som har Contents og Pull requests (skrive) på hpgt-web og Issues (skrive) på form-submissions. Hvert token varer én time og gjelder bare ett av repoene, med bare rettighetene den ene oppgaven trenger |
+| `GOOGLE_CLIENT_SECRET` | Secret på Workerne `competition` og `competition-staging` | Hemmeligheten til OAuth-klienten «HPGT Competition» i Google Cloud. Klient-ID-en står i `wrangler.jsonc` (`GOOGLE_CLIENT_ID`) |
+| `RESEND_API_KEY` | Secret på Workerne `competition` og `competition-staging` | API-nøkkel i Resend med bare *Sending access* for domenet hpgt.com. Uten den brukes Cloudflare Email Service |
 | `TURNSTILE_SECRET` | Secret på Workerne `competition` og `competition-staging` | Hemmeligheten til Turnstile-widgeten «konkurranse.hpgt.com». Settes i Cloudflare, aldri i repoet |
 
 Bare jobben `publish` i `.github/workflows/deploy.yml` får tokenet, og den kjører bare Wrangler fra

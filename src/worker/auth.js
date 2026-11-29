@@ -95,15 +95,21 @@ export async function consumeLoginToken(env, token) {
     "UPDATE login_tokens SET used_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE token_hash = ? AND used_at IS NULL AND expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now') RETURNING email, name",
   ).bind(hash).first();
   if (!row) return null;
-  const existing = await env.DB.prepare("SELECT id, name FROM users WHERE email = ?").bind(row.email).first();
-  let userId = existing?.id;
-  if (!userId) {
-    userId = crypto.randomUUID();
-    await env.DB.prepare("INSERT INTO users (id, email, name) VALUES (?, ?, ?)").bind(userId, row.email, row.name).run();
-  } else if (row.name && row.name !== existing.name) {
-    await env.DB.prepare("UPDATE users SET name = ? WHERE id = ?").bind(row.name, userId).run();
+  return { userId: await userForEmail(env, row.email, row.name) };
+}
+
+// Finner eller lager brukeren med e-postadressen. Med keepName (Google) beholdes navnet en bruker har fra før.
+export async function userForEmail(env, email, name, { keepName = false } = {}) {
+  const existing = await env.DB.prepare("SELECT id, name FROM users WHERE email = ?").bind(email).first();
+  if (!existing) {
+    const userId = crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO users (id, email, name) VALUES (?, ?, ?)").bind(userId, email, name).run();
+    return userId;
   }
-  return { userId };
+  if (!keepName && name && name !== existing.name) {
+    await env.DB.prepare("UPDATE users SET name = ? WHERE id = ?").bind(name, existing.id).run();
+  }
+  return existing.id;
 }
 
 export async function createSession(env, userId) {
@@ -127,23 +133,40 @@ export async function endSession(env, request) {
   if (TOKEN_RE.test(value ?? "")) await env.DB.prepare("DELETE FROM sessions WHERE id_hash = ?").bind(await sha256(value)).run();
 }
 
-// E-post med Cloudflare Email Service fra noreply@hpgt.com. hpgt.com er satt opp i Email Sending (returadresse under
-// cf-bounce.hpgt.com og DKIM for hpgt.com), og adressen finnes ikke i Google Workspace. E-postene kan ikke besvares:
-// hver e-post sier det, og viser til «Meld fra» på siden den kom fra.
+// E-post fra noreply@hpgt.com (beslutning 0006). Med RESEND_API_KEY (secret) sendes den gjennom Resend, som er gratis
+// opp til 100 e-poster per dag. Uten nøkkelen brukes bindingen EMAIL (Cloudflare Email Service), som krever Workers
+// Paid for å sende til andre enn bekreftede adresser, og som wrangler dev skriver til filer i ende-til-ende-testene.
+// noreply@hpgt.com finnes ikke i Google Workspace, så svar kommer i retur. Hver e-post sier at den ikke kan besvares,
+// og viser til «Meld fra» på siden den kom fra.
 export const SENDER = { email: "noreply@hpgt.com", name: "HPGT konkurranse" };
+const RESEND_API = "https://api.resend.com/emails";
+
 export async function sendEmail(env, request, { to, subject, text }) {
   const host = new URL(request.url).hostname;
   const site = host === "127.0.0.1" || host === "localhost" ? "konkurranse-test.hpgt.com" : host;
-  try {
-    await env.EMAIL.send({
-      from: SENDER,
-      to,
-      subject,
-      text: `${text.trimEnd()}\n\n--\nDenne e-posten kan ikke besvares. Har du spørsmål, bruk https://${site}/meld-fra.\n`,
-    });
-  } catch (err) {
-    // Bare feilkoden fra Email Service (for eksempel E_RECIPIENT_PLAN_RESTRICTED), aldri mottakeren eller teksten
-    const code = /^E_[A-Z_]+$/.test(err?.code ?? "") ? err.code : (/\b(E_[A-Z_]+)\b/.exec(err?.message ?? "")?.[1] ?? "unknown");
+  const body = `${text.trimEnd()}\n\n--\nDenne e-posten kan ikke besvares. Har du spørsmål, bruk https://${site}/meld-fra.\n`;
+  let code = null;
+  if (env.RESEND_API_KEY && !testMode(env, request)) {
+    try {
+      const res = await fetch(RESEND_API, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: `${SENDER.name} <${SENDER.email}>`, to: [to], subject, text: body }),
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) code = `RESEND_${res.status}`;
+    } catch {
+      code = "RESEND_NETWORK";
+    }
+  } else {
+    try {
+      await env.EMAIL.send({ from: SENDER, to, subject, text: body });
+    } catch (err) {
+      // Bare feilkoden fra Email Service (for eksempel E_RECIPIENT_PLAN_RESTRICTED), aldri mottakeren eller teksten
+      code = /^E_[A-Z_]+$/.test(err?.code ?? "") ? err.code : (/\b(E_[A-Z_]+)\b/.exec(err?.message ?? "")?.[1] ?? "unknown");
+    }
+  }
+  if (code) {
     console.error(JSON.stringify({ event: "email-failed", code }));
     throw new EmailError(code);
   }
