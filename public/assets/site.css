@@ -1,24 +1,51 @@
-/* Felles stiler for konkurranse.hpgt.com. Lys og mørk visning følger systemet. */
+/* Felles stiler for konkurranse.hpgt.com, etter designet i reference/prototype.html: nattlilla, blågrønt for juryen og
+   korall for salen, Barlow Condensed i overskrifter og Barlow i tekst. Lys og mørk visning følger systemet. Skriftene
+   ligger i appen (scripts/build.mjs kopierer dem fra @fontsource), så ingen forespørsler går til andre verter. */
+@font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("/assets/fonts/barlow-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("/assets/fonts/barlow-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 700; font-display: swap; src: url("/assets/fonts/barlow-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url("/assets/fonts/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-display: swap; src: url("/assets/fonts/barlow-condensed-latin-800-normal.woff2") format("woff2"); }
+
 :root {
   color-scheme: light dark;
-  --bg: #ffffff;
-  --fg: #1a1d21;
-  --muted: #4a5360;
-  --link: #0b5c80;
-  --focus: #b35c00;
-  --line: #d5dbe1;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bg: #fbfaff;
+  --card: #ffffff;
+  --fg: #1c1230;
+  --muted: #5e5573;
+  --line: #e4dfee;
+  --field: #857a9c;      /* kanten på felt og knapper: minst 3:1 mot bakgrunnen */
+  --acc: #4b1f7a;
+  --accink: #ffffff;
+  --link: #4b1f7a;
+  --focus: #4b1f7a;
+  --tint: #f1edf8;
+  --ok: #1f7a4d;
+  --error: #b3261e;
+  --j: #0b7d6c;          /* juryen */
+  --p: #b4380f;          /* salen */
+  --display: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+  font-family: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   line-height: 1.5;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #111418;
-    --fg: #eef1f4;
-    --muted: #b7c0ca;
-    --link: #7cc7ec;
-    --focus: #ffb366;
-    --line: #333a42;
+    --bg: #130b1d;
+    --card: #1c1329;
+    --fg: #f0ebf7;
+    --muted: #b0a6c2;
+    --line: #2d2242;
+    --field: #7d6f97;
+    --acc: #c9a6ff;
+    --accink: #1c1230;
+    --link: #c9a6ff;
+    --focus: #c9a6ff;
+    --tint: #241935;
+    --ok: #6fd6a4;
+    --error: #ff8a6e;
+    --j: #3fe0c5;
+    --p: #ff8a6e;
   }
 }
 
@@ -43,15 +70,25 @@ a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 }
 .skip:focus { top: 1rem; }
 
-.site-header, main, .site-footer {
-  max-width: 44rem;
+main, .site-footer {
+  max-width: 52rem;
   margin: 0 auto;
   padding: 1rem;
 }
-.site-header { border-bottom: 1px solid var(--line); }
-.site-name { margin: 0; font-weight: 600; }
-.site-name a { color: var(--fg); text-decoration: none; display: inline-block; min-height: 24px; }
-h1 { font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.2; margin: 1rem 0; }
+main { padding-bottom: 3rem; }
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  padding: 0.5rem max(1rem, calc((100% - 50rem) / 2));
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+.site-name { margin: 0; font-weight: 700; font-size: 0.9375rem; }
+.site-name a { color: var(--muted); text-decoration: none; display: inline-block; min-height: 24px; padding: 0.5rem 0; }
+h1, h2, h3 { font-family: var(--display); letter-spacing: -0.01em; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.2rem); font-weight: 800; line-height: 1.05; margin: 1.5rem 0 1rem; }
 /* Lange norske sammensetninger (som «Personvernerklæring») brytes på smale skjermer i stedet for å gi sidelengs rulling */
 h1, h2, p, li, td, th { overflow-wrap: break-word; hyphens: auto; }
 .site-footer { color: var(--muted); border-top: 1px solid var(--line); font-size: 0.9375rem; }
@@ -60,17 +97,23 @@ h1, h2, p, li, td, th { overflow-wrap: break-word; hyphens: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
-/* Navigasjon i konkurransen */
-.site-nav { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.5rem 0 0; padding: 0; }
-.site-nav a { display: inline-block; min-height: 24px; padding: 0.125rem 0; }
+/* Navigasjon i konkurransen: piller som i prototypen, siden man er på er fylt */
+.site-nav { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; }
+.site-nav a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.9rem; border-radius: 999px;
+  color: var(--fg); text-decoration: none; font-weight: 600;
+}
+.site-nav a:hover { background: var(--tint); }
+.site-nav a[aria-current="page"] { background: var(--acc); color: var(--accink); }
 
 /* Tabeller i reglene: rulles for seg på smale skjermer, så siden ikke rulles sidelengs */
 .table-wrap { overflow-x: auto; margin: 1rem 0; }
 table { border-collapse: collapse; width: 100%; font-size: 0.9375rem; }
 th, td { text-align: left; vertical-align: top; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); }
-thead th { border-bottom-width: 2px; }
+thead th { border-bottom: 2px solid var(--field); font-weight: 600; }
 .n { text-align: right; white-space: nowrap; }
-h2 { font-size: 1.25rem; margin: 2rem 0 0.5rem; }
+h2 { font-size: 1.6rem; font-weight: 700; line-height: 1.1; margin: 2rem 0 0.5rem; }
+h3 { font-size: 1.25rem; font-weight: 700; margin: 1.5rem 0 0.25rem; }
 .table-wrap:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* Skjemaer */
@@ -81,38 +124,41 @@ h2 { font-size: 1.25rem; margin: 2rem 0 0.5rem; }
 input, select, textarea, button {
   font: inherit;
   color: inherit;
-  background: var(--bg);
-  border: 1px solid var(--muted);
-  border-radius: 0.375rem;
+  background: var(--card);
+  border: 1px solid var(--field);
+  border-radius: 9px;
   padding: 0.5rem 0.625rem;
   min-height: 2.75rem;
 }
-input[type="checkbox"], input[type="radio"] { min-height: auto; width: 1.25rem; height: 1.25rem; margin-top: 0.15rem; flex: none; }
+input[type="checkbox"], input[type="radio"] { min-height: auto; width: 1.25rem; height: 1.25rem; margin-top: 0.15rem; flex: none; accent-color: var(--acc); }
 input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-fieldset { border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.75rem; margin: 0.75rem 0; display: grid; gap: 0.35rem; }
+fieldset { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0.75rem 1rem 1rem; margin: 0.75rem 0; display: grid; gap: 0.35rem; }
 fieldset:disabled { opacity: 0.7; }
-legend { font-weight: 600; padding: 0 0.25rem; }
+legend { font-weight: 700; padding: 0 0.25rem; }
 button, .button {
-  background: var(--link);
-  color: var(--bg);
-  border-color: var(--link);
-  font-weight: 600;
+  background: var(--acc);
+  color: var(--accink);
+  border-color: var(--acc);
+  border-radius: 10px;
+  padding: 0.5rem 1.1rem;
+  font-weight: 700;
   cursor: pointer;
   justify-self: start;
   display: inline-block;
   text-decoration: none;
 }
-.button { padding: 0.5rem 0.875rem; border-radius: 0.375rem; }
-button.secondary { background: transparent; color: var(--link); }
-button.chosen { background: var(--fg); border-color: var(--fg); }
-button:disabled { opacity: 0.55; cursor: not-allowed; }
+.button { min-height: 2.75rem; line-height: 1.75rem; }
+button:hover, .button:hover { filter: brightness(1.12); }
+button.secondary { background: var(--card); color: var(--fg); border-color: var(--field); }
+button.chosen { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+button:disabled { opacity: 0.55; cursor: not-allowed; filter: none; }
 
 /* Det skjulte robotfeltet: usynlig for mennesker og skjermlesere */
 .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 
-.notice { border-left: 4px solid var(--muted); padding: 0.5rem 0.75rem; background: color-mix(in srgb, var(--line) 35%, transparent); }
-.notice.ok { border-color: #1f7a3a; }
-.notice.error { border-color: #b3261e; }
+.notice { border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 12px; padding: 0.75rem 1rem; background: var(--tint); }
+.notice.ok { border-left-color: var(--ok); }
+.notice.error { border-left-color: var(--error); }
 
 .checks { list-style: none; padding: 0; margin: 0.25rem 0; }
 .check.ok::before { content: "✓ "; }
@@ -120,18 +166,18 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .check.bad { font-weight: 600; }
 .check.bad::before { content: "✗ "; }
 
-.entries { list-style: none; padding: 0; }
-.entries > li { border-top: 1px solid var(--line); padding: 0.75rem 0; }
-.entries h2, .entries h3 { margin: 0 0 0.25rem; font-size: 1.125rem; }
-.entry-image { max-width: 100%; height: auto; border-radius: 0.375rem; }
+.entries { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
+.entries > li { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0.75rem 1rem; }
+.entries h2, .entries h3 { margin: 0 0 0.25rem; font-size: 1.35rem; }
+.entry-image { max-width: 100%; height: auto; border-radius: 9px; }
 
-.tabs { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; margin: 1rem 0; }
-.tabs a { display: inline-block; padding: 0.375rem 0.75rem; border: 1px solid var(--line); border-radius: 999px; min-height: 24px; }
-.tabs a[aria-current="page"] { background: var(--link); color: var(--bg); border-color: var(--link); }
-progress { width: 100%; height: 1.25rem; }
+.tabs { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin: 1rem 0; border-radius: 12px; background: var(--tint); }
+.tabs a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 0.9rem; border-radius: 9px; color: var(--fg); text-decoration: none; font-weight: 600; }
+.tabs a[aria-current="page"] { background: var(--card); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
+progress { width: 100%; height: 1.25rem; accent-color: var(--acc); }
 
 /* Kontroll og fjernkontroll */
 button.big { font-size: 1.4rem; padding: 0.8rem 1.4rem; }
 .remote button { font-size: 1.4rem; min-width: 8rem; min-height: 4rem; }
 .remote .big { width: 100%; min-height: 8rem; font-size: 2rem; }
-.preview { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 60vh; overflow: auto; border: 1px solid var(--line); padding: 0.75rem; font-size: 0.875rem; }
+.preview { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 60vh; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 0.75rem; font-size: 0.875rem; }
