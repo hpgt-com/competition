@@ -92,7 +92,7 @@ Laget én gang i kontoen HPGT. Navnene står i `wrangler.jsonc`.
 |---|---|---|---|
 | D1 | `competition-staging` | `competition` | `jurisdiction: eu` |
 | R2 | `competition-media-staging` | `competition-media` | `jurisdiction: eu`, privat. Lages med `npx wrangler r2 bucket create <navn> --jurisdiction eu` |
-| E-post (Email Sending) | `noreply@hpgt.com` | samme | Compute → Email Service → Email Sending, domenet `hpgt.com`. Postene under `cf-bounce.hpgt.com` og DKIM lages og låses av Cloudflare (`docs/competition.md` i operations). `noreply@hpgt.com` skal ikke finnes i Google Workspace, så svar kommer i retur |
+| E-post | `noreply@hpgt.com` | samme | Resend (se under). Uten `RESEND_API_KEY` Compute → Email Service → Email Sending, domenet `hpgt.com`. Postene under `cf-bounce.hpgt.com` og DKIM lages og låses av Cloudflare (`docs/competition.md` i operations). `noreply@hpgt.com` skal ikke finnes i Google Workspace, så svar kommer i retur |
 | Turnstile | Widgeten «konkurranse.hpgt.com» | samme | Vertsnavn `hpgt.com` med forhåndsklarering på nivået `managed`. Nøkkelen står i `wrangler.jsonc`, og hemmeligheten ligger som secret `TURNSTILE_SECRET` på begge Workerne |
 | Access | Teamet `hpgt.cloudflareaccess.com` | samme | Se under |
 
@@ -177,6 +177,30 @@ en pull request for hånd.
    installasjonen (Install App → hpgt-com → Configure). Under Repository access legges `form-submissions` til ved siden
    av hpgt-web. Til det er gjort, svarer skjemaet at det ikke kan ta imot meldinger. Det viser ingen e-postadresse: alt skal gå til
    sakene i `form-submissions`.
+
+### Innlogging med Google (manuelt, én gang)
+
+1. console.cloud.google.com → nytt prosjekt «HPGT Competition» (under klubbens Google Workspace hvis mulig).
+2. APIs & Services → OAuth consent screen (Google Auth Platform): appnavn «HPGT konkurranse», brukertype **External**,
+   e-post for støtte og utvikler, autorisert domene `hpgt.com`. Scopes: bare `openid`, `email` og `profile` (krever ikke
+   verifisering). Publiser appen (In production), ellers kan bare testbrukere logge inn.
+3. Clients → Create client → **Web application**, navn «konkurranse.hpgt.com». Authorized redirect URIs:
+   `https://konkurranse.hpgt.com/logg-inn/google/svar` og `https://konkurranse-test.hpgt.com/logg-inn/google/svar`.
+4. Klient-ID-en settes i `GOOGLE_CLIENT_ID` i `wrangler.jsonc` for begge miljøene, i en pull request. Hemmeligheten
+   settes som secret `GOOGLE_CLIENT_SECRET` på begge Workerne (Workers & Pages → Settings → Variables and Secrets).
+
+Er `GOOGLE_CLIENT_ID` tom, vises bare lenken på e-post.
+
+### E-post gjennom Resend (manuelt, én gang)
+
+1. resend.com → konto for klubben → Domains → Add domain `hpgt.com`, region **eu-west-1 (Ireland)**.
+2. Resend viser postene for domenet: MX og SPF for `send.hpgt.com` og DKIM for `resend._domainkey.hpgt.com`. De legges i
+   `dns_records` i `infra/hpgt.com/terraform.tfvars` i operations (pull request), og domenet verifiseres i Resend.
+   SPF, MX og DMARC for hpgt.com endres ikke.
+3. API Keys → Create → *Sending access*, bare domenet hpgt.com. Settes som secret `RESEND_API_KEY` på begge Workerne.
+
+Gratisplanen gir 100 e-poster per dag og 3 000 per måned. Når grensen er nådd, får brukeren beskjed om å prøve igjen
+senere, og `email-failed` med `RESEND_429` står i loggen.
 
 ### «Meld fra»
 

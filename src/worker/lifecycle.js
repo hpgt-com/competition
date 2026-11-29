@@ -87,6 +87,7 @@ export async function wipePersonalData(env, actor) {
   await audit(env, actor, "Slettet personopplysninger", null, `${deleted} filer i R2`);
   await db.batch([
     db.prepare("DELETE FROM login_tokens"),
+    db.prepare("DELETE FROM oauth_states"),
     db.prepare("DELETE FROM sessions"),
     db.prepare("DELETE FROM web_votes"),
     db.prepare("DELETE FROM entry_parts"),
@@ -134,6 +135,7 @@ export async function resetForNextYear(env, admin, settings, room) {
     db.prepare("DELETE FROM jury_groups"),
     db.prepare("DELETE FROM sessions"),
     db.prepare("DELETE FROM login_tokens"),
+    db.prepare("DELETE FROM oauth_states"),
     db.prepare("DELETE FROM users"),
     db.prepare("DELETE FROM settings WHERE key = ?").bind(WIPED_KEY),
     db.prepare(`INSERT INTO settings (key, value, updated_by) VALUES (?, ?, ?)
