@@ -35,7 +35,7 @@ test("Logg inn med Google gir økt og «Mine bidrag»", async () => {
   const page = await context.newPage();
   const errors = watchErrors(page);
   await page.goto(`${env.origin}/delta`);
-  const href = await page.getByRole("link", { name: "Logg inn med Google" }).getAttribute("href");
+  const href = await page.getByRole("link", { name: "Fortsett med Google" }).getAttribute("href");
   assert.equal(href, "/logg-inn/google?neste=%2Fmine");
   const { auth, back } = await viaGoogle(context, (a) => claimsFor(a), href);
   assert.equal(auth.searchParams.get("client_id"), CLIENT);

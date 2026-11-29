@@ -7,144 +7,144 @@ import { STATUS_TEXT } from "./participant.js";
 const catName = (id) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
 const dims = (e) => [e.width && e.height ? `${e.width}×${e.height}` : "", typeof e.duration === "number" ? `${Math.round(e.duration)} s` : ""].filter(Boolean).join(", ");
 
+// Admin har fanene, og innholdet i hver fane ligger i kort som i visningen «Admin» i prototypen
+function adminPage(path, body, msg) {
+  return html`<section class="view on" id="v-admin">
+ <div class="ctl">
+  <div><div class="brand">Kun for administrator</div><h1>Admin</h1></div>
+  ${adminNav(path)}
+  ${msg ? html`<div class="banner${msg.kind === "error" ? " bad" : ""}" role="${msg.kind === "error" ? "alert" : "status"}">${msg.text}</div>` : ""}
+  ${body}
+ </div>
+</section>`;
+}
+
 export function renderAdminEntries(admin, entries, msg) {
   const counts = Object.fromEntries(["pending", "approved", "rejected"].map((s) => [s, entries.filter((e) => e.status === s).length]));
-  return html`
-    <h1>Bidrag</h1>
-    ${adminNav("/admin/bidrag")}
-    ${msg ? html`<p class="notice ${msg.kind}" role="${msg.kind === "error" ? "alert" : "status"}">${msg.text}</p>` : ""}
-    <p>Innlogget som ${admin.email}. ${counts.pending} venter, ${counts.approved} godkjent, ${counts.rejected} avvist.</p>
-    ${CATEGORIES.map((c) => {
-      const list = entries.filter((e) => e.category === c.id);
-      return html`<h2>${c.name} (${list.length})</h2>
-        ${list.length
-          ? html`<ul class="entries">${list.map(
-              (e) => html`<li>
-                <h3>${e.title}</h3>
-                <p>${e.user_name || "(uten navn)"} · ${e.user_email} · <strong>${STATUS_TEXT[e.status]}</strong>
-                  ${e.decided_by ? html` av ${e.decided_by}` : ""}</p>
-                ${e.description ? html`<p>${e.description}</p>` : ""}
-                <p><a href="/admin/bidrag/${e.id}/fil">Last ned ${e.file_name}</a> (${formatBytes(e.file_size)}${dims(e) ? `, ${dims(e)}` : ""})
-                  ${e.url ? html` · <a href="${e.url}" rel="noopener noreferrer">Lenke</a>` : ""}</p>
-                ${e.status === "rejected" ? html`<p>Begrunnelse: ${e.reject_reason}</p>` : ""}
-                <form method="post" action="/admin/bidrag/${e.id}" class="decide">
-                  <label for="reason-${e.id}">Begrunnelse ved avvisning</label>
-                  <textarea id="reason-${e.id}" name="reason" rows="2" maxlength="1000"></textarea>
-                  <button type="submit" name="decision" value="approve">Godkjenn</button>
-                  <button type="submit" name="decision" value="reject" class="secondary">Avvis</button>
-                </form>
-              </li>`,
-            )}</ul>`
-          : html`<p>Ingen bidrag ennå.</p>`}`;
-    })}
-  `;
+  return adminPage("/admin/bidrag", html`
+  <div class="panel">
+   <h3 aria-level="2">Til godkjenning (${counts.pending})</h3>
+   <p class="stat">Innlogget som ${admin.email}. ${counts.pending} venter, ${counts.approved} godkjent, ${counts.rejected} avvist.</p>
+  </div>
+  ${CATEGORIES.map((c) => {
+    const list = entries.filter((e) => e.category === c.id);
+    return html`<div class="panel">
+   <h3 aria-level="2">${c.name} (${list.length})</h3>
+   ${list.length ? list.map((e) => html`<div class="it"><span>${e.file_type?.startsWith("image/") ? html`<img src="/admin/bidrag/${e.id}/fil?vis=1" alt="" loading="lazy">` : ""}</span><div>
+     <h3 aria-level="3">${e.title}</h3>
+     <p>${e.user_name || "(uten navn)"} · ${e.user_email} · <b>${STATUS_TEXT[e.status]}</b>${e.decided_by ? html` av ${e.decided_by}` : ""}</p>
+     ${e.description ? html`<p>${e.description}</p>` : ""}
+     <p><a href="/admin/bidrag/${e.id}/fil">Last ned ${e.file_name}</a> (${formatBytes(e.file_size)}${dims(e) ? `, ${dims(e)}` : ""})${e.url ? html` · <a href="${e.url}" rel="noopener noreferrer">Lenke ↗</a>` : ""}</p>
+     ${e.status === "rejected" ? html`<p>Begrunnelse: ${e.reject_reason}</p>` : ""}
+     <form method="post" action="/admin/bidrag/${e.id}" class="decide">
+      <label class="f">Begrunnelse ved avvisning<textarea name="reason" rows="2" maxlength="1000"></textarea></label>
+      <div class="acts"><button type="submit" class="btn sm main" name="decision" value="approve">Godkjenn</button><button type="submit" class="btn sm" name="decision" value="reject">Avvis</button></div>
+     </form>
+    </div></div>`) : html`<p class="n">Ingen bidrag ennå.</p>`}
+  </div>`;
+  })}`, msg);
 }
 
 export { catName };
 
 export function adminNav(path) {
-  const links = [["/admin/bidrag", "Bidrag"], ["/admin/jury", "Jury"], ["/admin/innstillinger", "Innstillinger"], ["/admin/publiser", "Publiser"], ["/admin/aar", "Året"], ["/admin/logg", "Logg"], ["/kontroll", "Kontroll"]];
-  return html`<nav aria-label="Admin"><ul class="tabs">${links.map(([href, label]) => html`<li><a href="${href}"${href === path ? html` aria-current="page"` : ""}>${label}</a></li>`)}</ul></nav>`;
+  const links = [["/admin/bidrag", "Bidrag"], ["/admin/jury", "Jury"], ["/admin/innstillinger", "Innstillinger"], ["/admin/publiser", "Publiser"], ["/admin/aar", "Året"], ["/admin/logg", "Logg"], ["/kontroll", "Kåring"]];
+  return html`<nav class="seg" aria-label="Admin">${links.map(([href, label]) => html`<a href="${href}"${href === path ? html` class="on" aria-current="page"` : ""}>${label}</a>`)}</nav>`;
 }
 
-const notice = (msg) => (msg ? html`<p class="notice ${msg.kind}" role="${msg.kind === "error" ? "alert" : "status"}">${msg.text}</p>` : "");
 
 function groupFields(prefix, g = { name: "", email: "", members: [], share: { foto: 100, film: 100, reels: 100 } }) {
-  return html`
-    <label for="${prefix}-name">Navn på gruppen</label><input id="${prefix}-name" name="name" maxlength="80" required value="${g.name}">
-    <label for="${prefix}-email">E-post <span class="hint">(gruppen logger inn med denne)</span></label>
-    <input id="${prefix}-email" name="email" type="email" maxlength="254" required value="${g.email}">
-    <label for="${prefix}-members">Medlemmer <span class="hint">(kommaseparert)</span></label>
-    <input id="${prefix}-members" name="members" maxlength="500" value="${g.members.join(", ")}">
-    <fieldset><legend>Andel av juryens poeng (%)</legend>
-      ${CATEGORIES.map((c) => html`<label for="${prefix}-share-${c.id}">${c.name}</label>
-        <input id="${prefix}-share-${c.id}" name="share_${c.id}" type="number" min="0" max="100" required value="${g.share[c.id]}">`)}
-    </fieldset>`;
+  return html`<label class="f">Navn på jurygruppen<input id="${prefix}-name" name="name" maxlength="80" required value="${g.name}"></label>
+    <label class="f">E-post (gruppen logger inn med denne)<input id="${prefix}-email" name="email" type="email" maxlength="254" required value="${g.email}"></label>
+    <label class="f">Medlemmer, kommaseparert<input id="${prefix}-members" name="members" maxlength="500" value="${g.members.join(", ")}"></label>
+    <div><span class="stat">Vekt per kategori (andel av juryens poeng, %)</span><div class="crit crit3">${CATEGORIES.map((c) => html`<label>${c.name}<input id="${prefix}-share-${c.id}" name="share_${c.id}" type="number" min="0" max="100" required value="${g.share[c.id]}"></label>`)}</div></div>`;
 }
 
 export function renderAdminJury({ groups, missing, totals, msg }) {
-  return html`
-    <h1>Jury og internettstemming</h1>
-    ${adminNav("/admin/jury")}
-    ${notice(msg)}
-    <p>Stemmer på internett så langt: ${CATEGORIES.map((c) => `${c.name} ${totals[c.id] ?? 0}`).join(", ")}. Hvem som leder, vises ikke før kåringen.</p>
-    <h2>Grupper</h2>
-    ${groups.length ? "" : html`<p>Ingen jurygrupper ennå.</p>`}
-    <ul class="entries">${groups.map((g) => html`<li>
-      <h3>${g.name}</h3>
-      <p>${g.email} · ${g.deliveredAt ? html`<strong>Levert</strong> ${g.deliveredAt.slice(0, 10)} av ${g.deliveredBy}` : html`${missing[g.id]} vurderinger mangler`}</p>
-      ${g.deliveredAt ? html`<p>Andel: ${CATEGORIES.map((c) => `${c.name} ${g.share[c.id]} %`).join(", ")}</p>` : html`
-        <form method="post" action="/admin/jury/${g.id}" class="form">${groupFields(`g-${g.id}`, g)}<button type="submit">Lagre</button></form>
-        <form method="post" action="/admin/jury/${g.id}/inviter"><button type="submit" class="secondary">Send invitasjon på e-post</button></form>`}
-    </li>`)}</ul>
-    <h2>Ny gruppe</h2>
-    <form method="post" action="/admin/jury" class="form">${groupFields("new")}<button type="submit">Legg til gruppen</button></form>
-  `;
+  return adminPage("/admin/jury", html`
+  <div class="panel">
+   <h3 aria-level="2">Jurygrupper</h3>
+   <p class="stat">Hver jurygruppe logger inn med e-postadressen sin og leverer vurderingen samlet. Medlemmene velger navnet sitt når de åpner juryvisningen. Har dere flere grupper, regnes hver gruppes poeng om for seg, slik at alle teller like mye.</p>
+   <div class="jgrid">${groups.map((g) => html`<div class="gcard">
+     <b>${g.name}</b>
+     <p class="stat">${g.email} · ${g.deliveredAt ? html`<b>Levert</b> ${g.deliveredAt.slice(0, 10)} av ${g.deliveredBy}` : html`${missing[g.id]} vurderinger mangler`}</p>
+     ${g.deliveredAt ? html`<p class="stat">Andel: ${CATEGORIES.map((c) => `${c.name} ${g.share[c.id]} %`).join(", ")}</p>` : html`
+     <form method="post" action="/admin/jury/${g.id}" class="gform">${groupFields(`g-${g.id}`, g)}<div class="acts"><button type="submit" class="btn sm main">Lagre</button></div></form>
+     <form method="post" action="/admin/jury/${g.id}/inviter" class="acts"><button type="submit" class="btn sm">Send invitasjon på e-post</button></form>`}
+    </div>`)}
+    <form method="post" action="/admin/jury" class="gcard gform"><b>Ny gruppe</b>${groupFields("new")}<div class="acts"><button type="submit" class="btn sm main">Legg til gruppen</button></div></form>
+   </div>
+  </div>
+  <div class="panel">
+   <h3 aria-level="2">Stemmer på internett</h3>
+   <p class="stat">Så langt: ${CATEGORIES.map((c) => `${c.name} ${totals[c.id] ?? 0}`).join(", ")}. Hvem som leder, vises ikke før kåringen.</p>
+  </div>`, msg);
 }
 
-const field = (name, label, value, type = "text", extra = {}) => html`<label for="s-${name}">${label}</label>
-  <input id="s-${name}" name="${name}" type="${type}" value="${value}"${extra.min !== undefined ? html` min="${extra.min}"` : ""}${extra.max !== undefined ? html` max="${extra.max}"` : ""}${extra.step ? html` step="${extra.step}"` : ""} required>`;
+const field = (name, label, value, type = "text", extra = {}) => html`<label class="f${extra.full ? " full" : ""}">${label}<input id="s-${name}" name="${name}" type="${type}" value="${value}"${extra.min !== undefined ? html` min="${extra.min}"` : ""}${extra.max !== undefined ? html` max="${extra.max}"` : ""}${extra.step ? html` step="${extra.step}"` : ""}${extra.optional ? "" : html` required`}${extra.maxlength ? html` maxlength="${extra.maxlength}"` : ""}></label>`;
 
 export function renderAdminSettings({ settings: s, errors = [], msg }) {
-  return html`
-    <h1>Innstillinger</h1>
-    ${adminNav("/admin/innstillinger")}
-    ${notice(msg)}
-    ${errors.length ? html`<div class="notice error" role="alert"><p>Innstillingene ble ikke lagret:</p><ul>${errors.map((e) => html`<li>${e}</li>`)}</ul></div>` : ""}
-    <p>Tidspunktene er norsk tid. Reglene og personvernerklæringen lages fra disse innstillingene.</p>
-    <form method="post" action="/admin/innstillinger" class="form">
-      <fieldset><legend>År og tema</legend>
-        ${field("year", "År", s.year, "number", { min: 2026, max: 2100 })}
-        ${field("photoTheme", "Tema for foto", s.photoTheme)}
-      </fieldset>
-      <fieldset><legend>Datoer</legend>
-        ${field("periodFrom", "Materialet tatt fra", s.periodFrom, "date")}
-        ${field("periodTo", "Materialet tatt til", s.periodTo, "date")}
-        ${field("deadline", "Frist for innsending", s.deadline, "datetime-local")}
-        ${field("webFrom", "Internettstemmingen åpner", s.webFrom, "date")}
-        ${field("webTo", "Internettstemmingen stenger, og juryene leverer innen", s.webTo, "datetime-local")}
-        ${field("eventDate", "Kåringen", s.eventDate, "date")}
-        ${field("eventName", "Kåringen holdes på", s.eventName)}
-      </fieldset>
-      <fieldset><legend>Grenser</legend>
-        ${field("maxPerCat", "Maks bidrag per kategori per deltaker", s.maxPerCat, "number", { min: 1, max: 5 })}
-        ${field("maxVideoMB", "Maks størrelse på video (MB)", s.maxVideoMB, "number", { min: 100, max: 10000 })}
-        ${field("maxImageMB", "Maks størrelse på bilder (MB)", s.maxImageMB, "number", { min: 5, max: 200 })}
-        ${field("deleteAfterDays", "Personopplysninger slettes etter kåringen (dager)", s.deleteAfterDays, "number", { min: 1, max: 365 })}
-        <label for="s-contact">Kontakt for spørsmål <span class="hint">(vises i reglene, valgfri)</span></label>
-        <input id="s-contact" name="contact" maxlength="200" value="${s.contact}">
-      </fieldset>
-      <fieldset><legend>Poengberegning</legend>
-        <label for="s-mode">Modus</label>
-        <select id="s-mode" name="mode">${[["rank", "Plasspoeng for alle"], ["hybrid", "Juryen regnes om, publikum plasspoeng"], ["prop", "Andel av beste resultat"]].map(
-          ([v, l]) => html`<option value="${v}"${s.mode === v ? html` selected` : ""}>${l}</option>`)}</select>
-        ${field("wJ", "Vekt for juryen (%)", s.wJ, "number", { min: 0, max: 100, step: 10 })}
-        ${field("wN", "Vekt for internett (%)", s.wN, "number", { min: 0, max: 100, step: 10 })}
-        <p class="hint">Salen får resten.</p>
-        <label for="s-juryReveal">Juryens poeng avsløres</label>
-        <select id="s-juryReveal" name="juryReveal">${[["group", "Gruppe for gruppe"], ["all", "Samlet"]].map(
-          ([v, l]) => html`<option value="${v}"${s.juryReveal === v ? html` selected` : ""}>${l}</option>`)}</select>
-        <label class="choice"><input type="checkbox" name="whyFirst" value="1"${s.whyFirst ? html` checked` : ""}> Vis begrunnelsen før poengene</label>
-      </fieldset>
-      <fieldset><legend>Premier</legend>
-        ${CATEGORIES.map((c) => [0, 1, 2].map((i) => html`<label for="p-${c.id}-${i}">${c.name}, ${i + 1}. plass</label>
-          <input id="p-${c.id}-${i}" name="prize_${c.id}_${i}" maxlength="80" value="${s.prizes[c.id][i]}">`))}
-      </fieldset>
-      <button type="submit">Lagre innstillingene</button>
-    </form>
-  `;
+  return adminPage("/admin/innstillinger", html`
+  ${errors.length ? html`<div class="banner bad" role="alert">Innstillingene ble ikke lagret: ${errors.join(" ")}</div>` : ""}
+  <form method="post" action="/admin/innstillinger" class="settings">
+   <div class="grid2">
+    <div class="panel">
+     <h3 aria-level="2">Konkurransen</h3>
+     <div class="form">
+      ${field("year", "År", s.year, "number", { min: 2026, max: 2100 })}
+      ${field("photoTheme", "Tema for foto", s.photoTheme)}
+      ${field("periodFrom", "Materiale fra", s.periodFrom, "date")}
+      ${field("periodTo", "Materiale til", s.periodTo, "date")}
+      ${field("deadline", "Frist for innsending", s.deadline, "datetime-local")}
+      ${field("eventDate", "Dato for kåringen", s.eventDate, "date")}
+      ${field("webFrom", "Internettstemmingen åpner", s.webFrom, "date")}
+      ${field("webTo", "Internettstemmingen stenger, og juryene leverer innen", s.webTo, "datetime-local")}
+      ${field("eventName", "Hvor kåringen skjer", s.eventName)}
+      ${field("maxPerCat", "Maks bidrag per kategori per deltaker", s.maxPerCat, "number", { min: 1, max: 5 })}
+      ${field("contact", "Kontakt for konkurransen (valgfri)", s.contact, "text", { full: true, optional: true, maxlength: 200 })}
+     </div>
+     <p class="n">Tidspunktene er norsk tid. Brukes i reglene, personvernerklæringen og påmeldingssiden. <a href="/regler">Se reglene</a></p>
+    </div>
+    <div class="panel">
+     <h3 aria-level="2">Personvern og filer</h3>
+     <div class="form">
+      ${field("deleteAfterDays", "Slett personopplysninger antall dager etter kåringen", s.deleteAfterDays, "number", { min: 1, max: 365 })}
+      ${field("maxVideoMB", "Maks størrelse på videofil (MB)", s.maxVideoMB, "number", { min: 100, max: 10000 })}
+      ${field("maxImageMB", "Maks størrelse på bildefil (MB)", s.maxImageMB, "number", { min: 5, max: 200 })}
+     </div>
+     <p class="stat">Slettes: e-postadresser til deltakere og juryer, innlogginger og stemmelogg. Beholdes: bidrag, resultater og navn som er publisert.</p>
+    </div>
+   </div>
+   <div class="panel">
+    <h3 aria-level="2">Poengberegning</h3>
+    <div class="form">
+     <label class="f">Formel<select id="s-mode" name="mode">${[["rank", "Plassering"], ["hybrid", "Kombinert"], ["prop", "Proporsjonal"]].map(([v, l]) => html`<option value="${v}"${s.mode === v ? html` selected` : ""}>${l}</option>`)}</select></label>
+     <label class="f">Juryens poeng avsløres<select id="s-juryReveal" name="juryReveal">${[["group", "Gruppe for gruppe"], ["all", "Samlet"]].map(([v, l]) => html`<option value="${v}"${s.juryReveal === v ? html` selected` : ""}>${l}</option>`)}</select></label>
+     ${field("wJ", "Vekt for juryen (%)", s.wJ, "number", { min: 0, max: 100, step: 10 })}
+     ${field("wN", "Vekt for internett (%)", s.wN, "number", { min: 0, max: 100, step: 10 })}
+    </div>
+    <p class="n">Salen får resten. Formelen og vektene kan også endres under Kåring.</p>
+    <label class="inh"><input type="checkbox" name="whyFirst" value="1"${s.whyFirst ? html` checked` : ""}> Vis bidraget og juryens begrunnelse før hvert jurypoeng</label>
+    <label class="inh"><input type="checkbox" name="webAll" value="1"${s.webAll ? html` checked` : ""}> Vis poengene fra internett samlet i én runde</label>
+   </div>
+   <div class="panel">
+    <h3 aria-level="2">Premier</h3>
+    <p class="stat">Vises under hver plass på pallen. La feltet stå tomt hvis premien ikke skal vises.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Premier"><table><thead><tr><th>Kategori</th><th>1. plass</th><th>2. plass</th><th>3. plass</th></tr></thead><tbody>${CATEGORIES.map((c) => html`<tr><td>${c.name}</td>${[0, 1, 2].map((i) => html`<td><input id="p-${c.id}-${i}" name="prize_${c.id}_${i}" maxlength="80" value="${s.prizes[c.id][i]}" placeholder="F.eks. gavekort" aria-label="${c.name}, ${i + 1}. plass"></td>`)}</tr>`)}</tbody></table></div>
+   </div>
+   <div class="acts"><button type="submit" class="btn main">Lagre innstillingene</button></div>
+  </form>`, msg);
 }
 
 export function renderAdminLog(rows) {
-  return html`
-    <h1>Logg</h1>
-    ${adminNav("/admin/logg")}
-    <p>De siste 500 endringene. Loggen kan ikke endres.</p>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Logg"><table>
-      <thead><tr><th scope="col">Tid (UTC)</th><th scope="col">Hvem</th><th scope="col">Hva</th><th scope="col">Detaljer</th></tr></thead>
-      <tbody>${rows.map((r) => html`<tr><td>${r.at.slice(0, 16).replace("T", " ")}</td><td>${r.actor}</td><td>${r.action}</td><td>${r.details ?? ""}</td></tr>`)}</tbody>
-    </table></div>
-  `;
+  return adminPage("/admin/logg", html`
+  <div class="panel">
+   <h3 aria-level="2">Endringslogg</h3>
+   <p class="n">De siste 500 endringene, med hvem og når. Loggen kan ikke endres.</p>
+   <div class="scroll" tabindex="0" role="region" aria-label="Logg"><table class="stack"><thead><tr><th>Tid (UTC)</th><th>Hvem</th><th>Hva</th><th>Detaljer</th></tr></thead>
+    <tbody>${rows.map((r) => html`<tr><td data-l="Tid" class="nowrap">${r.at.slice(0, 16).replace("T", " ")}</td><td data-l="Hvem">${r.actor}</td><td data-l="Hva">${r.action}</td><td data-l="Detaljer">${r.details ?? ""}</td></tr>`)}</tbody>
+   </table></div>
+  </div>`);
 }
 
 // Gjør skjemaet om til innstillinger med riktige typer. Kontrollen skjer i validateSettings.
@@ -179,33 +179,28 @@ export function settingsFromForm(form, current) {
 }
 
 export function renderAdminPublish({ settings, githubReady, notDone }) {
-  const options = [["winners", "Vinnere og premier"], ["scores", "Poengtabell"], ["jury", "Juryene"], ["images", "Innsendte bilder"], ["videos", "Videoer"], ["rules", "Regler"]];
-  return html`
-    <h1>Publiser på hpgt.com</h1>
-    ${adminNav("/admin/publiser")}
-    <p>Resultatene blir en side under Klubben → Konkurranser på hpgt.com, med bildene skalert ned og uten posisjon og andre
-      opplysninger fra kameraet. Tekst som er skrevet i Pages CMS, som innledningen og sponsorene, blir stående.</p>
-    <p>«Send til hpgt.com» sender siden til godkjenning. Den vises på hpgt.com når en med tilgang til nettsiden har godkjent
-      den, vanligvis innen et døgn.</p>
-    ${notDone.length ? html`<p class="notice error" role="alert">Kåringen er ikke ferdig i: ${notDone.join(", ")}. De kategoriene står uten resultater.</p>` : ""}
-    <form id="publish-form" class="form" data-github="${githubReady ? "1" : "0"}" data-year="${settings.year}" method="get" action="/admin/publiser/visning" target="_blank">
-      <fieldset><legend>Ta med</legend>
-        ${options.map(([k, l]) => html`<label class="choice"><input type="checkbox" name="include" value="${k}" checked> ${l}</label>`)}
-      </fieldset>
-      <button type="submit" id="publish-preview" class="secondary">Forhåndsvis siden</button>
-      <button type="button" id="publish-pr"${githubReady ? "" : html` disabled`}>Send til hpgt.com</button>
-    </form>
-    ${githubReady ? "" : html`<p class="hint">Sendingen er ikke satt opp (GitHub-appen «HPGT Competition»). Last ned pakken under, og gi den til en som har tilgang til nettsiden.</p>`}
-    <p id="publish-status" role="status"></p>
-    <details>
-      <summary>For den som drifter nettsiden</summary>
-      <p>Siden blir src/content/pages/konkurranser/${settings.year}.md i hpgt-web, og «Send til hpgt.com» lager en pull request
-        med siden og bildene. Pakken har de samme filene med samme stier, til å legge inn for hånd.</p>
-      <p><button type="button" id="publish-zip" class="secondary">Last ned pakke</button></p>
-      <pre id="publish-preview-text" class="preview" tabindex="0"></pre>
-    </details>
-    <script type="module" src="/assets/js/publish.js"></script>
-  `;
+  const options = [["winners", "Vinnere og premier"], ["scores", "Full poengtabell"], ["jury", "Juryene og medlemmene"], ["images", "Innsendte bilder"], ["videos", "Videoer"], ["rules", "Reglene"]];
+  return adminPage("/admin/publiser", html`
+  <div class="panel">
+   <h3 aria-level="2">Publiser på hpgt.com</h3>
+   <p class="stat">Resultatene blir en side under Klubben → Konkurranser på hpgt.com, med bildene skalert ned og uten posisjon og andre opplysninger fra kameraet. Tekst som er skrevet i Pages CMS, som innledningen og sponsorene, blir stående. «Send til hpgt.com» sender siden til godkjenning, og den vises når en med tilgang til nettsiden har godkjent den.</p>
+   ${notDone.length ? html`<div class="banner bad" role="alert">Kåringen er ikke ferdig i: ${notDone.join(", ")}. De kategoriene står uten resultater.</div>` : ""}
+   <form id="publish-form" data-github="${githubReady ? "1" : "0"}" data-year="${settings.year}" method="get" action="/admin/publiser/visning" target="_blank">
+    <fieldset class="form choices"><legend class="stat">Ta med</legend>
+     ${options.map(([k, l]) => html`<label class="inh"><input type="checkbox" name="include" value="${k}" checked><span>${l}</span></label>`)}
+    </fieldset>
+    <div class="acts"><button type="submit" id="publish-preview" class="btn">Forhåndsvis siden</button><button type="button" id="publish-pr" class="btn main"${githubReady ? "" : html` disabled`}>Send til hpgt.com</button></div>
+   </form>
+   ${githubReady ? "" : html`<p class="n">Sendingen er ikke satt opp (GitHub-appen «HPGT Competition»). Last ned pakken under, og gi den til en som har tilgang til nettsiden.</p>`}
+   <p class="msg" id="publish-status" role="status"></p>
+   <details>
+    <summary class="stat">For den som drifter nettsiden</summary>
+    <p class="stat">Siden blir src/content/pages/konkurranser/${settings.year}.md i hpgt-web, og «Send til hpgt.com» lager en pull request med siden og bildene. Pakken har de samme filene med samme stier, til å legge inn for hånd.</p>
+    <div class="acts"><button type="button" id="publish-zip" class="btn">Last ned pakke</button></div>
+    <pre id="publish-preview-text" class="preview" tabindex="0"></pre>
+   </details>
+  </div>
+  <script type="module" src="/assets/js/publish.js"></script>`);
 }
 
 // Forhåndsvisningen i en egen fane, med stilene fra hpgt-web (public/assets/preview.css) i stedet for site.css
@@ -233,38 +228,35 @@ ${article}
 }
 
 export function renderAdminYear({ settings, wiped, due, deletionDate, msg }) {
-  return html`
-    <h1>Året</h1>
-    ${adminNav("/admin/aar")}
-    ${notice(msg)}
-    <h2>Sikkerhetskopi</h2>
-    <p>Alle data unntatt innlogginger, som JSON. Filene i R2 er ikke med. Kopien inneholder personopplysninger og lagres
-      i klubbens Google Drive, ikke på egen PC.</p>
-    <p><a class="button" href="/admin/sikkerhetskopi">Last ned sikkerhetskopi</a></p>
-    <h2>Gjenoppretting</h2>
-    <p>Bare inn i en tom database. For å gå tilbake i tid brukes D1 Time Travel (docs/operations.md).</p>
-    <form method="post" action="/admin/gjenopprett" enctype="multipart/form-data" class="form">
-      <label for="backup-file">Sikkerhetskopi (JSON)</label>
-      <input id="backup-file" name="file" type="file" accept="application/json,.json" required>
-      <button type="submit" class="secondary">Gjenopprett</button>
+  return adminPage("/admin/aar", html`
+  <div class="grid2">
+   <div class="panel">
+    <h3 aria-level="2">Sikkerhetskopi</h3>
+    <p class="stat">Alle data unntatt innlogginger, som JSON. Filene i R2 er ikke med. Kopien inneholder personopplysninger og lagres i klubbens Google Drive, ikke på egen PC.</p>
+    <div class="acts"><a class="btn main" href="/admin/sikkerhetskopi">Last ned sikkerhetskopi</a></div>
+    <form method="post" action="/admin/gjenopprett" enctype="multipart/form-data">
+     <label class="f">Sikkerhetskopi (JSON)<input id="backup-file" name="file" type="file" accept="application/json,.json" required></label>
+     <div class="acts"><button type="submit" class="btn">Gjenopprett</button></div>
     </form>
-    <h2>Personopplysninger</h2>
+    <p class="n">Gjenoppretting går bare inn i en tom database. For å gå tilbake i tid brukes D1 Time Travel (docs/operations.md).</p>
+   </div>
+   <div class="panel">
+    <h3 aria-level="2">Personopplysninger</h3>
     ${wiped
-      ? html`<p>Slettet ${wiped.slice(0, 10)}.</p>`
-      : html`<p>Slettes automatisk ${deletionDate} (${settings.deleteAfterDays} dager etter kåringen): e-postadresser, innlogginger,
-          stemmelogg og originalfiler. Navn og resultater blir stående.${due ? " Fristen er passert." : ""}</p>
-        <form method="post" action="/admin/slett" class="form">
-          <label for="confirm-delete">Skriv SLETT for å slette nå</label>
-          <input id="confirm-delete" name="confirm" autocomplete="off" required pattern="SLETT">
-          <button type="submit" class="secondary">Slett personopplysninger</button>
-        </form>`}
-    <h2>Nullstill til neste år</h2>
-    <p>Sletter bidrag, juryer, stemmer og kåringen, og flytter datoene ett år fram. Loggen blir stående. Krever at
-      personopplysningene er slettet og at resultatene er publisert.</p>
-    <form method="post" action="/admin/nullstill" class="form">
-      <label for="confirm-reset">Skriv NULLSTILL for å fortsette</label>
-      <input id="confirm-reset" name="confirm" autocomplete="off" required pattern="NULLSTILL"${wiped ? "" : html` disabled`}>
-      <button type="submit" class="secondary"${wiped ? "" : html` disabled`}>Nullstill til ${settings.year + 1}</button>
-    </form>
-  `;
+      ? html`<p class="stat">Slettet ${wiped.slice(0, 10)}.</p>`
+      : html`<p class="stat">Slettes automatisk ${deletionDate} (${settings.deleteAfterDays} dager etter kåringen): e-postadresser, innlogginger, stemmelogg og originalfiler. Navn og resultater blir stående.${due ? " Fristen er passert." : ""}</p>
+       <form method="post" action="/admin/slett">
+        <label class="f">Skriv SLETT for å slette nå<input id="confirm-delete" name="confirm" autocomplete="off" required pattern="SLETT"></label>
+        <div class="acts"><button type="submit" class="btn">Slett personopplysninger</button></div>
+       </form>`}
+   </div>
+  </div>
+  <div class="panel">
+   <h3 aria-level="2">Nullstilling og ny sesong</h3>
+   <p class="stat">Sletter bidrag, juryer, stemmer og kåringen, og flytter datoene ett år fram. Loggen blir stående. Krever at personopplysningene er slettet og at resultatene er publisert.</p>
+   <form method="post" action="/admin/nullstill">
+    <label class="f">Skriv NULLSTILL for å fortsette<input id="confirm-reset" name="confirm" autocomplete="off" required pattern="NULLSTILL"${wiped ? "" : html` disabled`}></label>
+    <div class="acts"><button type="submit" class="btn main"${wiped ? "" : html` disabled`}>Nullstill til ${settings.year + 1}</button></div>
+   </form>
+  </div>`, msg);
 }

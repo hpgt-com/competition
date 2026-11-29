@@ -40,6 +40,9 @@ annet `innerHTML` og innebygd skript. Bygg på nytt etter retningslinjene, og br
 - Ingen kan endre poeng eller stemmer etter at de er låst, heller ikke admin. Alle endringer logges.
 - Logger og lagrede data inneholder ikke IP-adresser. Grenser per IP holdes bare i minnet.
 - Tekster brukerne ser, er på norsk (bokmål). Kode, mapper, felt og ressurser er på engelsk.
+- Designet er `reference/prototype.html` (beslutning 0007): `public/assets/site.css` er CSS-en derfra, uendret, og hver
+  visning har samme elementer og klasser. Avvik begrunnes i pull requesten og i `test/visual/compare.mjs`, og
+  `npm run test:visual` skal være under 1 % per visning.
 - Sikkerhetshodene står bare i `src/headers.js`. Bygget skriver `dist/_headers` derfra, og Workeren bruker samme fil.
 - Workeren kjører bare for stiene i `run_worker_first` i `wrangler.jsonc`. Statiske filer går utenom den og teller ikke mot
   døgnkvoten.

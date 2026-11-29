@@ -35,13 +35,13 @@ test("kåringen: presentasjon, stemmer i salen, avsløring, angre, pause og podi
   await submit("film@example.com", "Filmer", "Flyfilm", "film");
   await admin.goto(`${env.origin}/admin/bidrag`);
   for (const t of ["Lys", "Fjell", "Hav", "Flyfilm"]) {
-    await admin.locator("li", { hasText: t }).getByRole("button", { name: "Godkjenn" }).click();
+    await admin.locator(".it", { hasText: t }).getByRole("button", { name: "Godkjenn" }).click();
     await admin.waitForURL(/ok=1/);
   }
   // Én jurygruppe som har vurdert alle fotoene
   await admin.goto(`${env.origin}/admin/jury`);
   const form = admin.locator("form", { has: admin.getByRole("button", { name: "Legg til gruppen" }) });
-  await form.getByLabel("Navn på gruppen").fill("Juryen");
+  await form.getByLabel("Navn på jurygruppen").fill("Juryen");
   await form.getByLabel(/^E-post/).fill("jury@example.com");
   await form.getByLabel(/^Medlemmer/).fill("Kari");
   await form.getByRole("button", { name: "Legg til gruppen" }).click();
@@ -53,15 +53,18 @@ test("kåringen: presentasjon, stemmer i salen, avsløring, angre, pause og podi
   const jury = await (await env.newContext()).newPage();
   await loginAs(env, jury, "jury@example.com", "Kari", "/jury");
   await jury.goto(`${env.origin}/jury`);
+  // Juryen lagrer når feltene endres (public/assets/js/jury.js)
+  await jury.locator("#jMember").selectOption("Kari");
   for (const [t, v] of [["Lys", 9], ["Fjell", 5], ["Hav", 7]]) {
-    const item = jury.locator("li", { hasText: t }).first();
+    const item = jury.locator(".jcard", { hasText: t }).first();
     const inputs = item.locator('input[type="number"]');
     for (let i = 0; i < 4; i++) await inputs.nth(i).fill(String(v));
     await item.getByLabel(/^Begrunnelse/).fill(`Begrunnelse for ${t}.`);
-    await item.locator("select").selectOption("Kari");
-    await item.getByRole("button", { name: "Lagre" }).click();
-    await jury.waitForURL(/ok=1/);
+    const saved = jury.waitForResponse((r) => r.url().includes("/jury/bidrag/") && r.request().method() === "POST" && r.ok());
+    await item.getByLabel(/^Begrunnelse/).press("Tab");
+    await saved;
   }
+  await jury.waitForLoadState("networkidle");
 
   // Storskjerm og kontroll
   const screen = await (await env.newContext({ ...ADMIN, viewport: { width: 1600, height: 900 } })).newPage();
@@ -69,98 +72,99 @@ test("kåringen: presentasjon, stemmer i salen, avsløring, angre, pause og podi
   await screen.goto(`${env.origin}/skjerm`);
   const control = await (await env.newContext(ADMIN)).newPage();
   await control.goto(`${env.origin}/kontroll`);
-  await control.getByText("Tilkoblet.").waitFor();
-  await control.getByRole("button", { name: "Klargjør kategorien" }).click();
-  await control.getByText(/Foto \(3\)/).waitFor();
+  await control.locator("#cStat", { hasText: "Status:" }).waitFor();
+  await control.getByRole("button", { name: "Klargjør for visning" }).click();
+  await control.locator("#cStat", { hasText: "/3" }).waitFor();
   await control.getByRole("button", { name: "Åpne stemmingen" }).click();
-  await control.locator("#c-status", { hasText: /kode \d{6}/ }).waitFor();
-  const code = (await control.textContent("#c-status")).match(/kode (\d{6})/)[1];
-  await screen.locator("#s-join:not([hidden])").waitFor();
-  assert.equal(await screen.textContent("#s-code"), `${code.slice(0, 3)} ${code.slice(3)}`);
-  await screen.waitForFunction(() => { const img = document.getElementById("s-qr"); return img.complete && img.naturalWidth > 0; });
+  await control.locator("#cStat", { hasText: /Kode for salen: \d{3} \d{3}/ }).waitFor();
+  const code = (await control.textContent("#cStat")).match(/Kode for salen: (\d{3}) (\d{3})/).slice(1).join("");
+  await screen.locator("#sHall", { hasText: `${code.slice(0, 3)} ${code.slice(3)}` }).waitFor();
+  await screen.waitForFunction(() => { const img = document.querySelector("#sQr img"); return img && img.complete && img.naturalWidth > 0; });
 
   // To mobiler stemmer, og én endrer stemmen
   const phones = [];
   for (const choice of ["Hav", "Fjell"]) {
     const phone = await (await env.newContext(MOBILE)).newPage();
     await phone.goto(`${env.origin}/stem?k=${code}`);
-    await phone.getByRole("radio", { name: new RegExp(choice) }).check();
-    await phone.getByRole("button", { name: "Stem" }).click();
+    await phone.locator(".card", { hasText: choice }).getByRole("button", { name: "Stem på dette" }).click();
     await phone.getByText("Stemmen er registrert").waitFor();
     phones.push(phone);
   }
-  await phones[1].getByRole("radio", { name: /Hav/ }).check();
-  await phones[1].getByRole("button", { name: "Endre stemmen" }).click();
-  await phones[1].getByText("Stemmen er registrert").waitFor();
-  await control.locator("#c-status", { hasText: "2 stemmer i salen" }).waitFor();
+  await phones[1].locator(".card", { hasText: "Hav" }).getByRole("button", { name: "Stem på dette" }).click();
+  await phones[1].locator(".card.sel", { hasText: "Hav" }).getByRole("button", { name: "Din stemme ✓" }).waitFor();
+  await control.locator("#cStat", { hasText: "2 stemmer i salen" }).waitFor();
   assert.deepEqual(await axe(env, `/stem?k=${code}`, MOBILE), []);
   assert.deepEqual(await cspViolations(phones[0]), []);
 
-  // Feil kode avvises
+  // Uten riktig kode er knappene stengt, og serveren avviser feil kode
   const wrong = await (await env.newContext(MOBILE)).newPage();
   await wrong.goto(`${env.origin}/stem?k=000000`);
-  await wrong.getByRole("radio", { name: /Lys/ }).check();
-  await wrong.getByRole("button", { name: "Stem" }).click();
-  await wrong.getByText("Feil kode").waitFor();
+  await wrong.getByText("Skriv inn koden fra storskjermen for å stemme").waitFor();
+  assert.equal(await wrong.getByRole("button", { name: "Stem på dette" }).first().isDisabled(), true);
+  const entry = await phones[0].locator(".card", { hasText: "Lys" }).getByRole("button").getAttribute("value");
+  const res = await wrong.context().request.post(`${env.origin}/stem`, { headers: { origin: env.origin }, form: { code: "000000", entry, "cf-turnstile-response": "test-pass" }, maxRedirects: 0 });
+  assert.match(res.headers().location, /feil=Feil%20kode/);
 
   // Presentasjonen av bidragene på storskjermen, med filene fra Cache Storage
-  const next = () => control.locator("#c-next").click();
+  const next = () => control.locator("#cNext").click();
   await next();
-  await screen.locator("#s-present:not([hidden]) #s-media img").waitFor();
-  await control.locator("#c-ready", { hasText: "3 av 3 filer" }).waitFor();
+  await screen.locator(".screen.presenting #ovMedia img").waitFor();
+  await control.locator("#cReady", { hasText: "3 av 3 lastet ned" }).waitFor();
   await next(); await next();
   await next(); // ferdig med presentasjonen
-  await control.locator("#c-next", { hasText: "Start avsløringen" }).waitFor();
+  await control.locator("#cNext", { hasText: "Steng stemmingen og start juryen" }).waitFor();
 
   // Avsløringen låser salen
   await next();
-  await control.locator("#c-status", { hasText: "Juryens poeng" }).waitFor();
+  await control.locator("#cStat", { hasText: "Juryens poeng" }).waitFor();
   await phones[0].goto(`${env.origin}/stem`);
-  await phones[0].getByText("Stemmingen er ikke åpen").waitFor();
+  await phones[0].getByText("Stemmingen er stengt").waitFor();
 
   // Begrunnelse først, så poengene for svakeste bidrag (Fjell)
   await next();
-  await screen.locator("#s-reason:not([hidden])", { hasText: "Begrunnelse for Fjell." }).waitFor();
+  await screen.locator("#ov.why #ovWhy", { hasText: "Begrunnelse for Fjell." }).waitFor();
   await next();
-  await screen.locator("#s-board tr.last", { hasText: "Fjell" }).waitFor();
+  await screen.locator("#board .row.hit", { hasText: "Fjell" }).waitFor();
   // Angre og gjenta
-  await control.getByRole("button", { name: "Angre" }).click();
-  await screen.locator("#s-reason:not([hidden])").waitFor();
+  await control.getByRole("button", { name: "Angre siste steg" }).click();
+  await screen.locator(".screen.presenting #ov.why").waitFor();
   // Tastaturet på storskjermen (klikker): pil høyre er neste
   await screen.keyboard.press("ArrowRight");
-  await screen.locator("#s-board tr.last", { hasText: "Fjell" }).waitFor();
-  // Pause
-  await control.getByRole("button", { name: "Pause" }).click();
-  await screen.locator("#s-pause:not([hidden])").waitFor();
-  await control.getByRole("button", { name: "Pause" }).click();
-  await screen.locator("#s-pause[hidden]").waitFor({ state: "attached" });
+  await screen.locator("#board .row.hit", { hasText: "Fjell" }).waitFor();
+  // Pause med B
+  await screen.keyboard.press("b");
+  await screen.locator(".screen.pausing").waitFor();
+  await screen.keyboard.press("b");
+  await screen.locator(".screen:not(.pausing)").waitFor();
 
   // Resten av juryen, salen og podiet
   // Hvert steg endrer noe i kontrollen: knappen, statusen eller tavla
-  const fingerprint = () => control.evaluate(() => ["c-next", "c-status", "c-board"].map((id) => document.getElementById(id).textContent).join("|"));
+  const ids = ["cNext", "cStat", "cTable"];
+  const fingerprint = () => control.evaluate((x) => x.map((id) => document.getElementById(id).textContent).join("|"), ids);
   for (let i = 0; i < 30; i++) {
-    if ((await control.textContent("#c-next")) === "Ferdig") break;
+    if ((await control.textContent("#cNext")) === "Kåringen er ferdig") break;
     const before = await fingerprint();
     await next();
-    await control.waitForFunction((b) => ["c-next", "c-status", "c-board"].map((id) => document.getElementById(id).textContent).join("|") !== b, before);
+    await control.waitForFunction(([b, x]) => x.map((id) => document.getElementById(id).textContent).join("|") !== b, [before, ids]);
   }
   // Sluttresultat: jury (plasspoeng × 6) og salen (plasspoeng × 4): Lys 72 + 0, Hav 60 + 48, Fjell 48 + 0
-  await screen.locator("#s-podium:not([hidden])").waitFor();
-  const podium = await screen.locator("#s-podium .step.shown .title").allTextContents();
+  await screen.locator(".screen.podiuming").waitFor();
+  const podium = await screen.locator("#pods .pod.lit h4").allTextContents();
   assert.deepEqual(podium.sort(), ["Fjell", "Hav", "Lys"].sort());
-  assert.equal(await screen.textContent("#s-podium .place-1 .title"), "Hav");
-  assert.equal(await screen.textContent("#s-podium .place-2 .title"), "Lys");
+  assert.equal(await screen.textContent("#pods .p1 h4"), "Hav");
+  assert.equal(await screen.textContent("#pods .p2 h4"), "Lys");
   assert.deepEqual(await cspViolations(screen), []);
   assert.deepEqual(screenErrors, []);
 
-  // Stemmer for hånd i film
-  await control.getByRole("link", { name: /Film/ }).click();
-  await control.locator("#c-status", { hasText: "Film" }).waitFor();
-  await control.getByRole("button", { name: "Klargjør kategorien" }).click();
-  await control.locator("#c-manual input[data-kind=hall]").first().waitFor();
-  await control.locator("#c-manual input[data-kind=hall]").first().fill("17");
-  await control.getByRole("button", { name: "Lagre stemmene" }).click();
-  await control.locator("#c-status", { hasText: "stemmer lagt inn for hånd" }).waitFor();
+  // Stemmer for hånd i film (to trykk, som i prototypen)
+  await control.locator("#cTabs button", { hasText: "Film" }).click();
+  await control.locator("#cStat", { hasText: "Stemmingen i salen er ikke åpnet" }).waitFor();
+  await control.getByRole("button", { name: "Klargjør for visning" }).click();
+  await control.locator("#cManual input[data-kind=hall]").first().waitFor();
+  await control.locator("#cManual input[data-kind=hall]").first().fill("17");
+  await control.getByRole("button", { name: "Bruk disse tallene" }).click();
+  await control.getByRole("button", { name: "Trykk igjen for å erstatte stemmene" }).click();
+  await control.locator("#cStat", { hasText: "17 stemmer i salen" }).waitFor();
 
   await admin.goto(`${env.origin}/admin/logg`);
   const log = await admin.textContent("main");

@@ -24,11 +24,13 @@ let paused = false;
 let running = false;
 
 function show(items) {
+  checks.hidden = items.length === 0;
   checks.replaceChildren(
     ...items.map((i) => {
       const li = document.createElement("li");
-      li.className = `check ${i.level}`;
-      li.textContent = `${i.level === "ok" ? "OK" : i.level === "warn" ? "Merk" : "Feil"}: ${i.text}`;
+      // Merket (✓, ! eller ✕) kommer fra .finfo i site.css, som i prototypen
+      li.className = i.level;
+      li.textContent = i.text;
       return li;
     }),
   );
@@ -100,6 +102,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function status(msg, done, total) {
   bar.value = total ? Math.round((100 * done) / total) : 0;
+  document.getElementById("progress-pct").textContent = `${bar.value} %`;
+  document.getElementById("progress-name").textContent = fileInput.files[0]?.name ?? "";
   text.textContent = msg;
 }
 
@@ -194,10 +198,8 @@ form.addEventListener("submit", async (e) => {
 
 // Fortsett en opplasting fra «Mine bidrag»: bare filen trengs, resten er lagret
 if (form.dataset.resume) {
-  for (const el of form.querySelectorAll("fieldset, label, input, textarea")) {
-    if (el !== fileInput && el.closest("label")?.htmlFor !== "file" && el.htmlFor !== "file") el.hidden = true;
-    if ("required" in el && el !== fileInput) el.required = false;
-  }
+  for (const el of form.querySelectorAll("fieldset, label")) if (!el.contains(fileInput)) el.hidden = true;
+  for (const el of form.querySelectorAll("input, textarea")) if (el !== fileInput) el.required = false;
   checks.hidden = false;
   show([{ level: "warn", text: "Velg den samme filen igjen for å fortsette opplastingen." }]);
   button.textContent = "Fortsett opplastingen";

@@ -45,7 +45,7 @@ test("jurygrupper og premier vises i tabeller, og tekst escapes", () => {
   assert.match(out, /Fotoklubben &lt;b&gt;/);
   assert.match(out, /Gavekort &amp; krus/);
   assert.match(text(out), /Fotoklubben &lt;b&gt; 75 % 50 % 0 %/);
-  assert.doesNotMatch(out, /<b>/);
+  assert.doesNotMatch(out, /Fotoklubben <b>/, "navnet escapes");
 });
 
 test("personvernerklæringen har slettedatoen og kontakten", () => {

@@ -44,7 +44,7 @@ test("publisering, sikkerhetskopi, sletting, nullstilling og gjenoppretting", as
   await submit("b@example.com", "Bjørn", "Midnattsol");
   await admin.goto(`${env.origin}/admin/bidrag`);
   for (const t of ["Nordlys over Kvitfjell", "Midnattsol"]) {
-    await admin.locator("li", { hasText: t }).getByRole("button", { name: "Godkjenn" }).click();
+    await admin.locator(".it", { hasText: t }).getByRole("button", { name: "Godkjenn" }).click();
     await admin.waitForURL(/ok=1/);
   }
 

@@ -14,7 +14,6 @@ export const STATUS_TEXT = {
 };
 const catName = (id) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
 
-const message = (msg) => (msg ? html`<p class="notice ${msg.kind}" role="${msg.kind === "error" ? "alert" : "status"}">${msg.text}</p>` : "");
 
 // Visningen «Deltaker» i prototypen før innlogging (#dLogin). Innloggingen er Google eller lenke på e-post (beslutning
 // 0002 og 0006), ikke passord.
@@ -41,109 +40,81 @@ export function renderLogin(s, { sitekey, testToken, msg, next = "", closed = fa
 ${testToken ? "" : html`<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>`}`;
 }
 
+// Sidene rundt innloggingen, i samme ramme som «Deltaker» i prototypen
+const shell = (title, body) => html`<section class="view on" id="v-deltaker">
+ <div class="vote">
+  <div class="brand">Harstad Hang- og Paragliderklubb</div>
+  <h1 id="dTitle">${title}</h1>
+  ${body}
+ </div>
+</section>`;
+
 export function renderLinkSent(email) {
-  return html`
-    <h1>Sjekk e-posten</h1>
-    <p class="notice ok" role="status">Hvis adressen er riktig, har vi sendt en innloggingslenke til ${email}. Lenken virker én gang
-      og i 30 minutter.</p>
-    <p>Fikk du ingen e-post? Sjekk søppelpost, eller <a href="/delta">prøv igjen</a>.</p>
-  `;
+  return shell("Sjekk e-posten", html`<div class="status open" role="status">Hvis adressen er riktig, har vi sendt en innloggingslenke til <b>${email}</b>. Lenken virker én gang og i 30 minutter.</div>
+  <p class="stat">Fikk du ingen e-post? Sjekk søppelpost, eller <a href="/delta">prøv igjen</a>.</p>`);
 }
 
 export function renderConfirmLogin(token, next) {
-  return html`
-    <h1>Logg inn</h1>
-    <p>Trykk på knappen for å logge inn.</p>
-    <form method="post" action="/logg-inn" class="form">
-      <input type="hidden" name="t" value="${token}">
-      <input type="hidden" name="neste" value="${next}">
-      <button type="submit">Logg inn</button>
-    </form>
-  `;
+  return shell("Logg inn", html`<form method="post" action="/logg-inn" class="panel" id="dConfirm">
+   <p class="stat">Trykk på knappen for å logge inn.</p>
+   <input type="hidden" name="t" value="${token}">
+   <input type="hidden" name="neste" value="${next}">
+   <div class="acts"><button type="submit" class="btn main">Logg inn</button></div>
+  </form>`);
 }
 
 export function renderGoogleFailed(reason) {
   const text = reason === "cancelled" ? "Innloggingen med Google ble avbrutt." : "Innloggingen med Google gikk ikke. Prøv igjen, eller få en lenke på e-post.";
-  return html`
-    <h1>Logg inn</h1>
-    <p class="notice error" role="alert">${text}</p>
-    <p><a href="/delta">Tilbake til innloggingen</a>.</p>
-  `;
+  return shell("Logg inn", html`<div class="banner bad" role="alert">${text}</div>
+  <p class="stat"><a href="/delta">Tilbake til innloggingen</a>.</p>`);
 }
 
 export function renderLoginFailed() {
-  return html`
-    <h1>Lenken virker ikke</h1>
-    <p class="notice error" role="alert">Lenken er allerede brukt eller har gått ut.</p>
-    <p><a href="/delta">Be om en ny lenke</a>.</p>
-  `;
+  return shell("Lenken virker ikke", html`<div class="banner bad" role="alert">Lenken er allerede brukt eller har gått ut.</div>
+  <p class="stat"><a href="/delta">Be om en ny lenke</a>.</p>`);
 }
 
+// Innlogget deltaker: status (dHello), knappen for nytt bidrag og «Mine bidrag» (dMine) som i prototypen
 export function renderMine(s, user, entries, { closed, msg }) {
-  return html`
-    <h1>Mine bidrag</h1>
-    ${message(msg)}
-    <p>Innlogget som ${user.name || user.email} (${user.email}).</p>
-    ${closed
-      ? html`<p>Fristen for innsending gikk ut ${formatDate(s.deadline)}.</p>`
-      : html`<p>Frist for innsending: <strong>${formatDate(s.deadline)}</strong>. Maks ${s.maxPerCat} bidrag per kategori.</p>
-        <p><a class="button" href="/send-inn">Send inn et bidrag</a></p>`}
-    ${entries.length
-      ? html`<ul class="entries">${entries.map(
-          (e) => html`<li>
-            <h2>${e.title}</h2>
-            <p>${catName(e.category)} · ${e.file_name}, ${formatBytes(e.file_size)} · <strong>${STATUS_TEXT[e.status]}</strong></p>
-            ${e.status === "rejected" && e.reject_reason ? html`<p>Begrunnelse: ${e.reject_reason}</p>` : ""}
-            ${e.status === "uploading" && !closed ? html`<p><a href="/send-inn?fortsett=${e.id}">Fortsett opplastingen</a></p>` : ""}
-            ${["uploading", "pending"].includes(e.status)
-              ? html`<form method="post" action="/mine/${e.id}/trekk"><button type="submit" class="secondary">Trekk tilbake</button></form>`
-              : ""}
-          </li>`,
-        )}</ul>`
-      : html`<p>Du har ikke sendt inn noen bidrag ennå.</p>`}
-    <form method="post" action="/logg-ut"><button type="submit" class="secondary">Logg ut</button></form>
-  `;
+  return shell("Send inn bidrag", html`<div class="status${closed ? "" : " open"}" id="dHello">Innlogget som <b>${user.name || user.email}</b> (${user.email})<br>${closed
+    ? "Fristen for innsending har gått ut."
+    : html`Frist for innsending: <b>${formatDate(s.deadline)}</b>. Maks ${s.maxPerCat} bidrag per kategori.`}</div>
+  ${msg ? html`<p class="msg" role="${msg.kind === "error" ? "alert" : "status"}">${msg.text}</p>` : ""}
+  ${closed ? "" : html`<div class="acts"><a class="btn main" href="/send-inn">Send inn et bidrag</a></div>`}
+  <div class="panel" id="dMinePanel"><h3 aria-level="2">Mine bidrag</h3><div id="dMine">${entries.length
+    ? entries.map((e) => html`<div class="it"><span></span><div><h3 aria-level="3">${e.title}</h3><p>${catName(e.category)} · <b>${STATUS_TEXT[e.status]}</b>${e.status === "rejected" && e.reject_reason ? `: ${e.reject_reason}` : ""}</p><p>${e.file_name}, ${formatBytes(e.file_size)}${e.status === "uploading" && !closed ? html` · <a href="/send-inn?fortsett=${e.id}">Fortsett opplastingen</a>` : ""}</p></div><div class="acts">${["uploading", "pending"].includes(e.status)
+      ? html`<form method="post" action="/mine/${e.id}/trekk"><button type="submit" class="btn sm">Trekk tilbake</button></form>` : ""}</div></div>`)
+    : html`<p class="n">Du har ikke sendt inn noe ennå.</p>`}</div></div>
+  <form method="post" action="/logg-ut" class="acts"><button type="submit" class="btn sm">Logg ut</button></form>`);
 }
 
+// Skjemaet «Nytt bidrag» (dForm) og opplastingen (dUp) som i prototypen
 export function renderSubmit(s, { closed, counts, resume }) {
   if (closed) {
-    return html`<h1>Send inn bidrag</h1><p class="notice error" role="alert">Fristen for innsending gikk ut ${formatDate(s.deadline)}.</p>
-      <p><a href="/mine">Til mine bidrag</a></p>`;
+    return shell("Send inn bidrag", html`<div class="banner bad" role="alert">Fristen for innsending gikk ut ${formatDate(s.deadline)}.</div>
+    <p class="stat"><a href="/mine">Til mine bidrag</a></p>`);
   }
   const full = (id) => (counts[id] ?? 0) >= s.maxPerCat;
-  return html`
-    <h1>Send inn bidrag</h1>
-    <p>Les <a href="/regler">reglene</a> før du sender inn. Videofiler kan være opptil ${formatBytes(s.maxVideoMB * 1e6)} og bilder
-      opptil ${formatBytes(s.maxImageMB * 1e6)}. Store filer lastes opp i deler og fortsetter der de stoppet hvis nettet
-      faller ut.</p>
-    <noscript><p class="notice error">Innsendingen trenger JavaScript for å laste opp store filer i deler.</p></noscript>
-    <form id="submit-form" class="form" data-max-image-mb="${s.maxImageMB}" data-max-video-mb="${s.maxVideoMB}" data-resume="${resume ?? ""}">
-      <fieldset>
-        <legend>Kategori</legend>
-        ${CATEGORIES.map(
-          (c) => html`<label class="choice"><input type="radio" name="category" value="${c.id}" required${full(c.id) ? html` disabled` : ""}>
-            ${c.name} <span class="hint">(${c.format}${full(c.id) ? `, du har allerede ${s.maxPerCat}` : ""})</span></label>`,
-        )}
-      </fieldset>
-      <label for="title">Tittel</label>
-      <input id="title" name="title" maxlength="120" required>
-      <label for="description">Kort beskrivelse <span class="hint">(valgfri: sted, hvem som er med)</span></label>
-      <textarea id="description" name="description" maxlength="1000" rows="3"></textarea>
-      <label for="url">Lenke til YouTube eller Instagram <span class="hint">(film og reels, kan legges til senere)</span></label>
-      <input id="url" name="url" type="url" inputmode="url" maxlength="300" placeholder="https://">
-      <label for="file">Fil</label>
-      <input id="file" name="file" type="file" accept="image/*,video/*" required>
-      <ul id="file-check" class="checks" aria-live="polite"></ul>
-      <label class="choice"><input type="checkbox" name="consent" required> Jeg har lest og godtar <a href="/regler">reglene</a>
-        og <a href="/personvern">personvernerklæringen</a>.</label>
-      <button type="submit" id="submit-button">Send inn</button>
-    </form>
-    <section id="progress" hidden aria-live="polite">
-      <h2>Opplasting</h2>
-      <progress id="progress-bar" max="100" value="0"></progress>
-      <p id="progress-text"></p>
-      <p><button type="button" id="pause-button" class="secondary">Pause</button></p>
-    </section>
-    <script type="module" src="/assets/js/submit.js"></script>
-  `;
+  return shell("Send inn bidrag", html`<noscript><div class="banner bad">Innsendingen trenger JavaScript for å laste opp store filer i deler.</div></noscript>
+  <form id="submit-form" class="panel dform" data-max-image-mb="${s.maxImageMB}" data-max-video-mb="${s.maxVideoMB}" data-resume="${resume ?? ""}">
+   <h3 aria-level="2">Nytt bidrag</h3>
+   <fieldset class="cats"><legend class="stat">Kategori</legend>
+    ${CATEGORIES.map((c) => html`<label class="inh"><input type="radio" name="category" value="${c.id}" required${full(c.id) ? html` disabled` : ""}><span>${c.name} (${c.format}${full(c.id) ? `, du har allerede ${s.maxPerCat}` : ""})</span></label>`)}
+   </fieldset>
+   <label class="f">Tittel<input type="text" id="title" name="title" maxlength="120" required></label>
+   <label class="f">Kort beskrivelse (valgfri: sted, hvem som er med)<textarea id="description" name="description" maxlength="1000" rows="3"></textarea></label>
+   <label class="f">Lenke til YouTube eller Instagram (https://), valgfritt for foto<input id="url" name="url" type="url" inputmode="url" maxlength="300" placeholder="https://"></label>
+   <label class="f" id="dFileL">Fil<input id="file" name="file" type="file" accept="image/*,video/*" required></label>
+   <ul id="file-check" class="finfo" aria-live="polite" hidden></ul>
+   <label class="inh"><input type="checkbox" name="consent" required><span>Jeg har lest og godtar <a href="/regler">reglene</a> og <a href="/personvern">personvernerklæringen</a>.</span></label>
+   <button type="submit" class="btn main" id="submit-button">Send inn</button>
+  </form>
+  <div id="progress" class="upbox" hidden aria-live="polite">
+   <div class="uphead"><b id="progress-name"></b><span id="progress-pct">0 %</span></div>
+   <progress id="progress-bar" max="100" value="0"></progress>
+   <p class="stat" id="progress-text"></p>
+   <div class="acts"><button type="button" id="pause-button" class="btn sm">Pause</button></div>
+  </div>
+  <p class="stat"><a href="/mine">Til mine bidrag</a> · Videofiler kan være opptil ${formatBytes(s.maxVideoMB * 1e6)} og bilder opptil ${formatBytes(s.maxImageMB * 1e6)}. Store filer lastes opp i deler og fortsetter der de stoppet hvis nettet faller ut.</p>
+  <script type="module" src="/assets/js/submit.js"></script>`);
 }

@@ -16,7 +16,7 @@ Utkast fra prototypen og spiken (november 2026). Oppdateres i samme pull request
 | Roboter | Turnstile med forhåndsklarering, brannmurregler, grenser per økt | Robottrafikk stoppes før Workeren der det går |
 | Publisering | Pull request til hpgt-web med siden og bildene | Følger strukturen i hpgt-web. Ingenting publiseres før pull requesten er flettet i hpgt-web |
 | Personvern | Egen erklæring på konkurranse.hpgt.com/personvern | Erklæringen på hpgt.com sier at siden ikke har informasjonskapsler eller innlogging. Det gjelder ikke appen |
-| Design | Fargene, skriftene og komponentene fra `reference/prototype.html`: nattlilla, blågrønt for juryen og korall for salen, Barlow Condensed og Barlow. Skriftene ligger i appen (`@fontsource`, kopiert av `scripts/build.mjs`). Forhåndsvisningen av resultatsiden bruker designet til hpgt.com (`public/assets/preview.css`) | Samme uttrykk som prototypen som er vist fram. Ingen skrifter fra Google, så CSP-en er uendret |
+| Design | Det samme som `reference/prototype.html` (beslutning 0007): CSS-en derfra uendret i `site.css`, samme elementer og klasser per visning, og en test som sammenligner skjermbildene med pixelmatch. Skriftene ligger i appen (`@fontsource`). Forhåndsvisningen av resultatsiden bruker designet til hpgt.com (`public/assets/preview.css`) | Det klubben har sett og godkjent i prototypen. Ingen skrifter fra Google, så CSP-en er uendret |
 
 ## Dataflyt
 
