@@ -41,6 +41,68 @@ const THEMES = ["light", "dark"];
 //  - .nav i prototypen er fanene mellom visningene (finnes bare i prototypen). Menyen og bunnteksten i appen er
 //    navigasjonen mellom sidene, og sammenlignes ikke med fanene.
 //  - Bevegelse slås av, så bildet ikke avhenger av når det tas.
+// Velgerne gjelder inne i visningen (#v-id), i både appen og prototypen.
+// Tekst som er bestemt for appen etter prototypen (beslutninger og vedtatte tekster), og ikke er design. Testen kopierer
+// tekstnodene fra appen inn i prototypen før skjermbildet, men bare der oppbyggingen er den samme (samme elementer i
+// samme rekkefølge). Er oppbyggingen ulik, blir teksten stående, og avviket vises.
+export const TEXT_FROM_APP = {
+  regler: [
+    [".brand", "Offentlig side: klubben, ikke «Genereres fra innstillingene i Admin»"],
+    ["#rgBody", "Tekster endret etter vedtak: «arrangøren» i stedet for «styret», og lenke til personvernerklæringen"],
+  ],
+  personvern: [
+    [".brand", "Offentlig side: klubben, ikke «Genereres fra innstillingene i Admin»"],
+    [".lead", "Erklæringen er vedtatt, ikke et utkast"],
+  ],
+};
+
+// Innhold der appen har flere avsnitt enn prototypen. Hele innholdet (samme elementer og klasser som i prototypen)
+// kopieres inn i prototypen, så stilene sammenlignes med samme tekst.
+export const HTML_FROM_APP = {
+  personvern: [["#pvBody", "Erklæringen er utvidet etter vedtak: informasjonskapsler, Google, Resend, «Meld fra», ingen IP-adresser"]],
+};
+
+// Tekstnodene i et element med stien dit (elementnavn og nummer), så de kan kopieres der oppbyggingen er lik
+const readTexts = (sel) => {
+  const root = document.querySelector(sel);
+  if (!root) return null;
+  const out = [];
+  // Stien teller bare elementer og tekst som ikke er blank, så mellomrom i kildekoden ikke forskyver den
+  const walk = (el, path) => {
+    let e = 0;
+    let t = 0;
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3 && n.textContent.trim()) out.push([`${path}/#${t++}`, n.textContent.replace(/\s+/g, " ")]);
+      else if (n.nodeType === 1) walk(n, `${path}/${n.nodeName}${e++}`);
+    }
+  };
+  walk(root, "");
+  return out;
+};
+const writeTexts = ([sel, texts]) => {
+  const root = document.querySelector(sel);
+  if (!root || !texts) return 0;
+  const map = new Map(texts);
+  let n = 0;
+  const walk = (el, path) => {
+    let e = 0;
+    let t = 0;
+    for (const node of el.childNodes) {
+      if (node.nodeType === 3 && node.textContent.trim()) {
+        const p = `${path}/#${t++}`;
+        if (map.has(p)) {
+          const lead = /^\s/.test(node.textContent) ? " " : "";
+          const trail = /\s$/.test(node.textContent) ? " " : "";
+          node.textContent = lead + map.get(p).trim() + trail;
+          n++;
+        }
+      } else if (node.nodeType === 1) walk(node, `${path}/${node.nodeName}${e++}`);
+    }
+  };
+  walk(root, "");
+  return n;
+};
+
 const HIDE = `.nav,.site-header,.site-footer,.skip{display:none!important}
 *,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}`;
 
@@ -159,14 +221,6 @@ async function main() {
         for (const theme of THEMES) {
           const name = `${view.id}-${width}-${theme}`;
           const opts = { viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: "reduce", deviceScaleFactor: 1 };
-          const pctx = await env.browser.newContext(opts);
-          const proto = await pctx.newPage();
-          await routePrototype(proto);
-          await proto.clock.setFixedTime(NOW);
-          await proto.goto(`${protoUrl}#${view.id}`);
-          const a = await shot(proto, join(out, `${name}-prototype.png`));
-          await pctx.close();
-
           // bypassCSP: bare for stilen som skjuler menyen (HIDE). CSP-en testes i ende-til-ende-testene.
           const actx = await env.browser.newContext({
             ...opts,
@@ -177,8 +231,22 @@ async function main() {
           const app = await actx.newPage();
           await app.clock.setFixedTime(NOW);
           await app.goto(env.origin + view.app);
+          const texts = [];
+          for (const [sel] of TEXT_FROM_APP[view.id] ?? []) texts.push([`#v-${view.id} ${sel}`, await app.evaluate(readTexts, `#v-${view.id} ${sel}`)]);
+          const htmls = [];
+          for (const [sel] of HTML_FROM_APP[view.id] ?? []) htmls.push([`#v-${view.id} ${sel}`, await app.evaluate((q) => document.querySelector(q)?.innerHTML ?? null, `#v-${view.id} ${sel}`)]);
           const b = await shot(app, join(out, `${name}-app.png`));
           await actx.close();
+
+          const pctx = await env.browser.newContext(opts);
+          const proto = await pctx.newPage();
+          await routePrototype(proto);
+          await proto.clock.setFixedTime(NOW);
+          await proto.goto(`${protoUrl}#${view.id}`);
+          for (const t of texts) await proto.evaluate(writeTexts, t);
+          for (const [sel, h] of htmls) await proto.evaluate(([q, v]) => { const el = document.querySelector(q); if (el && v !== null) el.innerHTML = v; }, [sel, h]);
+          const a = await shot(proto, join(out, `${name}-prototype.png`));
+          await pctx.close();
 
           const r = await compare(a, b, join(out, `${name}-diff.png`));
           results.push({ view: view.id, width, theme, ...r });
@@ -195,6 +263,14 @@ async function main() {
       "| Visning | Bredde | Tema | Avvik | Prototype (b×h) | App (b×h) |",
       "|---|---|---|---|---|---|",
       ...results.map((r) => `| ${r.view} | ${r.width} | ${r.theme} | ${r.percent.toFixed(2)} % | ${r.size[0]}×${r.size[1]} | ${r.size[2]}×${r.size[3]} |`),
+      "",
+      "Tekst fra appen i prototypen (oppbyggingen sammenlignes, teksten er bestemt for appen):",
+      "",
+      ...Object.entries(TEXT_FROM_APP).flatMap(([v, list]) => list.map(([sel, why]) => `- ${v} \`${sel}\`: ${why}`)),
+      "",
+      "Innhold fra appen i prototypen (flere avsnitt i appen, samme elementer og klasser):",
+      "",
+      ...Object.entries(HTML_FROM_APP).flatMap(([v, list]) => list.map(([sel, why]) => `- ${v} \`${sel}\`: ${why}`)),
       "",
     ].join("\n");
     await writeFile(join(out, "report.md"), report);

@@ -77,19 +77,30 @@ ${body}
 </head>
 <body>
   <a class="skip" href="#main">Gå til innholdet</a>
-  <header class="site-header">
-    <p class="site-name"><a href="https://hpgt.com/">Harstad Hang- og Paragliderklubb</a></p>
-    <nav aria-label="Konkurransen"><ul class="site-nav">${NAV.map(
-      ([href, label]) => html`<li><a href="${href}"${href === path ? html` aria-current="page"` : ""}>${label}</a></li>`,
-    )}</ul></nav>
-  </header>
+  <nav class="nav" aria-label="Konkurransen"><a class="home" href="https://hpgt.com/">HPGT</a>${NAV.map(
+    ([href, label]) => html`<a href="${href}"${href === path ? html` aria-current="page"` : ""}>${label}</a>`,
+  )}</nav>
   <main id="main">
 ${body}
   </main>
   <footer class="site-footer">
-    <p><a href="/meld-fra${path && path !== "/meld-fra" ? html`?side=${path}` : ""}">Meld fra om feil, forslag eller sikkerhetsproblemer</a></p>
+    <a href="/meld-fra${path && path !== "/meld-fra" ? html`?side=${path}` : ""}">Meld fra om feil, forslag eller sikkerhetsproblemer</a>
   </footer>
 </body>
 </html>
 `.value;
+}
+
+// Reglene og personvernerklæringen: visningene «Regler» og «Personvernerklæring» i prototypen. Knappene i linjen over
+// teksten kopierer eller laster ned teksten som Markdown (public/assets/js/doc.js).
+export function docPage({ id, view, title, lead, other, body }) {
+  return html`<section class="view on" id="${view}">
+ <div class="doc">
+  <div class="brand">Harstad Hang- og Paragliderklubb</div><h1 id="${id}Title">${title}</h1>
+  <p class="lead">${lead}</p>
+  <div class="docbar"><button type="button" class="btn" id="${id}Copy">Kopier som Markdown</button><button type="button" class="btn" id="${id}Dl">Last ned .md</button><a href="${other[0]}" class="btn">${other[1]}</a><span class="msg" id="${id}Msg" role="status"></span></div>
+  <div class="docbody" id="${id}Body" data-file="${view === "v-regler" ? "regler" : "personvern"}">${body}</div>
+ </div>
+</section>
+<script type="module" src="/assets/js/doc.js"></script>`;
 }
