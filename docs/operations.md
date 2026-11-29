@@ -92,7 +92,7 @@ Laget én gang i kontoen HPGT. Navnene står i `wrangler.jsonc`.
 |---|---|---|---|
 | D1 | `competition-staging` | `competition` | `jurisdiction: eu` |
 | R2 | `competition-media-staging` | `competition-media` | `jurisdiction: eu`, privat. Lages med `npx wrangler r2 bucket create <navn> --jurisdiction eu` |
-| E-post (Email Sending) | `konkurranse-test.hpgt.com` | `konkurranse.hpgt.com` | Compute → Email Service → Email Sending. Postene under `cf-bounce`, DKIM og DMARC (`p=reject`) lages og låses av Cloudflare (`docs/competition.md` i operations) |
+| E-post (Email Sending) | `noreply@hpgt.com` | samme | Compute → Email Service → Email Sending, domenet `hpgt.com`. Postene under `cf-bounce.hpgt.com` og DKIM lages og låses av Cloudflare (`docs/competition.md` i operations). `noreply@hpgt.com` skal ikke finnes i Google Workspace, så svar kommer i retur |
 | Turnstile | Widgeten «konkurranse.hpgt.com» | samme | Vertsnavn `hpgt.com` med forhåndsklarering på nivået `managed`. Nøkkelen står i `wrangler.jsonc`, og hemmeligheten ligger som secret `TURNSTILE_SECRET` på begge Workerne |
 | Access | Teamet `hpgt.cloudflareaccess.com` | samme | Se under |
 

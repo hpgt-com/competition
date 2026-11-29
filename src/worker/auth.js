@@ -122,16 +122,17 @@ export async function endSession(env, request) {
   if (TOKEN_RE.test(value ?? "")) await env.DB.prepare("DELETE FROM sessions WHERE id_hash = ?").bind(await sha256(value)).run();
 }
 
-// E-post med Cloudflare Email Service fra noreply@ på samme domene som siden (konkurranse.hpgt.com eller testadressen),
-// som er satt opp for sending og ikke tar imot e-post. E-postene kan ikke besvares: hver e-post sier det, og viser til
-// «Meld fra».
+// E-post med Cloudflare Email Service fra noreply@hpgt.com. hpgt.com er satt opp i Email Sending (returadresse under
+// cf-bounce.hpgt.com og DKIM for hpgt.com), og adressen finnes ikke i Google Workspace. E-postene kan ikke besvares:
+// hver e-post sier det, og viser til «Meld fra» på siden den kom fra.
+export const SENDER = { email: "noreply@hpgt.com", name: "HPGT konkurranse" };
 export async function sendEmail(env, request, { to, subject, text }) {
   const host = new URL(request.url).hostname;
-  const domain = host === "127.0.0.1" || host === "localhost" ? "konkurranse-test.hpgt.com" : host;
+  const site = host === "127.0.0.1" || host === "localhost" ? "konkurranse-test.hpgt.com" : host;
   await env.EMAIL.send({
-    from: { email: `noreply@${domain}`, name: "HPGT konkurranse" },
+    from: SENDER,
     to,
     subject,
-    text: `${text.trimEnd()}\n\n--\nDenne e-posten kan ikke besvares. Har du spørsmål, bruk https://${domain}/meld-fra.\n`,
+    text: `${text.trimEnd()}\n\n--\nDenne e-posten kan ikke besvares. Har du spørsmål, bruk https://${site}/meld-fra.\n`,
   });
 }
