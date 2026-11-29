@@ -87,7 +87,7 @@ ${body}
 ${body}
   </main>
   <footer class="site-footer">
-    <p><a href="https://github.com/hpgt-com/competition/blob/main/SECURITY.md">Meld et sikkerhetsproblem</a></p>
+    <p><a href="/meld-fra${path && path !== "/meld-fra" ? html`?side=${path}` : ""}">Meld fra om feil, forslag eller sikkerhetsproblemer</a></p>
   </footer>
 </body>
 </html>

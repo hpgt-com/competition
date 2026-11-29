@@ -7,7 +7,7 @@ Utkast fra prototypen og spiken (november 2026). Oppdateres i samme pull request
 | Område | Valg | Begrunnelse |
 |---|---|---|
 | Adresse | konkurranse.hpgt.com, med stem.hpgt.com som videresending til `/stem` | Én opprinnelse: én CSP, ett sett informasjonskapsler, ett sted å overvåke. stem.hpgt.com er kort å skrive på mobil |
-| Plattform | Cloudflare Worker `competition` med statiske filer. Workeren kjører bare for `/api/*` og sidene som lages fra innstillingene (`/regler`, `/personvern`) | Samme plattform og sone som hpgt.com, flysteder.hpgt.com og data.hpgt.com. Statiske filer teller ikke mot døgnkvoten |
+| Plattform | Cloudflare Worker `competition` med statiske filer. Workeren kjører bare for `/api/*` og sidene som lages fra innstillingene (`/regler`, `/personvern`, `/meld-fra`) | Samme plattform og sone som hpgt.com, flysteder.hpgt.com og data.hpgt.com. Statiske filer teller ikke mot døgnkvoten |
 | Miljøer | Testmiljøet konkurranse-test.hpgt.com (`competition-staging`) og driftsmiljøet | Testmiljøet publiseres fra `main`, driftsmiljøet for hånd. Se [operations.md](operations.md) |
 | Sanntid | Durable Object `VoteRoom`, ett per avstemning i salen | Enkelttrådet, så hver stemme telles nøyaktig. Tålte 1800 samtidige mobiler i spiken |
 | Data | D1-databasen `competition` i EU (`jurisdiction: eu`) | Bidrag, jurygrupper, poeng, internettstemmer, innstillinger og logg. Time Travel gir gjenoppretting |

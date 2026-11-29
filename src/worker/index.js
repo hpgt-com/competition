@@ -14,7 +14,8 @@ import { renderAdminEntries, renderAdminJury, renderAdminSettings, renderAdminLo
 import { buildPage, pagePath, mediaDir } from "../publish.js";
 import { renderPreview } from "../preview.js";
 import { publicationData, parseInclude } from "./publication.js";
-import { configured as githubConfigured, currentPage, createPullRequest } from "./github.js";
+import { configured as githubConfigured, currentPage, createPullRequest, reportConfigured, createIssue } from "./github.js";
+import { renderReport, renderReportSent, reportTitle, FEEDBACK_TYPES } from "../pages/report.js";
 import { backup, restore, wipedAt, deletionDue, wipePersonalData, scheduledDeletion, resetForNextYear } from "./lifecycle.js";
 import { addDays, formatDate } from "../settings.js";
 import { renderJury, renderJuryNoGroup } from "../pages/jury.js";
@@ -32,7 +33,7 @@ import { myVotes, castVote, webTotals } from "./webvote.js";
 import { osloToUtc } from "../time.js";
 import { audit } from "./audit.js";
 import { CATEGORY_IDS } from "../settings.js";
-import { json, htmlPage, redirect, sameOrigin, readJson, readForm, sessionCookie, testMode, headers, getCookie } from "./http.js";
+import { json, htmlPage, redirect, sameOrigin, readJson, readForm, sessionCookie, testMode, headers, getCookie, clientIp } from "./http.js";
 import {
   normalizeEmail, cleanName, verifyTurnstile, sendEmail, requestLoginLink, consumeLoginToken, createSession, currentUser, endSession,
   SESSION_TTL_S, TOKEN_RE,
@@ -53,6 +54,7 @@ const ROUTES = [
   [CSP_REPORT_PATH, { POST: cspReport }],
   ["/regler", { GET: rulesPage, HEAD: rulesPage }],
   ["/personvern", { GET: privacyPage, HEAD: privacyPage }],
+  ["/meld-fra", { GET: reportPage, POST: reportSubmit }],
   ["/delta", { GET: loginPage }],
   ["/logg-inn/epost", { POST: loginRequest }],
   ["/logg-inn", { GET: loginConfirm, POST: loginVerify }],
@@ -210,6 +212,78 @@ async function privacyPage(request, env) {
 
 // Bare stier på egen side kan være mål etter innloggingen
 const safeNext = (v) => (typeof v === "string" && /^\/[a-z0-9\-/]{0,60}$/.test(v) && !v.startsWith("//") ? v : "/mine");
+
+// ---- Meld fra ----
+
+const feedbackLimit = new RateLimiter({ limit: 5, windowMs: 10 * 60_000 });
+const REPORT_PAGE_RE = /^\/[A-Za-z0-9/._~%-]{0,199}$/;
+
+const reportView = (env, request, opts, status = 200) =>
+  view(env, request, reportTitle, renderReport({
+    sitekey: env.TURNSTILE_SITEKEY ?? "",
+    testToken: testMode(env, request) ? "test-pass" : null,
+    replyTo: env.REPLY_TO ?? "",
+    ...opts,
+  }), { status, turnstile: true, path: "/meld-fra" });
+
+async function reportPage(request, env) {
+  const side = new URL(request.url).searchParams.get("side") ?? "";
+  return reportView(env, request, { values: { page: REPORT_PAGE_RE.test(side) ? side : "" } });
+}
+
+async function reportSubmit(request, env) {
+  if (!sameOrigin(request)) return json(env, 403, { error: "origin" });
+  const form = await readForm(request, 8192);
+  if (form.error) return json(env, form.error, { error: "body" });
+  const f = form.value;
+  const values = {
+    type: FEEDBACK_TYPES.some(([v]) => v === f.get("type")) ? f.get("type") : null,
+    page: (f.get("side") ?? "").trim(),
+    message: (f.get("melding") ?? "").replace(/\r\n?/g, "\n").trim(),
+    contact: (f.get("kontakt") ?? "").trim(),
+  };
+  const retry = (text, status = 400) => reportView(env, request, { values, msg: { kind: "error", text } }, status);
+  // Det skjulte feltet «website» er fylt ut av en robot: svar som om alt gikk bra
+  if (f.get("website")) return view(env, request, "Takk", renderReportSent(), { path: "/meld-fra" });
+  if (!values.type) return retry("Velg hva det gjelder.");
+  if (values.message.length < 5 || values.message.length > 2000) return retry("Skriv hva du vil melde, mellom 5 og 2000 tegn.");
+  if (values.page && !REPORT_PAGE_RE.test(values.page)) return retry("Siden skrives som en sti, for eksempel /delta.");
+  if (values.contact && (values.contact.length > 254 || !normalizeEmail(values.contact))) return retry("Skriv en gyldig e-postadresse, eller la feltet stå tomt.");
+  if (!feedbackLimit.allow(clientIp(request))) return retry("Du har sendt mange meldinger. Vent litt og prøv igjen.", 429);
+  if (!(await verifyTurnstile(env, request, f.get("cf-turnstile-response"), "meldfra"))) return retry("Vi kunne ikke bekrefte at du er et menneske. Prøv igjen.", 403);
+
+  const [, , kind] = FEEDBACK_TYPES.find(([v]) => v === values.type);
+  const summary = values.message.replace(/\s+/g, " ").slice(0, 60);
+  const issue = {
+    title: `Konkurranse – ${kind}${values.page ? ` på ${values.page}` : ""}: ${summary}${values.message.length > 60 ? " …" : ""}`,
+    body: [
+      `**Gjelder:** ${kind}`,
+      `**Side:** ${values.page ? `konkurranse.hpgt.com${values.page}` : "ikke oppgitt"}`,
+      `**Svar til:** ${values.contact || "ikke oppgitt"}`,
+      "",
+      "```text",
+      values.message.replace(/```/g, "ˋˋˋ"),
+      "```",
+      "",
+      "Meldt via skjemaet på konkurranse.hpgt.com/meld-fra.",
+    ].join("\n"),
+    labels: ["konkurranse"],
+  };
+  const fallback = env.REPLY_TO ? ` Send e-post til ${env.REPLY_TO} i stedet.` : "";
+  if (testMode(env, request)) {
+    // Ende-til-ende-testene leser saken fra konsollen i wrangler dev, som e-postene
+    console.log(`report-issue ${JSON.stringify(issue)}`);
+  } else {
+    if (!reportConfigured(env)) return retry(`Skjemaet er ikke satt opp ennå.${fallback}`, 503);
+    try {
+      await createIssue(env, issue);
+    } catch (e) {
+      console.log(JSON.stringify({ event: "report-failed", error: e.message }));
+      return retry(`Meldingen kunne ikke sendes.${fallback}`, 502);
+    }
+  }
+  return view(env, request, "Takk", renderReportSent(), { path: "/meld-fra" });
+}
 
 async function loginPage(request, env) {
   if (await currentUser(env, request)) return redirect(env, "/mine");

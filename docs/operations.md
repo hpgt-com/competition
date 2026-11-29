@@ -173,6 +173,15 @@ en pull request for hånd.
    Appen har App ID 5971114 og installasjons-ID 186952805.
 
 4. Appen legges i `github.json` i operations (`org.apps`), med hpgt-web i `manual`.
+5. For «Meld fra»: under appen → Permissions settes **Issues** til Read and write, og de nye rettighetene godtas i
+   installasjonen (Install App → hpgt-com → Configure). Under Repository access legges `form-submissions` til ved siden
+   av hpgt-web. Til det er gjort, svarer skjemaet at det ikke er satt opp og viser e-postadressen i `REPLY_TO`.
+
+### «Meld fra»
+
+`/meld-fra` (lenken nederst på hver side) tar imot feil, forslag, spørsmål og sikkerhetsproblemer. Hver melding blir en
+sak med etiketten `konkurranse` i det private repoet `hpgt-com/form-submissions`, sammen med innsendingene fra skjemaene
+på hpgt.com. Saken lukkes og slettes når den er behandlet. Sikkerhetsproblemer har «Sikkerhet» i tittelen.
 
 ## Året
 

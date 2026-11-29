@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
 const FIREWALL_EXACT = ["/", "/regler", "/personvern", "/delta", "/logg-inn", "/logg-ut", "/mine", "/send-inn", "/stem",
-  "/stem-nett", "/jury", "/admin", "/skjerm", "/kontroll", "/fjernkontroll", "/404.html", "/favicon.ico"];
+  "/stem-nett", "/jury", "/admin", "/skjerm", "/kontroll", "/fjernkontroll", "/meld-fra", "/404.html", "/favicon.ico"];
 const FIREWALL_PREFIXES = ["/assets/", "/.well-known/", "/api/", "/ws/", "/logg-inn/", "/mine/", "/jury/", "/stem-nett/",
   "/admin/", "/skjerm/", "/cdn-cgi/"];
 const FIREWALL_METHODS = ["GET", "HEAD", "POST", "PUT"];

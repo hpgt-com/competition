@@ -1,10 +1,11 @@
 // Pull request til hpgt-web med konkurransesiden og bildene (beslutning 0003), som GitHub-appen «HPGT Competition».
-// Appen har bare Contents og Pull requests (skrive) på hpgt-web. For hver publisering bes GitHub om et token som varer
+// Appen har Contents og Pull requests (skrive) på hpgt-web, og Issues (skrive) på form-submissions for «Meld fra». For hver publisering bes GitHub om et token som varer
 // én time og bare gjelder hpgt-web. Innloggingen er den samme som i hpgt-web (worker/github-app.js).
 //
 //   GH_APP_ID, GH_APP_INSTALLATION_ID   ikke hemmelige, variabler i wrangler.jsonc
 //   GITHUB_APP_PRIVATE_KEY              .pem-fila fra GitHub, som secret på Workeren
 //   PUBLISH_REPO                        «hpgt-com/hpgt-web»
+//   REPORT_REPO                         «hpgt-com/form-submissions», for «Meld fra» (bare Issues)
 
 const API = "https://api.github.com";
 const HEADERS = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "hpgt-competition" };
@@ -38,20 +39,21 @@ export async function appJwt(appId, pem, now = Date.now()) {
 
 export const configured = (env) => !!(env.GH_APP_ID && env.GH_APP_INSTALLATION_ID && env.GITHUB_APP_PRIVATE_KEY && env.PUBLISH_REPO);
 
-async function token(env) {
+// Et token for én time, bare for ett repo og bare med rettighetene som trengs
+async function token(env, repo = env.PUBLISH_REPO, permissions = { contents: "write", pull_requests: "write" }) {
   const jwt = await appJwt(env.GH_APP_ID, env.GITHUB_APP_PRIVATE_KEY);
   const r = await fetch(`${env.GITHUB_API || API}/app/installations/${encodeURIComponent(env.GH_APP_INSTALLATION_ID)}/access_tokens`, {
     method: "POST",
     headers: { ...HEADERS, Authorization: `Bearer ${jwt}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ repositories: [env.PUBLISH_REPO.split("/")[1]], permissions: { contents: "write", pull_requests: "write" } }),
+    body: JSON.stringify({ repositories: [repo.split("/")[1]], permissions }),
     signal: AbortSignal.timeout(15_000),
   });
   if (!r.ok) throw new Error(`GitHub (token) svarte ${r.status}`);
   return (await r.json()).token;
 }
 
-function client(env, tok) {
-  const base = `${env.GITHUB_API || API}/repos/${env.PUBLISH_REPO}`;
+function client(env, tok, repo = env.PUBLISH_REPO) {
+  const base = `${env.GITHUB_API || API}/repos/${repo}`;
   return async (method, path, body) => {
     const r = await fetch(`${base}${path}`, {
       method,
@@ -88,4 +90,12 @@ export async function createPullRequest(env, { branch, title, body, files }) {
   await gh("POST", "/git/refs", { ref: `refs/heads/${branch}`, sha: commit.sha });
   const pr = await gh("POST", "/pulls", { title, head: branch, base: "main", body });
   return pr.html_url;
+}
+
+// «Meld fra»: en sak i det private repoet REPORT_REPO (hpgt-com/form-submissions), med token som bare kan lage saker der
+export const reportConfigured = (env) => !!(env.GH_APP_ID && env.GH_APP_INSTALLATION_ID && env.GITHUB_APP_PRIVATE_KEY && env.REPORT_REPO);
+
+export async function createIssue(env, { title, body, labels }) {
+  const gh = client(env, await token(env, env.REPORT_REPO, { issues: "write" }), env.REPORT_REPO);
+  return (await gh("POST", "/issues", { title, body, labels })).number;
 }

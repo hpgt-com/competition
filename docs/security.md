@@ -11,7 +11,7 @@ følger dem, og hvor det kontrolleres. Rapportering av sårbarheter: [SECURITY.m
 |---|---|---|
 | CSP med `default-src 'none'`, Trusted Types (`trusted-types 'none'` til appen trenger en navngitt policy), `frame-ancestors 'none'` og rapporter til `/api/csp-report` | `src/headers.js` | `test/headers.test.js`, `test/e2e/headers.test.mjs` |
 | HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP og CORP | `src/headers.js` | `test/e2e/headers.test.mjs` |
-| Turnstile bare på sidene som trenger det (`/delta`): `challenges.cloudflare.com` i `script-src` og `frame-src` | `TURNSTILE_DIRECTIVES` i `src/headers.js` | `test/e2e/submission.test.mjs` |
+| Turnstile bare på sidene som trenger det (`/delta`, `/meld-fra`): `challenges.cloudflare.com` i `script-src` og `frame-src` | `TURNSTILE_DIRECTIVES` i `src/headers.js` | `test/e2e/submission.test.mjs` |
 | De samme hodene på statiske filer og på Workerens svar | `scripts/build.mjs` skriver `dist/_headers`, Workeren bruker `securityHeaders()` | `test/e2e/headers.test.mjs` sjekker begge |
 | Ingen innebygd skript, stilark eller hendelsesattributter, og ingen HTML fra strenger | `scripts/lib/checks.mjs` | Bygget stopper, `test/checks.test.js` |
 | Ingen CSP-brudd og ingen forespørsler til andre verter på sidene | Sidene i `public/` | `test/e2e/pages.test.mjs` |
@@ -28,6 +28,7 @@ innebygd skript, publiseres ikke, og er bare fasit for oppførsel.
 | `/api/csp-report` | `POST` | Innholdstype for rapporter, maks 8 KB lest med tak, 30 i minuttet per IP i minnet. Logger bare direktiv, vertsnavn og sti |
 
 | `/delta`, `/logg-inn`, `/logg-inn/epost`, `/logg-ut` | `GET`, `POST` | Innlogging med lenke på e-post. Turnstile, skjult robotfelt, 3 lenker per adresse i timen (D1) og 10 per IP i timen (minnet). Lenken er engangs og gyldig i 30 minutter, og brukes først når knappen trykkes |
+| `/meld-fra` | `GET`, `POST` | «Meld fra»: Turnstile (action `meldfra`), skjult robotfelt, 5 meldinger per IP på 10 minutter (minnet), `Origin` fra egen side. Blir en sak i det private repoet `form-submissions` med et token som bare kan lage saker der. Meldingen står i en kodeblokk, så den ikke kan lage lenker eller bilder i saken |
 | `/mine`, `/send-inn`, `/mine/:id/trekk` | `GET`, `POST` | Krever økt. Ellers videre til innlogging |
 | `/api/entries`, `/api/entries/:id/parts`, `/api/entries/:id/parts/:n`, `/api/entries/:id/complete` | `POST`, `GET`, `PUT` | Krever økt og eget bidrag. Frist og maks per kategori kontrolleres på serveren. Hver del må ha nøyaktig avtalt størrelse |
 | `/admin/bidrag`, `/admin/bidrag/:id`, `/admin/bidrag/:id/fil` | `GET`, `POST` | Cloudflare Access foran, og Workeren kontrollerer JWT-en (signatur, utsteder, AUD, utløp). Uten Access-oppsett svarer admin 503 |
@@ -53,7 +54,7 @@ Alle forespørsler som endrer noe, krever `Origin` fra egen side. Kroppen leses 
 ### Testmodus
 
 Ende-til-ende-testene starter Workeren med `--var E2E_TEST_MODE:1`. Da godtar Turnstile tokenet `test-pass`, og admin
-godtar e-posten i `X-Test-Admin`. Modusen virker bare når forespørselen gjelder `localhost` eller `127.0.0.1`
+godtar e-posten i `X-Test-Admin`. «Meld fra» skriver saken til konsollen i stedet for å sende den til GitHub. Modusen virker bare når forespørselen gjelder `localhost` eller `127.0.0.1`
 (`src/worker/http.js`), og bygget stopper hvis `E2E_TEST_MODE` står i `wrangler.jsonc`.
 
 Andre metoder gir 405 med `Allow`, og ukjente stier under `/api/` gir 404 uten detaljer
@@ -66,12 +67,12 @@ forespørselen.
 |---|---|---|
 | `CLOUDFLARE_API_TOKEN` | GitHub-miljøene `staging` og `production`, ett token i hvert | *Individual Workers Editor* bare for Workeren i det miljøet, og *D1 Write* for kontoen (D1 kan ikke begrenses til én database), med utløpsdato (`docs/operations.md`) |
 | `CLOUDFLARE_ACCOUNT_ID` | Samme miljøer | Ikke hemmelig, men følger tokenet |
-| `GITHUB_APP_PRIVATE_KEY` | Secret på Workeren `competition` | Nøkkelen til GitHub-appen «HPGT Competition», som bare har Contents og Pull requests (skrive) på hpgt-web. Tokenet appen får, varer én time og gjelder bare hpgt-web |
+| `GITHUB_APP_PRIVATE_KEY` | Secret på Workeren `competition` | Nøkkelen til GitHub-appen «HPGT Competition», som har Contents og Pull requests (skrive) på hpgt-web og Issues (skrive) på form-submissions. Hvert token varer én time og gjelder bare ett av repoene, med bare rettighetene den ene oppgaven trenger |
 | `TURNSTILE_SECRET` | Secret på Workerne `competition` og `competition-staging` | Hemmeligheten til Turnstile-widgeten «konkurranse.hpgt.com». Settes i Cloudflare, aldri i repoet |
 
 Bare jobben `publish` i `.github/workflows/deploy.yml` får tokenet, og den kjører bare Wrangler fra
 `deploy/package-lock.json`. Pull requests og byggjobben har ingen nøkler. E-post sendes med bindingen `EMAIL`, og filene skrives med bindingen
-`MEDIA`, uten egne nøkler. GitHub-appen kommer i fase 6.
+`MEDIA`, uten egne nøkler.
 
 ## Personopplysninger
 
