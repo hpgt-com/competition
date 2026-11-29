@@ -1,14 +1,27 @@
-// Storskjermen: viser kåringen fra oppdateringene til VoteRoom. Laster ned alle filene i kategorien på forhånd til
-// Cache Storage og spiller dem derfra, så visningen ikke er avhengig av nettet («Klar for visning»).
-import { connect, keys, el, pts } from "./show-common.js";
+// Storskjermen (visningen «Storskjerm» i prototypen, renderScreen): tavla, presentasjonen, begrunnelsene, pallen, alle
+// vinnere, pauseskjerm og stor QR-kode, fra oppdateringene til VoteRoom over WebSocket. Laster ned alle filene i
+// kategorien på forhånd til Cache Storage og viser dem derfra, så visningen tåler at nettet faller ut («Klar for
+// visning»). Ingen HTML fra strenger (Trusted Types): alt bygges med el().
+import { connect, command, keys, el } from "./show-common.js";
 
 const $ = (id) => document.getElementById(id);
 const CACHE = "kaaring-filer";
-let current = null;
-let shownMedia = null;
 const urls = new Map(); // id → blob:-adresse
 let preloadKey = "";
+let view = null;
+let online = true;
 let tick = null;
+
+const fmt1 = (t) => (Math.round(t * 10) / 10).toLocaleString("nb-NO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const ptxt = (v) => (v == null ? "" : Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : fmt1(v));
+const fmtHall = (h) => (h ? `${h.slice(0, 3)} ${h.slice(3)}` : "");
+const mmss = (ms) => {
+  const t = Math.ceil(ms / 1000);
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+};
+const voteHost = () => (view?.voteUrl || `${location.origin}/stem`).replace(/^https?:\/\//, "");
+
+// ---- Filene ----
 
 async function blobUrl(id) {
   if (urls.has(id)) return urls.get(id);
@@ -30,11 +43,7 @@ async function preload(files) {
   preloadKey = key;
   let done = 0;
   let failed = 0;
-  const report = () => fetch("/api/show/ready", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ done, total: files.length, failed }),
-  }).catch(() => {});
+  const report = () => fetch("/api/show/ready", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ done, total: files.length, failed }) }).catch(() => {});
   report();
   for (const f of files) {
     try {
@@ -47,104 +56,432 @@ async function preload(files) {
   }
 }
 
-function show(node, on) {
-  node.hidden = !on;
+// Miniatyr: bildet fra cachen, eller filen direkte til den er lastet ned. Video får ingen miniatyr.
+function thumb(e) {
+  if (!e || !String(e.fileType).startsWith("image/")) return el("span");
+  const img = el("img", { alt: "", src: urls.get(e.id) ?? `/skjerm/fil/${e.id}` });
+  return img;
 }
 
-async function renderMedia(entry) {
-  const box = $("s-media");
-  if (shownMedia === entry.id) return;
-  shownMedia = entry.id;
-  box.replaceChildren();
-  try {
-    const src = await blobUrl(entry.id);
-    if (shownMedia !== entry.id) return;
-    const node = entry.fileType.startsWith("image/")
-      ? el("img", { src, alt: entry.title })
-      : el("video", { src, controls: "", autoplay: "", playsinline: "" });
-    box.replaceChildren(node);
-  } catch {
-    box.replaceChildren(el("p", { text: "Filen kunne ikke vises." }));
+// ---- Effekter: konfetti og fyrverkeri på pallen, som i prototypen ----
+
+const FX = { P: [], amb: false, fw: false, run: false, cv: null, g: null, W: 0, H: 0 };
+const FXC = ["#ffd678", "#f1f3f7", "#e0a675", "#3fe0c5", "#ff8a6e", "#c9b6ff"];
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function fxInit() {
+  let cv = $("confetti");
+  if (!cv) {
+    cv = el("canvas", { id: "confetti", "aria-hidden": "true" });
+    $("screen").append(cv);
   }
+  FX.cv = cv;
+  FX.W = cv.width = innerWidth;
+  FX.H = cv.height = innerHeight;
+  FX.g = cv.getContext("2d");
+}
+function fxLoop() {
+  if (FX.run || !FX.g) return;
+  FX.run = true;
+  let t = 0;
+  const step = () => {
+    const { g, W, H } = FX;
+    t++;
+    g.clearRect(0, 0, W, H);
+    if (FX.fw && t % 95 === 0) rocket(Math.random() < 0.5 ? W * (0.04 + Math.random() * 0.14) : W * (0.82 + Math.random() * 0.14), H * (0.16 + Math.random() * 0.22), FXC[Math.floor(Math.random() * FXC.length)]);
+    if (FX.amb && FX.P.length < 110 && t % 3 === 0) FX.P.push({ x: Math.random() * W, y: -12, vx: 0, vy: 1 + Math.random() * 1.6, r: 3 + Math.random() * 4, a: Math.random() * 6.3, va: (Math.random() - 0.5) * 0.12, c: FXC[Math.floor(Math.random() * FXC.length)], s: Math.random() < 0.6, amb: true, ph: Math.random() * 6.3 });
+    const born = [];
+    FX.P = FX.P.filter((p) => {
+      if (p.rk) {
+        if (p.vy >= -1 || p.y <= p.ty) {
+          for (let i = 0; i < 110; i++) {
+            const a = (Math.PI * 2 * i) / 110;
+            const sp = 2.5 + Math.random() * 5.5;
+            born.push({ sk: true, x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, dec: 0.009 + Math.random() * 0.008, c: Math.random() < 0.25 ? "#fff" : p.c });
+          }
+          return false;
+        }
+        return true;
+      }
+      if (p.sk) return p.life > 0;
+      return p.y < H + 30 && p.x > -60 && p.x < W + 60;
+    });
+    FX.P.push(...born);
+    g.globalCompositeOperation = "lighter";
+    for (const p of FX.P) {
+      if (p.rk) {
+        p.vy += 0.2;
+        p.x += p.vx;
+        p.y += p.vy;
+        g.fillStyle = p.c;
+        for (let k = 0; k < 6; k++) {
+          g.globalAlpha = 1 - k / 6;
+          g.beginPath();
+          g.arc(p.x - p.vx * k * 1.5, p.y - p.vy * k * 1.5, 3.2 - k * 0.4, 0, 6.3);
+          g.fill();
+        }
+      } else if (p.sk) {
+        p.vy += 0.05;
+        p.vx *= 0.985;
+        p.vy *= 0.985;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= p.dec;
+        g.fillStyle = p.c;
+        g.globalAlpha = Math.max(0, p.life);
+        g.beginPath();
+        g.arc(p.x, p.y, 2.8, 0, 6.3);
+        g.fill();
+      }
+    }
+    g.globalCompositeOperation = "source-over";
+    for (const p of FX.P) {
+      if (p.rk || p.sk) continue;
+      if (p.amb) {
+        p.ph += 0.03;
+        p.x += Math.sin(p.ph) * 0.8;
+      } else {
+        p.vy += 0.28;
+        p.vx *= 0.992;
+        p.x += p.vx;
+      }
+      p.y += p.vy;
+      p.a += p.va;
+      g.save();
+      g.translate(p.x, p.y);
+      g.rotate(p.a);
+      g.globalAlpha = p.amb ? 0.75 : 1;
+      g.fillStyle = p.c;
+      if (p.s) g.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
+      else {
+        g.beginPath();
+        g.arc(0, 0, p.r / 1.4, 0, 6.3);
+        g.fill();
+      }
+      g.restore();
+    }
+    if (FX.P.length || FX.amb || FX.fw) requestAnimationFrame(step);
+    else {
+      FX.run = false;
+      g.clearRect(0, 0, W, H);
+    }
+  };
+  requestAnimationFrame(step);
+}
+function burst(n = 170) {
+  if (reduced()) return;
+  fxInit();
+  for (let i = 0; i < n; i++) {
+    const left = i % 2 === 0;
+    FX.P.push({ x: left ? FX.W * 0.06 : FX.W * 0.94, y: FX.H * 0.88, vx: (left ? 1 : -1) * (3 + Math.random() * 8), vy: -(10 + Math.random() * 10), r: 4 + Math.random() * 5, a: Math.random() * 6.3, va: (Math.random() - 0.5) * 0.3, c: FXC[i % FXC.length], s: Math.random() < 0.5 });
+  }
+  fxLoop();
+}
+function rocket(x, ty, c) {
+  fxInit();
+  FX.P.push({ rk: true, x, y: FX.H + 5, vx: (Math.random() - 0.5) * 1.2, vy: -Math.sqrt(2 * 0.2 * (FX.H - ty)) * 1.02, ty, c });
+  fxLoop();
+}
+function firework(x, top, c) {
+  if (reduced()) return;
+  fxInit();
+  rocket(x, Math.max(FX.H * 0.12, (top || FX.H * 0.3) - 40), c || "#ffd678");
+}
+function celebrate(x) {
+  if (reduced()) return;
+  fxInit();
+  rocket(x, FX.H * 0.18, "#ffd678");
+  setTimeout(() => {
+    rocket(FX.W * 0.1, FX.H * 0.22, "#3fe0c5");
+    rocket(FX.W * 0.9, FX.H * 0.22, "#ff8a6e");
+  }, 350);
+  setTimeout(() => {
+    rocket(FX.W * 0.22, FX.H * 0.15, "#c9b6ff");
+    rocket(FX.W * 0.78, FX.H * 0.15, "#ffd678");
+  }, 800);
+  burst(140);
+}
+function setLoop(key, on) {
+  if (reduced()) on = false;
+  if (on === FX[key]) return;
+  FX[key] = on;
+  if (on) {
+    fxInit();
+    fxLoop();
+  }
+}
+
+// ---- Visningen ----
+
+let ovKey = null;
+function renderOverlay(v) {
+  const scr = $("screen");
+  const show = !v.locked && v.present;
+  const why = !show && v.reason;
+  const e = show ? v.present : why ? { id: v.reason.id, title: v.reason.title, by: v.reason.by, fileType: v.reason.fileType } : null;
+  scr.classList.toggle("presenting", !!e);
+  if (!e) {
+    if (ovKey) {
+      ovKey = null;
+      $("ovMedia").replaceChildren();
+    }
+    return;
+  }
+  const mode = show ? "show" : "why";
+  $("ov").className = `ov ${mode}`;
+  $("ovTitle").textContent = e.title;
+  $("ovBy").textContent = e.by;
+  if (show) {
+    $("ovKick").textContent = `${v.catName} · bidrag ${v.presentIndex + 1} av ${v.count}`;
+    $("ovWhy").replaceChildren();
+    $("ovSoon").textContent = "";
+  } else {
+    $("ovKick").textContent = v.reasonKick;
+    $("ovWhy").replaceChildren(...v.reason.texts.filter((t) => t.text).map((t) => el("div", { class: "gw" }, el("b", { text: t.group }), `«${t.text}»`)));
+    $("ovSoon").textContent = "Poengene kommer …";
+  }
+  $("ovSide").replaceChildren();
+  const key = `${e.id}|${mode}`;
+  if (ovKey === key) return;
+  ovKey = key;
+  const box = $("ovMedia");
+  box.className = `ovm${v.cat === "reels" ? " reels" : ""}`;
+  box.replaceChildren();
+  blobUrl(e.id).then((src) => {
+    if (ovKey !== key) return;
+    const media = String(e.fileType).startsWith("image/") ? el("img", { src, alt: "" })
+      : mode === "show" ? el("video", { src, controls: "", autoplay: "", playsinline: "" }) : el("video", { src, muted: "", autoplay: "", loop: "", playsinline: "" });
+    box.replaceChildren(media);
+  }).catch(() => {
+    if (ovKey === key) box.replaceChildren(el("div", { class: "ovnote", text: "Filen kunne ikke vises." }));
+  });
+}
+
+const nodes = {};
+let boardKey = null;
+function chip(node, val) {
+  const was = node.dataset.v || "";
+  const now = ptxt(val);
+  node.textContent = now || "0";
+  node.classList.toggle("empty", !now);
+  if (now && now !== was) {
+    node.classList.remove("pop");
+    void node.offsetWidth;
+    node.classList.add("pop");
+  }
+  node.dataset.v = now;
+}
+
+function renderBoard(v) {
+  const L = v.last;
+  const ann = v.ann;
+  const a = $("sAnn");
+  a.replaceChildren(...(ann.chip ? [el("span", { class: `chip ${ann.chip.kind}`, text: ptxt(ann.chip.value) })] : []), ann.text, ...(ann.mult ? [" ", el("small", { class: "mult", text: ann.mult })] : []));
+  const w = $("sWhy");
+  if (Array.isArray(ann.why)) w.replaceChildren(...ann.why.map((x) => el("span", { class: "gl" }, el("b", { text: `${x.group}:` }), ` ${x.text}`)));
+  else w.textContent = ann.why ?? "";
+  const b = $("board");
+  const key = `${v.cat}|${v.rows.map((r) => r.id).join(",")}`;
+  if (boardKey !== key) {
+    b.replaceChildren();
+    for (const id in nodes) delete nodes[id];
+    boardKey = key;
+  }
+  b.style.height = `${Math.max(0, v.rows.length * 76 - 8)}px`;
+  const entry = Object.fromEntries(v.entries.map((e) => [e.id, e]));
+  v.rows.forEach((r, i) => {
+    let n = nodes[r.id];
+    if (!n) {
+      n = el("div", { class: "row" },
+        el("div", { class: "bar" }), el("span", { class: "rk d" }), el("span", { class: "th" }, thumb(entry[r.id])),
+        el("span", { class: "tt" }, el("b"), el("small")),
+        el("span", { class: "chip cj empty" }), el("span", { class: "chip cw empty" }), el("span", { class: "chip cp empty" }), el("span", { class: "tot d" }));
+      b.append(n);
+      nodes[r.id] = n;
+    }
+    n.querySelector("b").textContent = r.title;
+    n.querySelector("small").textContent = r.by;
+    n.style.setProperty("--i", i);
+    n.querySelector(".rk").textContent = i + 1;
+    chip(n.querySelector(".cj"), r.jury);
+    chip(n.querySelector(".cw"), r.web);
+    chip(n.querySelector(".cp"), r.hall);
+    n.querySelector(".tot").textContent = ptxt(r.total);
+    n.querySelector(".bar").style.width = `${Math.min(100, (r.total / 120) * 100)}%`;
+    n.classList.toggle("hit", !!(L && L.id === r.id && v.phase !== "done"));
+    n.classList.toggle("win", v.phase === "done" && i === 0);
+  });
+}
+
+let podKey = "";
+let podPrev = 0;
+function renderPodium(v) {
+  const top = v.podium;
+  const mx = top.length;
+  const pod = v.pod;
+  const key = `${v.cat}|${pod}|${top.map((p) => p.id).join(",")}|${v.prizes.join("|")}`;
+  if (key === podKey) return;
+  podKey = key;
+  const prev = podPrev;
+  podPrev = pod;
+  const shown = (pl) => pl > mx - pod;
+  $("pods").replaceChildren(...[2, 1, 3].filter((pl) => pl <= mx).map((pl) => {
+    const r = top.find((p) => p.place === pl);
+    const on = shown(pl);
+    const fresh = on && pod > prev && pl === mx - pod + 1;
+    const prize = v.prizes[pl - 1];
+    const inner = on ? [el("div", { class: "pt" }, thumb(r)), el("h4", { text: r.title }), el("span", { class: "pb", text: r.by }), el("span", { class: "pp", text: `${ptxt(r.total)} poeng` }), ...(prize ? [el("span", { class: "pz", text: prize })] : [])] : [];
+    return el("div", { class: `pod p${pl} ${on ? (fresh ? "on lit" : "lit") : "off"} ${pl === 1 && pod >= mx ? "full" : ""}`, "data-pl": String(pl) }, el("div", { class: "pcard" }, ...inner), el("div", { class: "pblock", text: String(pl) }));
+  }));
+  if (pod > prev) {
+    const pl = mx - pod + 1;
+    requestAnimationFrame(() => {
+      const rc = document.querySelector(`.pod[data-pl="${pl}"] .pt`)?.getBoundingClientRect();
+      const x = rc ? rc.left + rc.width / 2 : innerWidth / 2;
+      if (pl === 1) celebrate(x);
+      else firework(x, rc ? rc.top : innerHeight * 0.3, pl === 2 ? "#e6eaf2" : "#e9a56f");
+    });
+  }
+}
+
+let awKey = "";
+function renderAll(v) {
+  const allDone = v.winners.every((k) => k.done);
+  $("awBrand").textContent = `HPGT · Foto- og videokonkurransen ${v.year}`;
+  $("awTitle").textContent = allDone ? "Gratulerer til alle vinnerne!" : "Vinnerne så langt";
+  const key = `aw${v.winners.map((k) => (k.done ? k.top.map((t) => t.id).join() : "-")).join("|")}${JSON.stringify(v.allPrizes)}`;
+  if (awKey === key) return;
+  const was = awKey;
+  awKey = key;
+  const MED = ["#ffd678", "#d9dde6", "#e0a675"];
+  $("awGrid").replaceChildren(...v.winners.map((k) => (!k.done
+    ? el("div", { class: "awcol" }, el("h3", { text: k.name }), el("p", { class: "weights", text: "Ikke kåret ennå" }))
+    : el("div", { class: "awcol" }, el("h3", { text: k.name }), ...k.top.map((r, i) => {
+      const m = el("span", { class: "m", text: String(i + 1) });
+      m.style.background = MED[i];
+      return el("div", { class: "awrow" }, m, el("span", { class: "t" }, thumb(r)), el("span", {}, el("b", { text: r.title }), el("small", { text: r.by })), el("span", { class: "s", text: ptxt(r.total) }));
+    })))));
+  const givers = [...new Set(Object.values(v.allPrizes).flat().map((x) => String(x || "").match(/\bfra\s+(.+)$/i)?.[1]?.trim()).filter(Boolean))];
+  const lines = [];
+  if (allDone && v.juries.length) lines.push([`Takk til ${v.juries.length > 1 ? "juryene" : "juryen"}: `, v.juries]);
+  if (allDone && givers.length) lines.push(["Takk til premiegiverne: ", givers]);
+  const thanks = [];
+  for (const [lead, names] of lines) {
+    thanks.push(lead);
+    names.forEach((nm, i) => thanks.push(...(i ? [", "] : []), el("b", { text: nm })));
+    thanks.push(".", el("br"));
+  }
+  if (allDone) thanks.push("Og takk til alle som sendte inn bidrag og stemte!");
+  $("awThanks").replaceChildren(...thanks);
+  if (allDone && !was.startsWith("aw")) burst(200);
 }
 
 function render(v) {
-  current = v;
-  const s = $("screen");
-  s.dataset.state = v.phase;
-  show($("s-pause"), v.pause);
-  show($("s-join"), !v.pause && (v.showJoin || (v.phase === "open" && v.presentIndex < 0)));
-  if (v.code) {
-    $("s-qr").src = `/skjerm/qr.svg?k=${v.code}`;
-    $("s-code").textContent = `${v.code.slice(0, 3)} ${v.code.slice(3)}`;
-    $("s-url").textContent = (v.voteUrl || `${location.origin}/stem`).replace(/^https?:\/\//, "");
+  view = v;
+  const scr = $("screen");
+  const title = `Foto- og videokonkurransen ${v.year}`;
+  $("sBrand").textContent = `HPGT · ${title}`;
+  $("sCat").textContent = v.catName;
+  $("sSub").textContent = v.sub;
+  $("sPhase").textContent = v.phaseText;
+  const rest = v.categories.some((k) => k.phase === "ready" || k.phase === "open");
+  $("sJoinLine").replaceChildren(...(v.locked && rest && v.hallCode ? [`Neste kategori: ${voteHost()} · kode `, el("b", { text: fmtHall(v.hallCode) })] : []));
+  $("sOffline").textContent = online ? "" : "Frakoblet nett: presentasjonen fortsetter, stemming på mobil virker ikke";
+  const closeLeft = v.phase === "open" && v.closeAt ? Math.max(0, v.closeAt - Date.now()) : null;
+  $("sCorner").replaceChildren(...(v.hallCode && !v.locked ? [`${voteHost()} · kode `, el("b", { text: fmtHall(v.hallCode) }),
+    ...(v.phase === "open" && v.closeAt ? [" · ", el("b", { text: closeLeft > 0 ? `stenger om ${mmss(closeLeft)}` : "stemmingen er stengt" })] : []),
+    ...(v.phase === "open" ? [` · ${v.hallVotes}${v.voters ? ` av ${v.voters}` : ""} har stemt`] : [])] : []));
+  $("sW").replaceChildren(el("b", { text: `Jury ×${v.weightsText.j}` }), " · ", el("i", { text: `Salen ×${v.weightsText.p}` }), " · ", el("u", { text: `Internett ×${v.weightsText.w}` }), el("br"), `${v.hallVotes} stemmer i salen · ${v.webVotes} på nett`);
+  const pre = !v.locked;
+  $("sOpen").style.display = pre ? "" : "none";
+  $("sBoard").style.display = pre ? "none" : "";
+  $("sNext").textContent = v.pause ? "Fjern pauseskjermen" : v.label;
+  $("sNext").disabled = v.label === "Kåringen er ferdig" || !v.count;
+  $("sPrev").style.display = pre && (v.presentIndex >= 0 || v.presented) ? "" : "none";
+
+  // Pallen og alle vinnere
+  const pod = v.phase === "done" ? v.pod : 0;
+  const aw = !!v.showAll;
+  const podOn = pod > 0 && !aw;
+  scr.classList.toggle("podiuming", podOn);
+  if (podOn) {
+    renderPodium(v);
+    $("sAnn").textContent = "";
+  } else {
+    podKey = "";
+    podPrev = 0;
   }
-  $("s-count").textContent = `${v.voters} tilkoblet · ${v.hallVotes} stemmer`;
-  $("s-cat").textContent = v.catName;
-  const sub = { ready: "", open: "Stemmingen er åpen", jury: v.group ? `Juryen: ${v.group}` : "Juryens poeng", web: "Publikum på internett", pub: "Salen", done: "Vinnerne" };
-  $("s-sub").textContent = sub[v.phase] ?? "";
+  $("sAll").textContent = aw ? "Skjul alle vinnere" : "Alle vinnere";
+  scr.classList.toggle("allwinning", aw);
+  if (aw) renderAll(v);
+  else awKey = "";
+  setLoop("amb", aw && v.winners.some((k) => k.done));
+  setLoop("fw", podOn && pod >= v.podium.length);
 
-  // Presentasjonen av bidragene
-  const present = v.present && ["ready", "open"].includes(v.phase);
-  show($("s-present"), !!present);
-  if (present) {
-    $("s-title").textContent = v.present.title;
-    $("s-by").textContent = v.present.by;
-    renderMedia(v.present);
-  } else shownMedia = null;
-
-  // Begrunnelsen før poengene
-  show($("s-reason"), !!v.reason);
-  if (v.reason) {
-    $("s-reason-title").textContent = `${v.reason.title} · ${v.reason.by}`;
-    $("s-reason-texts").replaceChildren(...v.reason.texts.map((t) => el("blockquote", {}, el("p", { text: t.text || "(ingen begrunnelse)" }), el("footer", { text: t.group }))));
+  // Pause og stor QR-kode
+  scr.classList.toggle("pausing", !!v.pause);
+  $("pBrand").textContent = `HPGT · ${title}`;
+  const nx = v.phase !== "done" ? v.catName : v.categories.find((k) => k.phase === "ready" || k.phase === "open")?.name;
+  $("pSub").textContent = nx ? `${v.phase !== "done" && v.locked ? "Vi fortsetter med" : "Neste"}: ${nx}` : "";
+  const joining = !!v.showJoin && !!v.hallCode;
+  scr.classList.toggle("joining", joining);
+  $("sJoin").textContent = joining ? "Skjul QR-kode" : "Vis QR-kode";
+  if (joining) {
+    const k = `q${v.hallCode}`;
+    if ($("jQr").dataset.k !== k) {
+      $("jQr").dataset.k = k;
+      $("jQr").replaceChildren(el("img", { src: `/skjerm/qr.svg?k=${v.hallCode}`, alt: "QR-kode til stemmesiden" }));
+    }
+    $("jUrl").textContent = voteHost();
+    $("jCode").textContent = fmtHall(v.hallCode);
+    $("jConn").textContent = v.voters ? `${v.voters} tilkoblet` : "Ingen tilkoblet ennå";
   }
-
-  // Tavla
-  const board = ["jury", "web", "pub", "done"].includes(v.phase) && !v.reason && v.podium.every((p) => !p.shown);
-  show($("s-board"), board);
-  if (board) {
-    $("s-board").querySelector("tbody").replaceChildren(...v.rows.map((r, i) => el("tr", { class: v.last?.id === r.id ? "last" : "" },
-      el("td", {}, el("span", { class: "rank", text: `${i + 1}.` }), ` ${r.title} `, el("small", { text: r.by })),
-      el("td", { class: "n", text: pts(r.jury) }), el("td", { class: "n", text: pts(r.web) }),
-      el("td", { class: "n", text: pts(r.hall) }), el("td", { class: "n total", text: String(r.total) }))));
-  }
-
-  // Podiet
-  const pod = v.podium.some((p) => p.shown);
-  show($("s-podium"), pod);
-  if (pod) {
-    $("s-podium").replaceChildren(...[2, 1, 3].map((place) => {
-      const p = v.podium.find((x) => x.place === place);
-      if (!p) return el("div", { class: "step empty" });
-      return el("div", { class: `step place-${place}${p.shown ? " shown" : ""}` },
-        el("p", { class: "place", text: `${place}.` }),
-        p.shown ? el("p", { class: "title", text: p.title }) : null,
-        p.shown ? el("p", { class: "by", text: p.by }) : null);
-    }));
-  }
-
-  $("s-status").textContent = v.phase === "open" ? `${v.hallVotes} stemmer fra salen` : "";
-  countdown();
+  renderOverlay(v);
+  if (pre) {
+    countdown();
+    $("sCount").textContent = v.phase === "open" ? v.hallVotes : v.voters;
+    $("sCountTxt").textContent = v.phase === "open" ? (v.voters ? `av ${v.voters} tilkoblet har stemt` : "stemmer") : "tilkoblet";
+    $("sHall").textContent = v.hallCode ? fmtHall(v.hallCode) : "––– –––";
+    $("sCallH").textContent = v.phase === "open" ? "Stem på din favoritt" : "Koble til nå";
+    $("sCallP").replaceChildren(...(v.phase === "open" ? [] : ["Stemmingen åpner når bidragene er vist. "]), "Skann QR-koden, eller gå til ", el("b", { text: voteHost() }), " og skriv inn koden.");
+    const qk = v.hallCode ? `q${v.hallCode}` : "none";
+    if ($("sQr").dataset.k !== qk) {
+      $("sQr").dataset.k = qk;
+      $("sQr").replaceChildren(...(v.hallCode ? [el("img", { src: `/skjerm/qr.svg?k=${v.hallCode}`, alt: "QR-kode til stemmesiden" })] : []));
+    }
+    $("sMosaic").replaceChildren(...v.entries.map((e) => el("div", { class: "tile" }, el("div", { class: "a" }, thumb(e)), el("div", { class: "t" }, e.title, el("span", { text: e.by })))));
+  } else renderBoard(v);
   preload(v.files);
 }
 
 function countdown() {
   clearInterval(tick);
-  const box = $("s-countdown");
-  if (!current?.closeAt || current.phase !== "open") return show(box, false);
-  const offset = Date.now() - current.now;
+  const box = $("sCdown");
   const update = () => {
-    const left = Math.max(0, Math.round((current.closeAt - (Date.now() - offset)) / 1000));
-    box.textContent = left > 0 ? `Stemmingen stenger om ${left} s` : "Stemmingen er stengt";
-    show(box, true);
+    const v = view;
+    if (!(v?.phase === "open" && v.closeAt)) return box.replaceChildren();
+    const left = Math.max(0, v.closeAt - Date.now());
+    box.replaceChildren(left > 0 ? mmss(left) : "Stengt", el("small", { text: left > 0 ? "til stemmingen stenger" : "takk for stemmene!" }));
     if (left <= 0) clearInterval(tick);
   };
   update();
   tick = setInterval(update, 250);
 }
 
+// Knappene under storskjermen (synlige for den som står ved PC-en)
+$("sNext").addEventListener("click", () => command("next").catch(() => {}));
+$("sPrev").addEventListener("click", () => command("prev").catch(() => {}));
+$("sJoin").addEventListener("click", () => command("join").catch(() => {}));
+$("sAll").addEventListener("click", () => command("all").catch(() => {}));
+$("ovPrev").addEventListener("click", () => command("prev").catch(() => {}));
+$("ovNext").addEventListener("click", () => command("next").catch(() => {}));
+const full = () => (document.fullscreenElement ? document.exitFullscreen() : $("screen").requestFullscreen?.())?.catch?.(() => {});
+$("sFull").addEventListener("click", full);
+document.addEventListener("keydown", (e) => {
+  if ((e.key === "f" || e.key === "F") && !e.target.closest("input, textarea, select")) full();
+});
+
 connect(render, (ok) => {
-  document.body.classList.toggle("offline", !ok);
+  online = ok;
+  if (view) render(view);
 });
 keys(() => {});

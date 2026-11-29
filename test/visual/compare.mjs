@@ -77,6 +77,7 @@ export const TEXT_FROM_APP = {
 
 // Elementer som bare finnes i prototypen eller bare i appen, og hvorfor. De skjules før skjermbildet.
 export const PROTOTYPE_ONLY = {
+  skjerm: [[".ovnote", "Merknaden om plassholderbildet: prototypen har ikke bildene, appen viser filen som er sendt inn"]],
   kontroll: [
     ["#cSimW, #cSim", "Simulering finnes bare i prototypen"],
     ["#cReset", "«Start avsløringen på nytt» ville åpnet stemmene og poengene igjen etter at de er låst (AGENTS.md)"],
