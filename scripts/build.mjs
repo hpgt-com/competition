@@ -33,6 +33,15 @@ await writeFile(join(dist, "_headers"), headersFile({ noindex: values.env !== "p
 // Kravene til filer brukes både i nettleseren og i Workeren: én kilde, kopiert hit
 await cp(join(root, "src", "file-rules.js"), join(dist, "assets", "js", "file-rules.js"));
 await cp(join(root, "src", "mp4.js"), join(dist, "assets", "js", "mp4.js"));
+// Skriftene fra @fontsource (SIL Open Font License), bare latin og bare vektene site.css bruker
+const FONTS = { barlow: [400, 600, 700], "barlow-condensed": [700, 800] };
+await mkdir(join(dist, "assets", "fonts"), { recursive: true });
+for (const [family, weights] of Object.entries(FONTS)) {
+  for (const w of weights) {
+    await cp(join(root, "node_modules", "@fontsource", family, "files", `${family}-latin-${w}-normal.woff2`), join(dist, "assets", "fonts", `${family}-latin-${w}-normal.woff2`));
+  }
+  await cp(join(root, "node_modules", "@fontsource", family, "LICENSE"), join(dist, "assets", "fonts", `${family}-LICENSE.txt`));
+}
 
 // Testmodusen (E2E_TEST_MODE) settes bare av ende-til-ende-testene med --var, aldri i oppsettet som publiseres
 if (/E2E_TEST_MODE/.test(await readFile(join(root, "wrangler.jsonc"), "utf8"))) {
