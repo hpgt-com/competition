@@ -27,7 +27,6 @@
     // (docs/operations.md). Ikke hemmelig. Tom AUD betyr at admin er stengt.
     "ACCESS_TEAM_DOMAIN": "hpgt.cloudflareaccess.com",
     "ACCESS_AUD": "5a07ee5bf9fc383bd0d0a08aece06f079e984a6276ea4e6ebf2ca67c599f1806",
-    "REPLY_TO": "leder@hpgt.com",
     // GitHub-appen «HPGT Competition» for pull requests til hpgt-web. Nøkkelen GITHUB_APP_PRIVATE_KEY er en secret.
     // Tomme verdier betyr at appen ikke er satt opp, og admin kan laste ned en pakke i stedet.
     "PUBLISH_REPO": "hpgt-com/hpgt-web",
@@ -67,7 +66,6 @@
         "TURNSTILE_SITEKEY": "0x4AAAAAAGXb4Ey4gt5Q5kQ1",
         "ACCESS_TEAM_DOMAIN": "hpgt.cloudflareaccess.com",
         "ACCESS_AUD": "587bbce797f653886695415743ab490d599f746eca756967348014404730fed0",
-        "REPLY_TO": "leder@hpgt.com",
         "PUBLISH_REPO": "hpgt-com/hpgt-web",
         "REPORT_REPO": "hpgt-com/form-submissions",
         "GH_APP_ID": "5971114",
