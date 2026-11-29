@@ -41,7 +41,7 @@ function randomCase(seed) {
   }
   const votes = () => Object.fromEntries(entries.map((e) => [e.id, Math.floor(r() * 6)]));
   const settings = { mode: ["rank", "hybrid", "prop"][Math.floor(r() * 3)], wJ: 60, wN: r() < 0.3 ? 0 : 10 };
-  const opts = { whyFirst: r() < 0.5, juryReveal: r() < 0.7 ? "group" : "all", webWeight: settings.wN };
+  const opts = { whyFirst: r() < 0.5, juryReveal: r() < 0.7 ? "group" : "all", webWeight: settings.wN, webAll: r() < 0.3 };
   return { entries, groups, scores, hall: votes(), web: votes(), settings, opts };
 }
 
@@ -52,7 +52,7 @@ function protoState(x) {
   };
   return {
     cat: "foto", cats: { foto: c }, jury: { groups: x.groups.map((g) => ({ id: g.id, name: g.id, share: { foto: g.share } })) },
-    mode: x.settings.mode, wJ: x.settings.wJ, wN: x.settings.wN, jReveal: x.opts.juryReveal, whyFirst: x.opts.whyFirst, webAll: false,
+    mode: x.settings.mode, wJ: x.settings.wJ, wN: x.settings.wN, jReveal: x.opts.juryReveal, whyFirst: x.opts.whyFirst, webAll: x.opts.webAll,
   };
 }
 

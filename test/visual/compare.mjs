@@ -46,6 +46,13 @@ const THEMES = ["light", "dark"];
 // tekstnodene fra appen inn i prototypen før skjermbildet, men bare der oppbyggingen er den samme (samme elementer i
 // samme rekkefølge). Er oppbyggingen ulik, blir teksten stående, og avviket vises.
 export const TEXT_FROM_APP = {
+  kontroll: [
+    ["#cReady", "Storskjermen melder hvor mange filer den har lastet ned (prototypen teller filer i nettleseren)"],
+    ["#cMsg", "Status fra appen"],
+    [".panel:first-child .n", "Merknaden om simuleringen i prototypen er byttet med det som gjelder i appen"],
+    [".grid2 + .grid2 .panel:first-child .n", "Hvordan filene lastes ned i appen"],
+    [".panel:has(#cPrizes) .n", "Premiene står under Admin → Innstillinger i appen"],
+  ],
   jury: [
     [".brand", "Juryen åpner siden med innlogging, ikke en jurylenke med passord (beslutning 0005)"],
     ["#jInfo", "Poengene er låst fordi gruppen har levert, som juryen ser i appen"],
@@ -70,6 +77,10 @@ export const TEXT_FROM_APP = {
 
 // Elementer som bare finnes i prototypen eller bare i appen, og hvorfor. De skjules før skjermbildet.
 export const PROTOTYPE_ONLY = {
+  kontroll: [
+    ["#cSimW, #cSim", "Simulering finnes bare i prototypen"],
+    ["#cReset", "«Start avsløringen på nytt» ville åpnet stemmene og poengene igjen etter at de er låst (AGENTS.md)"],
+  ],
   jury: [["#jGroups", "Prototypen lar deg bytte jurygruppe. I appen åpner juryen sin egen gruppe etter innloggingen."]],
 };
 export const APP_ONLY = {
@@ -79,6 +90,7 @@ export const APP_ONLY = {
 // Innhold der appen har flere avsnitt enn prototypen. Hele innholdet (samme elementer og klasser som i prototypen)
 // kopieres inn i prototypen, så stilene sammenlignes med samme tekst.
 export const HTML_FROM_APP = {
+  kontroll: [["#cStat", "Antall tilkoblede er ekte (prototypen simulerer 51 og skriver «0 ekte, 51 simulert»), og koden for salen lages tilfeldig"]],
   jury: [["#jBanner", "Merknaden om prototypen er byttet med gruppen som er åpnet (med navnet i fet skrift, som når prototypen åpnes med jurylenken)"]],
   personvern: [["#pvBody", "Erklæringen er utvidet etter vedtak: informasjonskapsler, Google, Resend, «Meld fra», ingen IP-adresser"]],
 };
@@ -188,6 +200,8 @@ function compare(a, b, file) {
 async function prepareShow(env, data) {
   const ctx = await env.newContext({ extraHTTPHeaders: { "x-test-admin": "admin@example.com" } });
   const api = (body) => ctx.request.post(`${env.origin}/api/show`, { headers: { origin: env.origin }, data: body });
+  // Koden for salen finnes i prototypen (482 913). Her lages en tilfeldig, og teksten med koden sammenlignes ikke.
+  await api({ action: "newcode" });
   for (const cat of ["film", "reels", "foto"]) {
     await api({ action: "category", cat });
     await api({ action: "prepare" });
@@ -203,8 +217,8 @@ async function prepareShow(env, data) {
   }
   const page = await ctx.newPage();
   await page.goto(`${env.origin}/kontroll`);
-  await page.waitForFunction(() => document.querySelector("#c-next")?.textContent.trim() !== "Neste", null, { timeout: 10_000 }).catch(() => {});
-  const reached = (await page.locator("#c-next").textContent()).trim();
+  await page.waitForFunction(() => document.querySelector("#cNext")?.textContent.trim() !== "Neste", null, { timeout: 10_000 }).catch(() => {});
+  const reached = (await page.locator("#cNext").textContent()).trim();
   await ctx.close();
   return reached;
 }
@@ -253,6 +267,8 @@ async function main() {
           const app = await actx.newPage();
           await app.clock.setFixedTime(NOW);
           await app.goto(env.origin + view.app);
+          // Sidene for kåringen fylles over WebSocket: vent til de har fått tilstanden
+          if (view.as === "admin") await app.waitForTimeout(1500);
           const texts = [];
           for (const [sel] of TEXT_FROM_APP[view.id] ?? []) texts.push([`#v-${view.id} ${sel}`, await app.evaluate(readTexts, `#v-${view.id} ${sel}`)]);
           const htmls = [];

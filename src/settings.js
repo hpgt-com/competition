@@ -53,6 +53,7 @@ export const DEFAULT_SETTINGS = {
   wN: 10,
   juryReveal: "group",
   whyFirst: true,
+  webAll: false,
   prizes: { foto: ["", "", ""], film: ["", "", ""], reels: ["", "", ""] },
 };
 

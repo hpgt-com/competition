@@ -61,7 +61,7 @@ export class VoteRoom extends DurableObject {
   }
 
   opts(settings) {
-    return { whyFirst: settings.whyFirst, juryReveal: settings.juryReveal, webWeight: Math.round(settings.wN / 10) * 10 };
+    return { whyFirst: settings.whyFirst, juryReveal: settings.juryReveal, webWeight: Math.round(settings.wN / 10) * 10, webAll: !!settings.webAll };
   }
 
   // ---- Grenser (bare i minnet) ----
@@ -144,7 +144,7 @@ export class VoteRoom extends DurableObject {
       `SELECT e.id, e.title, e.url, e.file_type, u.name AS by FROM entries e JOIN users u ON u.id = e.user_id
        WHERE e.status = 'approved' AND e.category = ? ORDER BY e.created_at`,
     ).bind(cat).all();
-    const { results: groups } = await db.prepare(`SELECT id, name, share_${cat} AS share FROM jury_groups ORDER BY created_at`).all();
+    const { results: groups } = await db.prepare(`SELECT id, name, share_${cat} AS share, delivered_at FROM jury_groups ORDER BY created_at`).all();
     const { results: scoreRows } = await db.prepare(
       `SELECT s.* FROM jury_scores s JOIN entries e ON e.id = s.entry_id WHERE e.category = ? AND e.status = 'approved'`,
     ).bind(cat).all();
@@ -157,7 +157,7 @@ export class VoteRoom extends DurableObject {
     }
     return {
       entries: entries.map((e) => ({ id: e.id, title: e.title, by: e.by, url: e.url, fileType: e.file_type, reasons: reasons[e.id] ?? {} })),
-      groups: groups.map((g) => ({ id: g.id, name: g.name, share: g.share })),
+      groups: groups.map((g) => ({ id: g.id, name: g.name, share: g.share, delivered: !!g.delivered_at })),
       scores,
       web: Object.fromEntries(webRows.map((r) => [r.entry_id, r.n])),
     };
@@ -218,6 +218,57 @@ export class VoteRoom extends DurableObject {
       case "newcode": {
         st.hallCode = newCode();
         await log("Lagde ny kode for salen");
+        break;
+      }
+      case "uncount": {
+        if (c.phase !== "open" || !c.closeAt) return { error: "Ingen nedtelling" };
+        c = { ...c, closeAt: null };
+        st.cats[cat] = c;
+        await this.ctx.storage.deleteAlarm();
+        await log(`Avbrøt nedtellingen i ${catName(cat)}`);
+        break;
+      }
+      case "prev": {
+        // Forrige bidrag i presentasjonen, som prev() i prototypen. Etter at avsløringen har startet: angre.
+        if (revealStarted(c)) return this.command("undo", args, actor);
+        if (c.show >= 0) c = { ...c, show: c.show - 1 };
+        else if (c.presented) c = { ...c, presented: false, show: c.entries.length - 1 };
+        else return { error: "Ingenting å gå tilbake til" };
+        st.cats[cat] = c;
+        break;
+      }
+      case "repeat":
+        if (revealStarted(c)) return { error: "Avsløringen har startet" };
+        st.cats[cat] = { ...c, presented: false, show: -1 };
+        break;
+      case "skip":
+        if (revealStarted(c)) return { error: "Avsløringen har startet" };
+        st.cats[cat] = { ...c, presented: true, show: -1 };
+        break;
+      case "alljury": {
+        // Hele juryen på én gang, som cAllJ i prototypen. Poengene er låst, bare visningen hopper fram.
+        const result = this.get(`result:${cat}`, null);
+        if (c.phase !== "jury" || !result) return { error: "Bare mens juryens poeng vises" };
+        remember();
+        const groups = result.activeGroups;
+        if (opts.juryReveal === "group" && groups.length > 1) {
+          const gid = groups[groups.length - 1];
+          const list = result.order.groupReveal[gid];
+          st.cats[cat] = { ...c, sub: 0, jg: groups.length - 1, jStep: list.length };
+          st.last = { id: list[list.length - 1], kind: "j", gid };
+        } else {
+          st.cats[cat] = { ...c, sub: 0, jStep: c.entries.length };
+          st.last = { id: result.order.juryReveal[c.entries.length - 1], kind: "j" };
+        }
+        await log(`Viste hele juryen i ${catName(cat)}`);
+        break;
+      }
+      case "clearvotes": {
+        // Nullstill stemmene fra salen i kategorien (og tallene for hånd), bare før avsløringen
+        if (revealStarted(c)) return { error: "Avsløringen har startet" };
+        this.sql.exec("DELETE FROM votes WHERE cat = ?", cat);
+        this.ctx.storage.sql.exec("DELETE FROM meta WHERE k = ?", `manual:${cat}`);
+        await log(`Nullstilte stemmene fra salen i ${catName(cat)}`);
         break;
       }
       case "manual": {
@@ -287,6 +338,9 @@ export class VoteRoom extends DurableObject {
         break;
       case "all":
         st.showAll = !st.showAll;
+        break;
+      case "refresh":
+        // Innstillingene er endret: send visningen på nytt
         break;
       default:
         return { error: "Ukjent kommando" };
@@ -374,7 +428,10 @@ export class VoteRoom extends DurableObject {
       ? (reason.gid ? [{ group: groupName(reason.gid), text: byId[reason.id]?.reasons[reason.gid] ?? "" }]
         : Object.entries(byId[reason.id]?.reasons ?? {}).map(([gid, text]) => ({ group: groupName(gid), text })))
       : null;
-    const hallVotes = Object.values(this.tally(st.cat)).reduce((a, b) => a + b, 0);
+    // Stemmene som teller: for hånd hvis de er lagt inn, ellers fra mobilene og internett
+    const manualMap = this.get(`manual:${st.cat}`, null);
+    const hallCounts = manualMap ? Object.fromEntries(Object.entries(manualMap).map(([id, m]) => [id, m.hall])) : this.tally(st.cat);
+    const hallVotes = Object.values(hallCounts).reduce((a, b) => a + b, 0);
     const now = Date.now();
     const names = Object.fromEntries(data.groups.map((g) => [g.id, g.name]));
     const titles = Object.fromEntries(data.entries.map((e) => [e.id, e.title]));
@@ -382,8 +439,20 @@ export class VoteRoom extends DurableObject {
     const ann = announcement(c, result, opts, { last: st.last, names, titles, reasons: Object.fromEntries(data.entries.map((e) => [e.id, e.reasons])), webVotes: web, catName: catName(st.cat), mode: settings.mode });
     const hist = this.get("hist", []);
     const locked = revealStarted(c);
+    // Fasiten for konferansieren: resultatet når avsløringen har startet, ellers regnet med stemmene så langt
+    const preview = result ?? (data.entries.length ? score({ entries: data.entries.map((e) => ({ id: e.id })), groups: data.groups, scores: data.scores ?? {}, hall: hallCounts, web, settings }) : null);
+    const missing = data.groups.filter((g) => g.share > 0).reduce((n, g) => n + data.entries.filter((e) => {
+      const x = data.scores?.[e.id]?.[g.id];
+      return !x || (!x.inh && x.sc.some((v) => v == null));
+    }).length, 0);
     return {
       hallCode: st.hallCode ?? "",
+      settings: { mode: settings.mode, wJ: settings.wJ, wN: settings.wN, whyFirst: settings.whyFirst, webAll: !!settings.webAll, prizes: settings.prizes[st.cat] ?? ["", "", ""] },
+      groups: data.groups.map((g) => ({ name: g.name, share: g.share, delivered: g.delivered })),
+      missing,
+      fasit: preview ? preview.rows.map((r) => ({ title: titles[r.id] ?? "", jurySum: r.jurySum, jury: r.jury, votesWeb: r.votesWeb, web: r.web, votesHall: r.votesHall, hall: r.hall, total: r.total })) : [],
+      manualRows: data.entries.map((e) => ({ id: e.id, title: e.title, hall: hallCounts[e.id] ?? 0, web: web[e.id] ?? 0 })),
+      shown: { jury: c.phase === "jury" ? c.jStep : ["web", "pub", "done"].includes(c.phase) ? c.entries.length : 0, web: c.wStep ?? 0, hall: c.phase === "pub" ? c.pStep : c.phase === "done" ? c.entries.length : 0 },
       showAll: !!st.showAll,
       ann,
       now: now,
