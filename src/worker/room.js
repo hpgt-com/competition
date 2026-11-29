@@ -10,7 +10,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { score } from "../scoring.js";
 import { mergeSettings, SETTINGS_KEY, CATEGORIES, CATEGORY_IDS } from "../settings.js";
-import { freshCategory, next, visible, pendingReason, podium, nextLabel, hallOpen, revealStarted } from "../show.js";
+import { freshCategory, next, visible, pendingReason, podium, nextLabel, hallOpen, revealStarted, announcement, nowText, phaseText } from "../show.js";
 
 const MAX_VOTER_SOCKETS = 2000;
 const MAX_SOCKETS_PER_IP = 600; // hele salen deler ofte én IP bak wifi
@@ -104,7 +104,7 @@ export class VoteRoom extends DurableObject {
         phase: c.phase,
         open: hallOpen(c, now),
         closeAt: c.closeAt ?? null,
-        codeOk: !!c.code && code === c.code,
+        codeOk: !!st.hallCode && code === st.hallCode,
       }])),
     };
   }
@@ -114,7 +114,7 @@ export class VoteRoom extends DurableObject {
     const st = this.state();
     const c = st.cats[st.cat];
     if (!hallOpen(c)) return { status: 409, error: "Stemmingen er stengt" };
-    if (code !== c.code) {
+    if (code !== st.hallCode) {
       if (!this.hit(`bad:${ipKey}`, LIMITS.badCodePerIp)) return { status: 429, error: "For mange feil koder. Vent et minutt." };
       return { status: 403, error: "Feil kode. Koden står på storskjermen." };
     }
@@ -184,7 +184,7 @@ export class VoteRoom extends DurableObject {
         if (revealStarted(c)) return { error: "Avsløringen har startet. Kategorien kan ikke lastes på nytt." };
         const data = await this.loadCategory(cat);
         this.put(`data:${cat}`, data);
-        st.cats[cat] = { ...freshCategory(data.entries.map((e) => e.id)), phase: c.phase, code: c.code, closeAt: c.closeAt };
+        st.cats[cat] = { ...freshCategory(data.entries.map((e) => e.id)), phase: c.phase, closeAt: c.closeAt };
         await log(`Klargjorde ${catName(cat)} med ${data.entries.length} bidrag`);
         break;
       }
@@ -197,12 +197,14 @@ export class VoteRoom extends DurableObject {
       case "open": {
         if (revealStarted(c)) return { error: "Avsløringen har startet" };
         if (!this.get(`data:${cat}`, null)) return { error: "Klargjør kategorien først" };
-        c = { ...c, phase: "open", code: c.code || newCode(), closeAt: null };
+        // Én kode for salen hele kvelden, som i prototypen. Den lages første gang stemmingen åpnes.
+        st.hallCode = st.hallCode || newCode();
+        c = { ...c, phase: "open", closeAt: null };
         st.cats[cat] = c;
         await log(`Åpnet stemmingen i ${catName(cat)}`);
         this.put("state", st);
         this.broadcast();
-        return { ok: true, code: c.code };
+        return { ok: true, code: st.hallCode };
       }
       case "countdown": {
         const seconds = Number(args.seconds);
@@ -214,10 +216,8 @@ export class VoteRoom extends DurableObject {
         break;
       }
       case "newcode": {
-        if (revealStarted(c)) return { error: "Avsløringen har startet" };
-        c = { ...c, code: newCode() };
-        st.cats[cat] = c;
-        await log(`Ny kode for salen i ${catName(cat)}`);
+        st.hallCode = newCode();
+        await log("Lagde ny kode for salen");
         break;
       }
       case "manual": {
@@ -236,6 +236,13 @@ export class VoteRoom extends DurableObject {
         break;
       }
       case "next": {
+        // Pause, stor QR-kode og alle vinnere tas bort først, som next() i prototypen
+        if (st.pause || st.showJoin || st.showAll) {
+          st.pause = false;
+          st.showJoin = false;
+          st.showAll = false;
+          break;
+        }
         let r = next(c, this.get(`result:${cat}`, null), opts);
         if (r.needsResult) {
           await this.startReveal(cat, c, settings);
@@ -249,6 +256,12 @@ export class VoteRoom extends DurableObject {
         break;
       }
       case "undo": {
+        if (st.pause || st.showJoin || st.showAll) {
+          st.pause = false;
+          st.showJoin = false;
+          st.showAll = false;
+          break;
+        }
         // Angrer visningen, ikke poengene: poengene og stemmene er låst når avsløringen har startet
         const hist = this.get("hist", []);
         const i = hist.findLastIndex((h) => h.cat === cat);
@@ -265,7 +278,15 @@ export class VoteRoom extends DurableObject {
         st.pause = !st.pause;
         break;
       case "join":
+        // Stor QR-kode: lager koden for salen hvis den ikke finnes, som toggleJoin i prototypen
         st.showJoin = !st.showJoin;
+        if (st.showJoin && !st.hallCode) {
+          st.hallCode = newCode();
+          await log("Lagde kode for salen");
+        }
+        break;
+      case "all":
+        st.showAll = !st.showAll;
         break;
       default:
         return { error: "Ukjent kommando" };
@@ -354,15 +375,30 @@ export class VoteRoom extends DurableObject {
         : Object.entries(byId[reason.id]?.reasons ?? {}).map(([gid, text]) => ({ group: groupName(gid), text })))
       : null;
     const hallVotes = Object.values(this.tally(st.cat)).reduce((a, b) => a + b, 0);
+    const now = Date.now();
+    const names = Object.fromEntries(data.groups.map((g) => [g.id, g.name]));
+    const titles = Object.fromEntries(data.entries.map((e) => [e.id, e.title]));
+    const web = { ...(data.web ?? {}), ...Object.fromEntries(Object.entries(this.get(`manual:${st.cat}`, {}) ?? {}).filter(([, v]) => v.web != null).map(([id, v]) => [id, v.web])) };
+    const ann = announcement(c, result, opts, { last: st.last, names, titles, reasons: Object.fromEntries(data.entries.map((e) => [e.id, e.reasons])), webVotes: web, catName: catName(st.cat), mode: settings.mode });
+    const hist = this.get("hist", []);
+    const locked = revealStarted(c);
     return {
+      hallCode: st.hallCode ?? "",
+      showAll: !!st.showAll,
+      ann,
+      now: now,
+      nowText: nowText(st, c, { catName: catName(st.cat), titles }, ann, now),
+      phaseText: phaseText(c.phase),
+      webVotes: Object.values(web).reduce((a, b) => a + b, 0),
+      canUndo: hist.some((h) => h.cat === st.cat) || (!locked && (c.show >= 0 || c.presented)),
+      locked,
+      presented: !!c.presented,
       cat: st.cat,
       catName: catName(st.cat),
       phase: c.phase,
       pause: st.pause,
       showJoin: st.showJoin,
-      code: c.phase === "open" ? c.code : null,
       closeAt: c.closeAt,
-      now: Date.now(),
       voters: this.ctx.getWebSockets("voter").length,
       hallVotes,
       present: c.show >= 0 ? byId[c.entries[c.show]] ?? null : null,
@@ -373,7 +409,7 @@ export class VoteRoom extends DurableObject {
       last: st.last,
       reason: reason ? { title: byId[reason.id]?.title ?? "", by: byId[reason.id]?.by ?? "", texts: reasonText } : null,
       podium: podium(c, result).map((p) => ({ ...p, title: byId[p.id]?.title ?? "", by: byId[p.id]?.by ?? "" })),
-      label: nextLabel(c, result, opts),
+      label: nextLabel(c, result, opts, Object.fromEntries(data.groups.map((g) => [g.id, g.name]))),
       prepared: c.entries.length > 0,
       manual: !!this.get(`manual:${st.cat}`, null),
       ready: this.ready,

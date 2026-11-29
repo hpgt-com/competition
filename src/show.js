@@ -147,21 +147,97 @@ export function podium(c, result) {
   return top.map((row, place) => ({ id: row.id, place: place + 1, shown: place >= top.length - c.pod }));
 }
 
-// Teksten på knappen for neste steg i kontrollen
-export function nextLabel(c, result, opts) {
+// Teksten på Neste-knappen, som nextLabel i prototypen. names: navnene på jurygruppene (ID → navn).
+export function nextLabel(c, result, opts, names = {}, now = Date.now()) {
   const n = c.entries.length;
   if (!n) return "Ingen bidrag";
-  if (c.phase === "ready" || c.phase === "open") return c.presented ? "Start avsløringen (låser salen)" : c.show < n - 1 ? "Vis neste bidrag" : "Ferdig med presentasjonen";
+  const webNext = opts.webWeight > 0 ? "Gå videre til internett" : "Gå videre til salen";
+  if ((c.phase === "ready" || c.phase === "open") && !c.presented) return c.show < n - 1 ? `Vis bidrag ${c.show + 2} av ${n}` : "Avslutt presentasjonen";
   if (c.phase === "jury") {
     if (result && groupMode(opts, result)) {
-      const list = result.order.groupReveal[result.activeGroups[c.jg]];
-      if (c.jStep < list.length) return opts.whyFirst && c.sub === 0 ? "Vis begrunnelse" : "Vis juryens poeng";
-      return c.jg < result.activeGroups.length - 1 ? "Neste jurygruppe" : "Til publikum";
+      const gid = result.activeGroups[c.jg];
+      const g = names[gid] ?? "Juryen";
+      const len = result.order.groupReveal[gid].length;
+      if (c.jStep < len) return opts.whyFirst && c.sub === 0 ? `${g}: neste begrunnelse (${c.jStep + 1}/${len})` : `${g}: vis poengene (${c.jStep + 1}/${len})`;
+      if (c.jg < result.activeGroups.length - 1) return `Videre til ${names[result.activeGroups[c.jg + 1]] ?? "neste jurygruppe"}`;
+      return webNext;
     }
-    if (c.jStep < n) return opts.whyFirst && c.sub === 0 ? "Vis begrunnelse" : "Vis juryens poeng";
-    return "Til publikum";
+    if (c.jStep >= n) return webNext;
+    return opts.whyFirst && c.sub === 0 ? `Neste bidrag med juryens begrunnelse (${c.jStep + 1}/${n})` : `Vis jurypoengene (${c.jStep + 1}/${n})`;
   }
-  if (c.phase === "web") return c.wStep < n ? "Vis neste fra internett" : "Til salen";
-  if (c.phase === "pub") return c.pStep < n ? "Vis neste fra salen" : "Til podiet";
-  return c.pod < Math.min(3, n) ? `Vis ${Math.min(3, n) - c.pod}. plass` : "Ferdig";
+  if (c.phase === "web") return c.wStep < n ? `Neste poeng fra internett (${c.wStep + 1}/${n})` : "Gå videre til salen";
+  if (c.phase === "pub") return c.pStep < n ? `Neste poeng fra salen (${c.pStep + 1}/${n})` : "Vis endelig resultat";
+  if (c.phase === "done") {
+    const p = c.pod ?? 0;
+    const mx = Math.min(3, n);
+    if (p >= mx) return "Kåringen er ferdig";
+    if (p === mx - 1) return "Vis vinneren";
+    return p === 0 ? `Til pallen: ${mx}. plass` : `Vis ${mx - p}. plass`;
+  }
+  if (c.phase === "open" && !(c.closeAt && now >= c.closeAt)) return "Steng stemmingen og start juryen";
+  return "Start juryens avsløring";
 }
+
+const fmt1 = (t) => (Math.round(t * 10) / 10).toLocaleString("nb-NO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export const ptxt = (v) => (v == null ? "" : Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : fmt1(v));
+
+// Kunngjøringen over tavla på storskjermen, som renderScreen i prototypen (#sAnn og #sWhy). Gir
+// { chip: { kind: "cj" | "cw" | "cp", value } | null, text, mult, why: [{ group, text }] | string | null }.
+// d: { last, names (gruppe-ID → navn), titles (ID → tittel), reasons (ID → { gruppe-ID → tekst }), webVotes (ID → antall),
+//      catName, mode }
+export function announcement(c, result, opts, d) {
+  const L = d.last;
+  const title = L ? d.titles[L.id] : null;
+  const gmode = result ? groupMode(opts, result) : false;
+  const m = result?.weights.m ?? { j: 1, w: 1, p: 1 };
+  const mult = (raw, mul) => (d.mode === "prop" || mul === 1 ? "" : `(${Number.isInteger(raw) ? `${raw} × ${mul}` : "delt plass"})`);
+  const web = Object.values(d.webVotes ?? {}).reduce((a, b) => a + b, 0);
+  if (c.phase === "done") return { chip: null, text: `Endelig resultat i ${d.catName.toLowerCase()}`, why: null };
+  if (c.phase === "jury" && L && title) {
+    const gid = L.gid && gmode ? L.gid : null;
+    const value = gid ? result.groupPoints[gid][L.id] : result.rows.find((r) => r.id === L.id).jury;
+    const n = result.activeGroups.length;
+    const row = result.rows.find((r) => r.id === L.id);
+    const jm = gid
+      ? (result.groupSums?.[gid]?.[L.id] == null ? "" : `(${result.groupSums[gid][L.id]} av 40 hos ${d.names[gid]})`)
+      : n > 1 ? `(snitt ${ptxt(row.jurySum)} av 40 fra ${n} juryer)` : d.mode === "rank" ? mult(result.raw.jury[L.id], m.j) : `(jurysum ${ptxt(row.jurySum)} av 40)`;
+    const why = Object.entries(d.reasons?.[L.id] ?? {}).filter(([g, t]) => t && (!gid || g === gid)).map(([g, t]) => ({ group: d.names[g] ?? "", text: t }));
+    return { chip: { kind: "cj", value }, text: ` poeng fra ${gid ? d.names[gid] : "juryen"} til «${title}»`, mult: jm, why };
+  }
+  if (c.phase === "jury" && gmode && c.jStep === 0) return { chip: null, text: `Juryen fra ${d.names[result.activeGroups[c.jg]]} gir sine poeng`, why: null };
+  if (c.phase === "jury") return { chip: null, text: "Juryens poeng avsløres fra lavest til høyest", why: null };
+  if (c.phase === "web" && c.wStep === 0) return { chip: null, text: "Juryen er ferdig. Nå kommer stemmene fra internett", why: null };
+  if (c.phase === "web" && L && title) {
+    const row = result.rows.find((r) => r.id === L.id);
+    return { chip: { kind: "cw", value: row.web }, text: ` poeng fra internett til «${title}»`, mult: mult(result.raw.web[L.id], m.w), why: `${d.webVotes?.[L.id] ?? 0} av ${web} stemmer fra hele landet.` };
+  }
+  if (c.phase === "pub" && L && title) {
+    const row = result.rows.find((r) => r.id === L.id);
+    return { chip: { kind: "cp", value: row.hall }, text: ` poeng fra salen til «${title}»`, mult: mult(result.raw.hall[L.id], m.p), why: null };
+  }
+  return { chip: null, text: "Til slutt: salens stemmer!", why: null };
+}
+
+const PHASE = { ready: "Stemmingen i salen er ikke åpnet", open: "Stemmingen i salen er åpen", jury: "Juryens poeng", web: "Poeng fra internett", pub: "Poeng fra salen", done: "Endelig resultat" };
+export const phaseText = (phase) => PHASE[phase];
+
+// «På skjermen nå» på fjernkontrollen, som nowText i prototypen
+export function nowText(st, c, d, ann, now = Date.now()) {
+  if (st.pause) return "Pauseskjerm";
+  if (st.showJoin) return "Stor QR-kode";
+  if (st.showAll) return "Alle vinnere";
+  const n = c.entries.length;
+  const cn = d.catName;
+  let t;
+  if (c.phase === "ready" || c.phase === "open") {
+    t = c.show >= 0 && c.show < n ? `${cn}: viser bidrag ${c.show + 1} av ${n} («${d.titles[c.entries[c.show]]}»)` : `${cn}: oversikt, ${c.phase === "open" ? "stemmingen er åpen" : "stemmingen er ikke åpnet"}`;
+  } else if (c.phase === "done") t = c.pod ? `${cn}: pallen` : `${cn}: endelig resultat`;
+  else if (c.phase === "jury" && c.sub === 1) t = `${cn}: juryens begrunnelse vises`;
+  else t = `${cn}: ${(`${ann.chip ? ptxt(ann.chip.value) : ""}${ann.text}${ann.mult ? ` ${ann.mult}` : ""}`).trim() || PHASE[c.phase]}`;
+  if (c.phase === "open" && c.closeAt) t += now >= c.closeAt ? " · stemmingen er stengt" : ` · stenger om ${mmss(c.closeAt - now)}`;
+  return t;
+}
+const mmss = (ms) => {
+  const t = Math.ceil(ms / 1000);
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+};
