@@ -25,13 +25,15 @@ const freePort = () =>
   });
 
 // seedSql: SQL som kjøres i den lokale databasen etter migreringene (lasttesten bruker det)
-export async function startServer({ seedSql } = {}) {
+// sample: eksempeldataene fra prototypen (scripts/seed-sample.mjs), med filene i den lokale R2
+export async function startServer({ seedSql, sample = false } = {}) {
   await access(join(root, "dist", "_headers")).catch(() => {
     throw new Error("dist/ mangler: kjør `npm run build` først");
   });
   const persist = await mkdtemp(join(tmpdir(), "competition-e2e-"));
   await promisify(execFile)(wrangler, ["d1", "migrations", "apply", "DB", "--local", "--persist-to", persist], { cwd: root, env });
   if (seedSql) await promisify(execFile)(wrangler, ["d1", "execute", "DB", "--local", "--persist-to", persist, "--command", seedSql], { cwd: root, env });
+  if (sample) await promisify(execFile)(process.execPath, [join(root, "scripts", "seed-sample.mjs"), "--local", "--persist", persist], { cwd: root, env });
   const port = await freePort();
   // E2E_TEST_MODE: Turnstile godtar «test-pass» og admin godtar X-Test-Admin, bare på 127.0.0.1 (src/worker/http.js).
   // UPLOAD_PART_MB: små deler, så testene kan laste opp flere deler uten store filer.

@@ -1,0 +1,210 @@
+// Sammenligner hver visning i appen med samme visning i reference/prototype.html, med eksempeldataene fra prototypen
+// i begge (scripts/lib/sample.mjs). Skjermbilder i bredde 400 og 1280, lyst og mørkt tema, sammenlignet med
+// pixelmatch. Avviket er andelen piksler som er forskjellige, av det største av de to bildene.
+//
+//   npm run test:visual                  alle visningene, stopper med feilkode hvis noen er over grensen
+//   npm run test:visual -- stem jury     bare disse visningene
+//   VISUAL_MAX=1 (prosent, standard 1)
+//
+// Bildene og rapporten skrives til test/visual/out/ (ikke i git). Det som skjules i begge, og hvorfor, står i HIDE.
+import { mkdir, writeFile, readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
+import pixelmatch from "pixelmatch";
+import { PNG } from "pngjs";
+import { setup, loginAs } from "../e2e/helpers.mjs";
+import { sampleData } from "../../scripts/lib/sample.mjs";
+
+const require = createRequire(import.meta.url);
+const root = fileURLToPath(new URL("../..", import.meta.url));
+const out = join(root, "test", "visual", "out");
+const MAX = Number(process.env.VISUAL_MAX ?? 1);
+const NOW = new Date("2027-11-27T20:30:00+01:00"); // kåringskvelden, som tilstanden i eksempeldataene
+
+// Visningene: id-en er fanen i prototypen (#id), app er adressen i appen, as er hvem som er logget inn
+export const VIEWS = [
+  { id: "stem", app: "/stem" },
+  { id: "nett", app: "/stem-nett" },
+  { id: "skjerm", app: "/skjerm", as: "admin" },
+  { id: "jury", app: "/jury", as: "jury" },
+  { id: "kontroll", app: "/kontroll", as: "admin" },
+  { id: "fjern", app: "/fjernkontroll", as: "admin" },
+  { id: "deltaker", app: "/delta" },
+  { id: "regler", app: "/regler" },
+  { id: "personvern", app: "/personvern" },
+];
+const WIDTHS = [400, 1280];
+const THEMES = ["light", "dark"];
+
+// Skjules i begge før skjermbildet:
+//  - .nav i prototypen er fanene mellom visningene (finnes bare i prototypen). Menyen og bunnteksten i appen er
+//    navigasjonen mellom sidene, og sammenlignes ikke med fanene.
+//  - Bevegelse slås av, så bildet ikke avhenger av når det tas.
+const HIDE = `.nav,.site-header,.site-footer,.skip{display:none!important}
+*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}`;
+
+const fonts = {
+  "Barlow:400": "@fontsource/barlow/files/barlow-latin-400-normal.woff2",
+  "Barlow:500": "@fontsource/barlow/files/barlow-latin-500-normal.woff2",
+  "Barlow:600": "@fontsource/barlow/files/barlow-latin-600-normal.woff2",
+  "Barlow:700": "@fontsource/barlow/files/barlow-latin-700-normal.woff2",
+  "Barlow Condensed:600": "@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2",
+  "Barlow Condensed:700": "@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2",
+  "Barlow Condensed:800": "@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2",
+};
+// Prototypen henter skriftene fra Google og QR-koden fra jsDelivr. Testen svarer med de samme filene appen bruker.
+const fontCss = Object.keys(fonts)
+  .map((k) => {
+    const [family, weight] = k.split(":");
+    return `@font-face{font-family:"${family}";font-weight:${weight};font-display:block;src:url(https://fonts.gstatic.com/local/${encodeURIComponent(k)}.woff2) format("woff2")}`;
+  })
+  .join("\n");
+
+async function routePrototype(page) {
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.protocol === "file:") return route.continue();
+    if (url.host === "fonts.googleapis.com") return route.fulfill({ contentType: "text/css", body: fontCss });
+    if (url.host === "fonts.gstatic.com" && url.pathname.startsWith("/local/")) {
+      const key = decodeURIComponent(url.pathname.slice(7, -6));
+      return route.fulfill({ contentType: "font/woff2", body: await readFile(require.resolve(fonts[key])) });
+    }
+    if (url.host === "cdn.jsdelivr.net" && url.pathname.includes("qrcode")) {
+      return route.fulfill({ contentType: "text/javascript", body: await readFile(join(root, "node_modules", "qrcode-generator", "dist", "qrcode.js")) });
+    }
+    return route.abort();
+  });
+}
+
+async function shot(page, file) {
+  await page.addStyleTag({ content: HIDE });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+  const buf = await page.screenshot({ fullPage: true, animations: "disabled" });
+  await writeFile(file, buf);
+  return PNG.sync.read(buf);
+}
+
+function compare(a, b, file) {
+  const w = Math.max(a.width, b.width);
+  const h = Math.max(a.height, b.height);
+  const pad = (img) => {
+    if (img.width === w && img.height === h) return img;
+    const p = new PNG({ width: w, height: h });
+    p.data.fill(255);
+    PNG.bitblt(img, p, 0, 0, img.width, img.height, 0, 0);
+    return p;
+  };
+  const diff = new PNG({ width: w, height: h });
+  const n = pixelmatch(pad(a).data, pad(b).data, diff.data, w, h, { threshold: 0.1 });
+  return writeFile(file, PNG.sync.write(diff)).then(() => ({ percent: (100 * n) / (w * h), size: [a.width, a.height, b.width, b.height] }));
+}
+
+// Setter appen i samme tilstand som prototypen: stemmene fra salen for hånd, og kåringen i foto fram til samme steg
+async function prepareShow(env, data) {
+  const ctx = await env.newContext({ extraHTTPHeaders: { "x-test-admin": "admin@example.com" } });
+  const api = (body) => ctx.request.post(`${env.origin}/api/show`, { headers: { origin: env.origin }, data: body });
+  for (const cat of ["film", "reels", "foto"]) {
+    await api({ action: "category", cat });
+    await api({ action: "prepare" });
+    const counts = Object.fromEntries(Object.entries(data.hall[cat]).map(([id, v]) => [id, { hall: v.hall }]));
+    const r = await api({ action: "manual", counts });
+    if (!r.ok()) throw new Error(`Stemmer for hånd i ${cat}: ${await r.text()}`);
+  }
+  // I prototypen er foto ved jurygruppe 1, bidrag 6, med begrunnelsen vist (jg 0, jStep 5, sub 1): 8 bidrag vist,
+  // presentasjonen avsluttet, avsløringen startet og 5 bidrag med begrunnelse og poeng (2 steg hver), pluss én begrunnelse
+  for (let i = 0; i < 8 + 1 + 1 + 5 * 2 + 1; i++) {
+    const r = await api({ action: "next" });
+    if (!r.ok()) throw new Error(`Neste: ${await r.text()}`);
+  }
+  const page = await ctx.newPage();
+  await page.goto(`${env.origin}/kontroll`);
+  await page.waitForFunction(() => document.querySelector("#c-next")?.textContent.trim() !== "Neste", null, { timeout: 10_000 }).catch(() => {});
+  const reached = (await page.locator("#c-next").textContent()).trim();
+  await ctx.close();
+  return reached;
+}
+
+async function main() {
+  const only = process.argv.slice(2);
+  const views = only.length ? VIEWS.filter((v) => only.includes(v.id)) : VIEWS;
+  await mkdir(out, { recursive: true });
+  const data = sampleData();
+  const env = await setup({ sample: true });
+  const protoUrl = pathToFileURL(join(root, "reference", "prototype.html")).href;
+  const results = [];
+  try {
+    // Neste-knappen i prototypen ved starttilstanden, som appen skal kjøres fram til
+    const probe = await env.browser.newPage();
+    await routePrototype(probe);
+    await probe.clock.setFixedTime(NOW);
+    await probe.goto(`${protoUrl}#skjerm`);
+    const protoLabel = await probe.locator("#sNext").textContent();
+    await probe.close();
+    const reached = await prepareShow(env, data);
+
+    // Innlogging som jury (adressen til Fotojury i eksempeldataene)
+    const juryState = await (async () => {
+      const ctx = await env.newContext();
+      const page = await ctx.newPage();
+      await loginAs(env, page, "jury@fotoklubb.eksempel.no", "Anne", "/jury");
+      const state = await ctx.storageState();
+      await ctx.close();
+      return state;
+    })();
+
+    for (const view of views) {
+      for (const width of WIDTHS) {
+        for (const theme of THEMES) {
+          const name = `${view.id}-${width}-${theme}`;
+          const opts = { viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: "reduce", deviceScaleFactor: 1 };
+          const pctx = await env.browser.newContext(opts);
+          const proto = await pctx.newPage();
+          await routePrototype(proto);
+          await proto.clock.setFixedTime(NOW);
+          await proto.goto(`${protoUrl}#${view.id}`);
+          const a = await shot(proto, join(out, `${name}-prototype.png`));
+          await pctx.close();
+
+          // bypassCSP: bare for stilen som skjuler menyen (HIDE). CSP-en testes i ende-til-ende-testene.
+          const actx = await env.browser.newContext({
+            ...opts,
+            bypassCSP: true,
+            ...(view.as === "admin" ? { extraHTTPHeaders: { "x-test-admin": "admin@example.com" } } : {}),
+            ...(view.as === "jury" ? { storageState: juryState } : {}),
+          });
+          const app = await actx.newPage();
+          await app.clock.setFixedTime(NOW);
+          await app.goto(env.origin + view.app);
+          const b = await shot(app, join(out, `${name}-app.png`));
+          await actx.close();
+
+          const r = await compare(a, b, join(out, `${name}-diff.png`));
+          results.push({ view: view.id, width, theme, ...r });
+          console.log(`${name.padEnd(24)} ${r.percent.toFixed(2).padStart(6)} %`);
+        }
+      }
+    }
+    const worst = Object.values(Object.groupBy(results, (r) => r.view)).map((rs) => ({ view: rs[0].view, max: Math.max(...rs.map((r) => r.percent)) }));
+    const report = [
+      `# Visuell sammenligning med prototypen`,
+      "",
+      `Grense: ${MAX} %. Kåringen i appen kjørt fram til «${reached}» (prototypen: «${protoLabel}»).`,
+      "",
+      "| Visning | Bredde | Tema | Avvik | Prototype (b×h) | App (b×h) |",
+      "|---|---|---|---|---|---|",
+      ...results.map((r) => `| ${r.view} | ${r.width} | ${r.theme} | ${r.percent.toFixed(2)} % | ${r.size[0]}×${r.size[1]} | ${r.size[2]}×${r.size[3]} |`),
+      "",
+    ].join("\n");
+    await writeFile(join(out, "report.md"), report);
+    await writeFile(join(out, "results.json"), JSON.stringify({ max: MAX, reached, protoLabel, results }, null, 2));
+    const failed = worst.filter((w) => w.max >= MAX);
+    console.log(failed.length ? `Over ${MAX} %: ${failed.map((f) => `${f.view} (${f.max.toFixed(2)} %)`).join(", ")}` : `Alle visningene er under ${MAX} %.`);
+    process.exitCode = failed.length ? 1 : 0;
+  } finally {
+    await env.close();
+  }
+}
+
+await main();

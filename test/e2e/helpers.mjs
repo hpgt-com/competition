@@ -14,8 +14,8 @@ export const NARROW = { viewport: { width: 320, height: 640 } };
 
 const axeSource = await readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
-export async function setup() {
-  const server = await startServer();
+export async function setup(options = {}) {
+  const server = await startServer(options);
   const browser = await chromium.launch({
     ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
     args: ["--host-resolver-rules=MAP localhost 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"],
