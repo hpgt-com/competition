@@ -9,7 +9,7 @@ import { RateLimiter } from "./rate-limit.js";
 import { page, html } from "../pages/html.js";
 import { renderRules, rulesTitle } from "../pages/rules.js";
 import { renderPrivacy, privacyTitle } from "../pages/privacy.js";
-import { renderLogin, renderLinkSent, renderConfirmLogin, renderLoginFailed, renderGoogleFailed, renderMine, renderSubmit } from "../pages/participant.js";
+import { renderLogin, renderLinkSent, renderConfirmLogin, renderLoginFailed, renderGoogleFailed, renderMine, renderLogout } from "../pages/participant.js";
 import { renderAdminEntries, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm, renderAdminPublish, renderPublishPreview, renderAdminYear } from "../pages/admin.js";
 import { buildPage, pagePath, mediaDir } from "../publish.js";
 import { renderPreview } from "../preview.js";
@@ -61,7 +61,7 @@ const ROUTES = [
   ["/logg-inn/google", { GET: googleStart }],
   ["/logg-inn/google/svar", { GET: googleCallback }],
   ["/logg-inn", { GET: loginConfirm, POST: loginVerify }],
-  ["/logg-ut", { POST: logout }],
+  ["/logg-ut", { GET: logoutPage, POST: logout }],
   ["/mine", { GET: minePage }],
   [/^\/mine\/([0-9a-f-]{36})\/trekk$/, { POST: withdrawForm }],
   ["/send-inn", { GET: submitPage }],
@@ -381,28 +381,40 @@ async function requireUser(request, env) {
   return { user };
 }
 
+const listNo = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} og ${a[a.length - 1]}`);
+
+// Innsendingen og «Mine bidrag» er samme side, som i prototypen (#dMain)
 async function minePage(request, env) {
   const { user, response } = await requireUser(request, env);
   if (response) return response;
   const { settings } = await loadSettings(env);
   const p = new URL(request.url).searchParams;
-  const msg = p.has("sendt") ? { kind: "ok", text: "Takk! Bidraget er lastet opp og venter på godkjenning." }
+  // ?sendt=foto,film: kategoriene som ble sendt inn, for takken i prototypen
+  const sent = (p.get("sendt") ?? "").split(",").filter((id) => CATEGORY_IDS.includes(id));
+  const names = sent.map((id) => CATEGORIES.find((c) => c.id === id).name.toLowerCase());
+  const msg = p.has("sendt")
+    ? { kind: "ok", text: `Takk! ${names.length > 1 ? `Bidragene i ${listNo(names)} er lastet opp og venter` : "Bidraget er lastet opp og venter"} på godkjenning. Du får e-post når det er behandlet.` }
     : p.has("trukket") ? { kind: "ok", text: "Bidraget er trukket tilbake." } : null;
-  return view(env, request, "Mine bidrag", renderMine(settings, user, await listOwnEntries(env, user), { closed: deadlinePassed(settings), msg }));
-}
-
-async function submitPage(request, env) {
-  const { user, response } = await requireUser(request, env);
-  if (response) return response;
-  const { settings } = await loadSettings(env);
   const counts = {};
-  for (const id of ["foto", "film", "reels"]) counts[id] = await activeCount(env, user.id, id);
-  const resume = new URL(request.url).searchParams.get("fortsett");
-  return view(env, request, "Send inn bidrag", renderSubmit(settings, {
+  for (const id of CATEGORY_IDS) counts[id] = await activeCount(env, user.id, id);
+  const resume = p.get("fortsett");
+  return view(env, request, "Send inn bidrag", renderMine(settings, user, await listOwnEntries(env, user), {
     closed: deadlinePassed(settings),
+    msg,
     counts,
     resume: /^[0-9a-f-]{36}$/.test(resume ?? "") ? resume : null,
   }));
+}
+
+// Den gamle adressen for skjemaet
+function submitPage(request, env) {
+  const resume = new URL(request.url).searchParams.get("fortsett");
+  return redirect(env, /^[0-9a-f-]{36}$/.test(resume ?? "") ? `/mine?fortsett=${resume}` : "/mine");
+}
+
+async function logoutPage(request, env) {
+  if (!(await currentUser(env, request))) return redirect(env, "/delta");
+  return view(env, request, "Logg ut", renderLogout(), { path: "/delta", noindex: true });
 }
 
 async function withdrawForm(request, env, id) {

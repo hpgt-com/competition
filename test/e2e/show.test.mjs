@@ -3,7 +3,7 @@
 // og en annen får stemmer for hånd.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { setup, loginAs, cspViolations, watchErrors, MOBILE, axe } from "./helpers.mjs";
+import { setup, loginAs, cspViolations, watchErrors, MOBILE, axe, submitSections } from "./helpers.mjs";
 
 let env;
 let admin;
@@ -17,16 +17,10 @@ after(() => env.close());
 async function submit(email, name, title, category = "foto") {
   const page = await (await env.newContext()).newPage();
   await loginAs(env, page, email, name);
-  await page.goto(`${env.origin}/send-inn`);
-  await page.getByRole("radio", { name: new RegExp(`^${category === "foto" ? "Foto" : "Film"}`) }).check();
-  await page.getByLabel("Tittel").fill(title);
   const file = category === "foto"
     ? { name: `${title}.png`, mimeType: "image/png", buffer: Buffer.alloc(3000, 3) }
     : { name: `${title}.mp4`, mimeType: "video/mp4", buffer: Buffer.alloc(3000, 4) };
-  await page.getByLabel("Fil", { exact: true }).setInputFiles(file);
-  await page.getByLabel(/Jeg har lest og godtar/).check();
-  await page.getByRole("button", { name: "Send inn" }).click();
-  await page.waitForURL(/\/mine\?sendt/);
+  await submitSections(env, page, { [category]: { title, file, url: category === "foto" ? "" : "https://youtu.be/abc123" } });
   await page.context().close();
 }
 

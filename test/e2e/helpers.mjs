@@ -120,3 +120,18 @@ export async function loginAs(env, page, email, name, start = "/delta") {
   await page.getByRole("button", { name: "Logg inn" }).click();
   await page.waitForLoadState("load");
 }
+
+// Fyller ut delene i «Send inn bidrag» (én per kategori, som i prototypen) og sender inn. sections: { foto: { title,
+// url?, file }, film: …, reels: … }. Venter til siden er lastet på nytt med takken.
+export async function submitSections(env, page, sections, { timeout = 30_000 } = {}) {
+  if (!page.url().endsWith("/mine")) await page.goto(`${env.origin}/mine`);
+  for (const [cat, s] of Object.entries(sections)) {
+    const part = page.locator(`fieldset[data-dsec="${cat}"]`);
+    await part.getByLabel("Tittel").fill(s.title);
+    if (s.url) await part.getByLabel(/^Lenke/).fill(s.url);
+    await part.locator(`#dFile-${cat}`).setInputFiles(s.file);
+  }
+  await page.getByLabel(/Jeg godtar/).check();
+  await page.getByRole("button", { name: "Send inn" }).click();
+  await page.waitForURL(/\/mine\?sendt=/, { timeout });
+}

@@ -35,6 +35,12 @@ Testen skjuler eller kopierer bare det som står i listene i `test/visual/compar
 - **Storskjermen** viser filen som er sendt inn, ikke plassholderen med merknaden «Last opp bildet under Bidrag».
 - **Én kode for salen hele kvelden**, som i prototypen. Den lages når stemmingen åpnes første gang, eller med «Ny kode
   for salen», og sendes aldri til mobilene.
+- **Send inn bidrag** har én del per kategori, som i prototypen, og «Mine bidrag» på samme side (`/mine`). Skjemaet
+  vises som en blokk uten mellomrom mellom delene, slik prototypen ser ut: markeringen i prototypen har
+  `display:grid;gap:12px`, men `renderPortal()` nullstiller `style.display`. Statusen sier ikke om deltakeren logget inn
+  med Google eller e-post, fordi appen ikke lagrer det. Lenken for film må gå til YouTube og for reels til Instagram
+  (prototypen godtar alle https-lenker), og «Avbryt» under opplastingen trekker tilbake bidraget som var i gang. Feltet
+  for beskrivelse er tatt bort, som i prototypen.
 - **Overskriftene** er de samme elementene som i prototypen, med `aria-level` der prototypen hopper over et nivå, så
   rekkefølgen blir riktig for skjermlesere.
 

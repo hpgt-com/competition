@@ -126,7 +126,8 @@ pull request.
 Ende-til-ende-testene laster opp en fil i tre deler med et brudd. Ferdig-kriteriet i fase 3 er en video på 2 GB fra mobil
 med brudd underveis, og den testes for hånd mot konkurranse-test.hpgt.com: logg inn på mobilen, send inn en stor video,
 slå av mobilnettet midt i, slå det på igjen og se at opplastingen fortsetter. Godkjenn bidraget i `/admin/bidrag`, og
-last ned filen for å se at den er hel.
+last ned filen for å se at den er hel. Send også inn foto, film og reels samtidig, og se at de lastes opp etter hverandre
+og står under «Mine bidrag».
 
 ## Kåringen
 

@@ -33,8 +33,11 @@ test("lenker: YouTube for film, Instagram for reels, bare https", () => {
   assert.ok(checkLink("film", "https://vimeo.com/1"));
   assert.ok(checkLink("reels", "https://youtu.be/x"));
   assert.ok(checkLink("film", "javascript:alert(1)"));
-  assert.equal(checkLink("film", ""), null, "kan legges til senere");
-  assert.ok(checkLink("foto", "https://example.com"));
+  assert.equal(checkLink("film", ""), "Legg inn lenken til YouTube (https://)", "film og reels må ha lenke, som i prototypen");
+  assert.equal(checkLink("reels", ""), "Legg inn lenken til Instagram (https://)");
+  assert.equal(checkLink("foto", ""), null, "valgfri for foto");
+  assert.equal(checkLink("foto", "https://example.com/bilde"), null);
+  assert.ok(checkLink("foto", "http://example.com/bilde"));
 });
 
 test("norsk tid med sommertid", () => {

@@ -2,7 +2,7 @@
 // gjenoppretting. Pull requesten til hpgt-web krever GitHub-appen og testes mot hpgt-web med pakken (docs/operations.md).
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { setup, loginAs, axe, cspViolations } from "./helpers.mjs";
+import { setup, loginAs, axe, cspViolations, submitSections } from "./helpers.mjs";
 
 let env;
 let admin;
@@ -19,13 +19,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
 async function submit(email, name, title) {
   const page = await (await env.newContext()).newPage();
   await loginAs(env, page, email, name);
-  await page.goto(`${env.origin}/send-inn`);
-  await page.getByRole("radio", { name: /^Foto/ }).check();
-  await page.getByLabel("Tittel").fill(title);
-  await page.getByLabel("Fil", { exact: true }).setInputFiles({ name: `${title}.png`, mimeType: "image/png", buffer: PNG });
-  await page.getByLabel(/Jeg har lest og godtar/).check();
-  await page.getByRole("button", { name: "Send inn" }).click();
-  await page.waitForURL(/\/mine\?sendt/);
+  await submitSections(env, page, { foto: { title, file: { name: `${title}.png`, mimeType: "image/png", buffer: PNG } } });
   await page.context().close();
 }
 
