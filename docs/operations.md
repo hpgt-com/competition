@@ -175,7 +175,8 @@ en pull request for hånd.
 4. Appen legges i `github.json` i operations (`org.apps`), med hpgt-web i `manual`.
 5. For «Meld fra»: under appen → Permissions settes **Issues** til Read and write, og de nye rettighetene godtas i
    installasjonen (Install App → hpgt-com → Configure). Under Repository access legges `form-submissions` til ved siden
-   av hpgt-web. Til det er gjort, svarer skjemaet at det ikke er satt opp og viser e-postadressen i `REPLY_TO`.
+   av hpgt-web. Til det er gjort, svarer skjemaet at det ikke kan ta imot meldinger. Det viser ingen e-postadresse: alt skal gå til
+   sakene i `form-submissions`.
 
 ### «Meld fra»
 

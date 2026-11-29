@@ -11,7 +11,7 @@ export const FEEDBACK_TYPES = [
 
 export const reportTitle = "Meld fra";
 
-export function renderReport({ sitekey, testToken, msg, values = {}, replyTo = "" }) {
+export function renderReport({ sitekey, testToken, msg, values = {} }) {
   const type = values.type ?? "feil";
   return html`
     <h1>${reportTitle}</h1>
@@ -35,7 +35,7 @@ export function renderReport({ sitekey, testToken, msg, values = {}, replyTo = "
       ${testToken
         ? html`<input type="hidden" name="cf-turnstile-response" value="${testToken}">`
         : html`<div class="cf-turnstile" data-sitekey="${sitekey}" data-action="meldfra" data-language="nb"></div>
-          <noscript><p class="notice error">Skjemaet trenger JavaScript for å skille mennesker fra roboter.${replyTo ? html` Du kan også sende e-post til <a href="mailto:${replyTo}">${replyTo}</a>.` : ""}</p></noscript>`}
+          <noscript><p class="notice error">Skjemaet trenger JavaScript for å skille mennesker fra roboter.</p></noscript>`}
       <button type="submit">Send</button>
     </form>
     ${testToken ? "" : html`<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>`}
