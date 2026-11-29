@@ -173,6 +173,7 @@ export function settingsFromForm(form, current) {
     wN: num("wN"),
     juryReveal: str("juryReveal"),
     whyFirst: form.get("whyFirst") === "1",
+    webAll: form.get("webAll") === "1",
     prizes,
   };
 }

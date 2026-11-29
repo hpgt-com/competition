@@ -400,5 +400,18 @@ h1,h2,p,li,td,th{overflow-wrap:break-word}
 .jtop .btn.sm{margin-top:8px}.jtop .acts{margin-top:8px}.jtop .acts .btn.sm{margin-top:0}
 #jDeliverP{margin-top:20px}
 #jDelStat{margin:0}
+/* Kåring: style-attributtene i prototypen */
+#cCountWrap:not([hidden]){display:inline-flex;gap:6px;align-items:center}
+#cCountS{width:auto}
+.chkrow{display:flex;gap:10px;align-items:center;min-height:44px}
+.chkrow input{width:22px;height:22px;accent-color:var(--acc)}
+.chkrow:has(#cWhy){margin-top:14px}
+#cWl{margin:14px 0 0}
+label[for=cW]{display:block;margin-top:8px}label[for=cN]{display:block}
+#cRest{margin:0 0 10px}
+#v-kontroll .panel>p.n:nth-of-type(1):not(#cRest):not(#cFasitN){margin:0 0 10px}
+#cFasitN{margin:0 0 8px}
+#cManual input[data-kind=hall]{width:6em}#cManual input[data-kind=web]{width:7em}
+#cPrizes{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
 /* Tabeller som rulles for seg: fokus synlig for tastatur */
 .scroll:focus-visible{outline:3px solid var(--acc);outline-offset:2px}

@@ -91,35 +91,83 @@ export function renderScreen() {
   `;
 }
 
+// Visningen «Kåring» i prototypen. public/assets/js/control.js fyller den over WebSocket. Simuleringen og «Start
+// avsløringen på nytt» finnes bare i prototypen (se docs/architecture.md).
 export function renderControl() {
-  return html`
-    <h1>Kontroll</h1>
-    <p id="c-conn" class="notice">Kobler til …</p>
-    <nav aria-label="Kategorier"><ul class="tabs" id="c-cats"></ul></nav>
-    <p id="c-status"></p>
-    <p class="c-main"><button type="button" id="c-next" class="big">Neste</button>
-      <button type="button" id="c-undo" class="secondary">Angre</button>
-      <button type="button" id="c-pause" class="secondary">Pause</button>
-      <button type="button" id="c-join" class="secondary">Vis QR-kode</button></p>
-    <p id="c-msg" role="status"></p>
-    <h2>Stemming i salen</h2>
-    <p><button type="button" id="c-prepare" class="secondary">Klargjør kategorien</button>
-      <button type="button" id="c-open">Åpne stemmingen</button>
-      <button type="button" class="secondary" data-countdown="30">Steng om 30 s</button>
-      <button type="button" class="secondary" data-countdown="60">Steng om 60 s</button>
-      <button type="button" class="secondary" id="c-newcode">Ny kode</button></p>
-    <h2>Klar for visning</h2>
-    <p id="c-ready">Storskjermen har ikke meldt fra ennå.</p>
-    <h2>Tavla nå</h2>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Tavla"><table id="c-board">
-      <thead><tr><th scope="col">Bidrag</th><th scope="col" class="n">Jury</th><th scope="col" class="n">Internett</th><th scope="col" class="n">Salen</th><th scope="col" class="n">Sum</th></tr></thead>
-      <tbody></tbody></table></div>
-    <h2>Stemmer for hånd</h2>
-    <p>Hvis stemmingen på mobil svikter: tell med håndsopprekning og legg inn tallene før avsløringen. Det logges.</p>
-    <form id="c-manual" class="form"><div id="c-manual-rows"></div><button type="submit" class="secondary">Lagre stemmene</button></form>
-    <p class="hint">Tastatur og klikker: pil høyre, mellomrom eller Page Down for neste, pil venstre eller Page Up for å angre, B for pause.</p>
-    <script type="module" src="/assets/js/control.js"></script>
-  `;
+  const check = (id, text) => html`<label class="stat chkrow"><input type="checkbox" id="${id}"> ${text}</label>`;
+  return html`<section class="view on" id="v-kontroll">
+ <div class="ctl">
+  <div><div class="brand">For konferansier</div><h1>Kåring</h1></div>
+  <div class="seg" id="cTabs"><button type="button" data-cat="foto">Foto</button><button type="button" data-cat="film">Film</button><button type="button" data-cat="reels">Reels</button></div>
+  <div class="grid2">
+   <div class="panel">
+    <h3>Gang i kåringen</h3>
+    <div class="stat" id="cStat">Kobler til …</div>
+    <p class="msg" id="cMsg" role="status"></p>
+    <div class="acts">
+     <button type="button" class="btn" id="cOpen" hidden>Åpne stemmingen</button>
+     <span id="cCountWrap" hidden><button type="button" class="btn" id="cCount">Steng stemmingen om</button><select id="cCountS" aria-label="Sekunder"><option value="30">30 s</option><option value="60" selected>60 s</option><option value="120">2 min</option></select></span>
+     <button type="button" class="btn" id="cCountX" hidden>Avbryt nedtelling</button>
+     <button type="button" class="btn" id="cJoin">Vis QR-kode på skjermen</button>
+     <button type="button" class="btn" id="cHallNew" hidden>Ny kode for salen</button>
+     <button type="button" class="btn main" id="cNext" disabled>Neste</button>
+     <button type="button" class="btn" id="cAllJ" disabled>Vis hele juryen</button>
+     <button type="button" class="btn" id="cUndo">Angre siste steg</button>
+    </div>
+    <div class="acts">
+     <button type="button" class="btn" id="cPrev" disabled>Forrige bidrag</button>
+     <button type="button" class="btn" id="cRepeat" disabled>Vis bidragene på nytt</button>
+     <button type="button" class="btn" id="cSkip" disabled>Hopp over presentasjonen</button>
+    </div>
+    ${check("cWhy", "Vis bidraget og juryens begrunnelse før hvert jurypoeng")}
+    ${check("cWebAll", "Vis poengene fra internett samlet i én runde")}
+    ${check("cSound", "Lydeffekter: fanfare når vinneren står på pallen (spilles på maskinen der det klikkes)")}
+    <div class="acts">
+     <button type="button" class="btn" id="cClearV" disabled>Nullstill stemmene</button>
+    </div>
+    <p class="n">Tilkoblet teller telefoner som er inne på stemmesiden med koden fra salen. «Nullstill stemmene» sletter stemmene fra salen i kategorien, og bare før avsløringen. Når avsløringen har startet, er poengene og stemmene låst.</p>
+   </div>
+   <div class="panel">
+    <h3>Formel</h3>
+    <div class="seg" id="cMode"><button type="button" data-mode="rank">Plassering</button><button type="button" data-mode="hybrid">Kombinert</button><button type="button" data-mode="prop">Proporsjonal</button></div>
+    <p class="stat" id="cWl"></p>
+    <label for="cW" class="stat">Jury</label>
+    <input type="range" id="cW" min="40" max="80" step="10">
+    <label for="cN" class="stat">Internett</label>
+    <input type="range" id="cN" min="0" max="20" step="10">
+    <p class="n" id="cRest">Salen får resten. Settes internett til 0 %, hoppes runden over.</p>
+    <ol class="formula" id="cFormula"></ol>
+   </div>
+  </div>
+  <div class="grid2">
+   <div class="panel">
+    <h3>Klar for visning</h3>
+    <p class="n">Storskjermen laster ned filene til bidragene i kategorien når den er klargjort, så presentasjonen tåler at nettet faller ut. Resten hentes fra nettet når de vises.</p>
+    <ul class="chk" id="cReady"></ul>
+    <div class="acts"><button type="button" class="btn" id="cPrep">Klargjør for visning</button></div>
+    <p class="msg" id="cPrepMsg" role="status"></p>
+   </div>
+   <form class="panel" id="cManualP">
+    <h3>Reserve: stemmer for hånd</h3>
+    <p class="n">Hvis stemmingen på mobil svikter, tell håndsopprekning eller lapper og skriv inn tallene her. Erstatter stemmene i denne kategorien og logges.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Stemmer for hånd"><table><thead><tr><th>Bidrag</th><th class="n">Salen</th><th class="n">Internett</th></tr></thead><tbody id="cManual"></tbody></table></div>
+    <div class="acts"><button type="submit" class="btn" id="cManualGo" disabled>Bruk disse tallene</button></div>
+    <p class="msg" id="cManualMsg" role="status"></p>
+   </form>
+  </div>
+  <div class="panel">
+   <h3>Premier i denne kategorien</h3>
+   <p class="n">Vises under hver plass på pallen. Samme felt som under Admin → Innstillinger.</p>
+   <div class="form" id="cPrizes"></div>
+  </div>
+  <div class="panel">
+   <h3>Fasit for konferansier</h3>
+   <p class="n" id="cFasitN">Hele resultatet, også det som ikke er avslørt ennå. Ikke vis denne siden på storskjermen.</p>
+   <div class="scroll" tabindex="0" role="region" aria-label="Fasit"><table><thead><tr><th>Bidrag</th><th class="n">Jurysum</th><th class="n">Jurypoeng</th><th class="n">Nettstemmer</th><th class="n">Nettpoeng</th><th class="n">Salstemmer</th><th class="n">Salpoeng</th><th class="n">Sum</th></tr></thead><tbody id="cTable"></tbody></table></div>
+  </div>
+ </div>
+</section>
+<script type="module" src="/assets/js/control.js"></script>`;
 }
 
 // Visningen «Fjernkontroll» i prototypen. public/assets/js/remote.js fyller den over WebSocket.

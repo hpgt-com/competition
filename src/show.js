@@ -71,6 +71,18 @@ export function next(c, result, opts) {
     return { c, last };
   }
   if (c.phase === "web") {
+    // Alle poengene fra internett i én runde (avkrysning i Kåring), som webAll i prototypen
+    if (opts.webAll) {
+      if (c.wStep === 0) {
+        const pts = Object.fromEntries(result.rows.map((r) => [r.id, r.web]));
+        c.wStep = 1;
+        last = { id: [...c.entries].sort((a, b) => pts[b] - pts[a])[0], kind: "w" };
+      } else {
+        c.phase = "pub";
+        c.pStep = 0;
+      }
+      return { c, last };
+    }
     if (c.wStep < n) {
       last = { id: result.order.webReveal[c.wStep], kind: "w" };
       c.wStep++;
@@ -112,7 +124,7 @@ export function visible(c, result, opts) {
         });
       } else for (const id of result.order.juryReveal.slice(0, c.jStep)) jury[id] = r[id].jury;
     } else if (after) for (const id of ids) jury[id] = r[id].jury;
-    const webShown = c.phase === "web" ? result.order.webReveal.slice(0, c.wStep) : ["pub", "done"].includes(c.phase) ? ids : [];
+    const webShown = c.phase === "web" ? (opts.webAll && c.wStep >= 1 ? ids : result.order.webReveal.slice(0, c.wStep)) : ["pub", "done"].includes(c.phase) ? ids : [];
     for (const id of webShown) web[id] = r[id].web;
     const hallShown = c.phase === "pub" ? result.order.hallReveal.slice(0, c.pStep) : c.phase === "done" ? ids : [];
     for (const id of hallShown) hall[id] = r[id].hall;
@@ -165,7 +177,10 @@ export function nextLabel(c, result, opts, names = {}, now = Date.now()) {
     if (c.jStep >= n) return webNext;
     return opts.whyFirst && c.sub === 0 ? `Neste bidrag med juryens begrunnelse (${c.jStep + 1}/${n})` : `Vis jurypoengene (${c.jStep + 1}/${n})`;
   }
-  if (c.phase === "web") return c.wStep < n ? `Neste poeng fra internett (${c.wStep + 1}/${n})` : "Gå videre til salen";
+  if (c.phase === "web") {
+    if (opts.webAll) return c.wStep === 0 ? "Vis poengene fra internett" : "Gå videre til salen";
+    return c.wStep < n ? `Neste poeng fra internett (${c.wStep + 1}/${n})` : "Gå videre til salen";
+  }
   if (c.phase === "pub") return c.pStep < n ? `Neste poeng fra salen (${c.pStep + 1}/${n})` : "Vis endelig resultat";
   if (c.phase === "done") {
     const p = c.pod ?? 0;
@@ -209,7 +224,8 @@ export function announcement(c, result, opts, d) {
   if (c.phase === "web" && c.wStep === 0) return { chip: null, text: "Juryen er ferdig. Nå kommer stemmene fra internett", why: null };
   if (c.phase === "web" && L && title) {
     const row = result.rows.find((r) => r.id === L.id);
-    return { chip: { kind: "cw", value: row.web }, text: ` poeng fra internett til «${title}»`, mult: mult(result.raw.web[L.id], m.w), why: `${d.webVotes?.[L.id] ?? 0} av ${web} stemmer fra hele landet.` };
+    const why = opts.webAll ? `${web} stemmer fra hele landet, regnet om til poeng for alle bidragene på én gang.` : `${d.webVotes?.[L.id] ?? 0} av ${web} stemmer fra hele landet.`;
+    return { chip: { kind: "cw", value: row.web }, text: ` poeng fra internett til «${title}»`, mult: mult(result.raw.web[L.id], m.w), why };
   }
   if (c.phase === "pub" && L && title) {
     const row = result.rows.find((r) => r.id === L.id);

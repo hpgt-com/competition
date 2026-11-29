@@ -94,6 +94,7 @@ const ROUTES = [
   ["/fjernkontroll", { GET: remotePage }],
   ["/api/show", { POST: showCommand }],
   ["/api/show/ready", { POST: showReady }],
+  ["/api/show/settings", { POST: showSettings }],
   ["/admin/publiser", { GET: adminPublishPage }],
   ["/admin/publiser/visning", { GET: adminPublishView }],
   ["/api/admin/publish", { GET: apiPublishPreview, POST: apiPublishPr }],
@@ -889,7 +890,7 @@ async function remotePage(request, env) {
   return view(env, request, "Fjernkontroll", renderRemote(), { noindex: true });
 }
 
-const SHOW_ACTIONS = ["prepare", "category", "open", "countdown", "newcode", "manual", "next", "undo", "pause", "join", "all"];
+const SHOW_ACTIONS = ["prepare", "category", "open", "countdown", "uncount", "newcode", "manual", "next", "undo", "prev", "repeat", "skip", "alljury", "clearvotes", "pause", "join", "all"];
 
 async function showCommand(request, env) {
   if (!sameOrigin(request)) return json(env, 403, { error: "origin" });
@@ -901,6 +902,31 @@ async function showCommand(request, env) {
   if (!SHOW_ACTIONS.includes(action)) return json(env, 400, { error: "Ukjent kommando" });
   const r = await room(env).command(action, args, admin.email);
   return json(env, r.error ? 409 : 200, r);
+}
+
+// Formel, vekter, avkrysningene og premiene fra Kåring. Lagres i innstillingene som under Admin, og logges.
+// Poengene i en kategori der avsløringen har startet, er allerede regnet og låst (startReveal), så de endres ikke.
+async function showSettings(request, env) {
+  if (!sameOrigin(request)) return json(env, 403, { error: "origin" });
+  const { admin, response } = await requireAdmin(request, env);
+  if (response) return response;
+  const body = await readJson(request, 8192);
+  if (body.error) return json(env, body.error, { error: "body" });
+  const v = body.value ?? {};
+  const { settings } = await loadSettings(env);
+  const next = structuredClone(settings);
+  if (v.mode !== undefined) next.mode = v.mode;
+  if (v.wJ !== undefined) next.wJ = Number(v.wJ);
+  if (v.wN !== undefined) next.wN = Number(v.wN);
+  if (v.whyFirst !== undefined) next.whyFirst = !!v.whyFirst;
+  if (v.webAll !== undefined) next.webAll = !!v.webAll;
+  if (v.prizes && CATEGORY_IDS.includes(v.prizes.cat) && Array.isArray(v.prizes.list)) {
+    next.prizes[v.prizes.cat] = [0, 1, 2].map((i) => String(v.prizes.list[i] ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 80));
+  }
+  const r = await saveSettings(env, admin, next);
+  if (r.errors) return json(env, 400, { error: r.errors.join(". ") });
+  await room(env).command("refresh", {}, admin.email);
+  return json(env, 200, { ok: true });
 }
 
 async function showReady(request, env) {
