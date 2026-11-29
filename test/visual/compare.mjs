@@ -46,6 +46,10 @@ const THEMES = ["light", "dark"];
 // tekstnodene fra appen inn i prototypen før skjermbildet, men bare der oppbyggingen er den samme (samme elementer i
 // samme rekkefølge). Er oppbyggingen ulik, blir teksten stående, og avviket vises.
 export const TEXT_FROM_APP = {
+  deltaker: [
+    ["#dLogin .stat", "Fristen står i teksten, og prototypens merknad om simulert innlogging er tatt bort"],
+    ["#dLogin .acts", "Innlogging med lenke på e-post, ikke passord (beslutning 0002 og 0006)"],
+  ],
   regler: [
     [".brand", "Offentlig side: klubben, ikke «Genereres fra innstillingene i Admin»"],
     ["#rgBody", "Tekster endret etter vedtak: «arrangøren» i stedet for «styret», og lenke til personvernerklæringen"],
@@ -221,11 +225,12 @@ async function main() {
         for (const theme of THEMES) {
           const name = `${view.id}-${width}-${theme}`;
           const opts = { viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: "reduce", deviceScaleFactor: 1 };
+          const appHeaders = { "x-test-now": NOW.toISOString(), ...(view.as === "admin" ? { "x-test-admin": "admin@example.com" } : {}) };
           // bypassCSP: bare for stilen som skjuler menyen (HIDE). CSP-en testes i ende-til-ende-testene.
           const actx = await env.browser.newContext({
             ...opts,
             bypassCSP: true,
-            ...(view.as === "admin" ? { extraHTTPHeaders: { "x-test-admin": "admin@example.com" } } : {}),
+            extraHTTPHeaders: appHeaders,
             ...(view.as === "jury" ? { storageState: juryState } : {}),
           });
           const app = await actx.newPage();

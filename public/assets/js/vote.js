@@ -1,6 +1,6 @@
 // Stemmesiden i salen: lytter etter endringer (stemmingen åpner, stenger eller bytter kategori) og laster siden på nytt.
 // Skjemaet virker uten dette skriptet.
-const live = document.getElementById("vote-live");
+const live = document.getElementById("v-stem");
 let wasOpen = live?.dataset.open === "1";
 let cat = live?.dataset.cat;
 let retry = 1000;
@@ -26,7 +26,7 @@ function connect() {
       wasOpen = m.open;
       cat = m.cat;
       // Ikke last på nytt mens noen skriver koden
-      if (!focused) location.assign("/stem");
+      if (!focused) location.assign(`/stem?kat=${m.cat}`);
     }
   });
   ws.addEventListener("close", () => {

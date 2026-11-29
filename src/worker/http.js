@@ -71,6 +71,13 @@ export function clientIp(request) {
 
 // Testmodus brukes bare av ende-til-ende-testene: variabelen settes med --var av test/e2e/server.mjs og står aldri i
 // wrangler.jsonc (bygget stopper hvis den gjør det), og den virker bare på 127.0.0.1 og localhost.
+// Klokken for sider som avhenger av datoene i innstillingene. Den visuelle sammenligningen (test/visual/) setter
+// X-Test-Now, så appen viser samme tidspunkt som prototypen. Gjelder bare i testmodus, som X-Test-Admin.
+export function clock(env, request) {
+  const t = testMode(env, request) ? Date.parse(request.headers.get("x-test-now") ?? "") : NaN;
+  return Number.isFinite(t) ? t : Date.now();
+}
+
 export function testMode(env, request) {
   if (env.E2E_TEST_MODE !== "1") return false;
   const host = new URL(request.url).hostname;
