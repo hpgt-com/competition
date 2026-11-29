@@ -122,16 +122,16 @@ export async function endSession(env, request) {
   if (TOKEN_RE.test(value ?? "")) await env.DB.prepare("DELETE FROM sessions WHERE id_hash = ?").bind(await sha256(value)).run();
 }
 
-// E-post med Cloudflare Email Service. Avsenderen er på samme domene som siden (konkurranse.hpgt.com eller
-// testadressen), som er satt opp for sending. Svar går til klubben.
+// E-post med Cloudflare Email Service fra noreply@ på samme domene som siden (konkurranse.hpgt.com eller testadressen),
+// som er satt opp for sending og ikke tar imot e-post. E-postene kan ikke besvares: hver e-post sier det, og viser til
+// «Meld fra».
 export async function sendEmail(env, request, { to, subject, text }) {
   const host = new URL(request.url).hostname;
   const domain = host === "127.0.0.1" || host === "localhost" ? "konkurranse-test.hpgt.com" : host;
   await env.EMAIL.send({
     from: { email: `noreply@${domain}`, name: "HPGT konkurranse" },
     to,
-    replyTo: env.REPLY_TO || "leder@hpgt.com",
     subject,
-    text,
+    text: `${text.trimEnd()}\n\n--\nDenne e-posten kan ikke besvares. Har du spørsmål, bruk https://${domain}/meld-fra.\n`,
   });
 }
