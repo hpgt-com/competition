@@ -1,5 +1,6 @@
-// Reglene for året, laget fra innstillingene og jurygruppene. Samme innhold som rulesHTML i reference/prototype.html.
-import { html } from "./html.js";
+// Reglene for året, laget fra innstillingene og jurygruppene. Samme innhold og oppbygging som rulesHTML og visningen
+// «Regler» i reference/prototype.html (docPage i html.js).
+import { html, docPage } from "./html.js";
 import { CATEGORIES, formatDate, formatSize, groupShare } from "../settings.js";
 import { weights } from "../scoring.js";
 
@@ -10,6 +11,17 @@ export function rulesTitle(s) {
 // groups: [{ name, share: { foto, film, reels } }]
 // Tabellene ligger i en region som kan rulles sidelengs på smale skjermer, og som kan nås med tastaturet.
 export function renderRules(s, groups = []) {
+  return docPage({
+    id: "rg",
+    view: "v-regler",
+    title: rulesTitle(s),
+    lead: "Teksten oppdateres automatisk når kategorier, frister, jury, vekter, formel eller premier endres. Det som står her, er det systemet faktisk gjør.",
+    other: ["/personvern", "Personvernerklæring"],
+    body: rulesBody(s, groups),
+  });
+}
+
+function rulesBody(s, groups) {
   const w = weights(s);
   const xj = w.m.j;
   const xp = w.m.p;
@@ -18,32 +30,32 @@ export function renderRules(s, groups = []) {
   const prizeCats = CATEGORIES.filter((k) => (s.prizes[k.id] || []).some(Boolean));
 
   return html`
-    <h1>${rulesTitle(s)}</h1>
+    <h2>${rulesTitle(s)}</h2>
     <p>Harstad Hang- og Paragliderklubb arrangerer Foto- og videokonkurransen ${s.year}. Vinnerne kåres på
       ${s.eventName} ${formatDate(s.eventDate)}.</p>
 
-    <h2>Kategorier</h2>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Kategorier"><table>
+    <h3>Kategorier</h3>
+    <div class="scroll" tabindex="0" role="region" aria-label="Kategorier"><table>
       <thead><tr><th scope="col">Kategori</th><th scope="col">Format</th><th scope="col">Publisering</th><th scope="col">Merk</th></tr></thead>
       <tbody>${CATEGORIES.map(
-        (k) => html`<tr><th scope="row">${k.name}</th><td>${k.format}</td><td>${k.publishing}</td><td>${k.id === "foto" ? `Tema: «${s.photoTheme}»` : k.note}</td></tr>`,
+        (k) => html`<tr><td>${k.name}</td><td>${k.format}</td><td>${k.publishing}</td><td>${k.id === "foto" ? `Tema: «${s.photoTheme}»` : k.note}</td></tr>`,
       )}</tbody>
     </table></div>
 
-    <h2>Hvem kan delta</h2>
+    <h3>Hvem kan delta</h3>
     <ul>
       <li>Et medlem av klubben må være fotograf eller motiv.</li>
       <li>Materialet må være tatt mellom ${formatDate(s.periodFrom)} og ${formatDate(s.periodTo)}.</li>
       <li>Hver deltaker kan sende inn ${s.maxPerCat} bidrag per kategori. Samme opptak kan ikke sendes inn i flere kategorier.</li>
     </ul>
 
-    <h2>Innsending</h2>
+    <h3>Innsending</h3>
     <p>Bidrag sendes inn på påmeldingssiden innen ${formatDate(s.deadline)}. Originalfilen lastes alltid opp, for film og
       reels i tillegg til lenken, slik at bidraget kan vises i best mulig kvalitet på kåringen. Videofiler kan være opptil
       ${formatSize(s.maxVideoMB)} og bilder opptil ${formatSize(s.maxImageMB)}. Arrangøren godkjenner bidragene før de går
       videre til juryen.</p>
 
-    <h2>Krav til innholdet</h2>
+    <h3>Krav til innholdet</h3>
     <ul>
       <li>Bidraget må være eget materiale.</li>
       <li>Vanlige verktøy med AI-støtte er lov, som støyfjerning, stabilisering, automatisk utsnitt, maskering,
@@ -56,39 +68,39 @@ export function renderRules(s, groups = []) {
       <li>Musikk og lyd må være lov å bruke.</li>
     </ul>
 
-    <h2>Rettigheter</h2>
+    <h3>Rettigheter</h3>
     <p>Deltakeren beholder opphavsretten. Klubben får en ikke-eksklusiv rett til å bruke bidragene i egen markedsføring,
       som nettside, sosiale medier, kurs og trykksaker, med navnet til deltakeren oppgitt. Å delta betyr at bidraget og
       navnet ditt vises på kåringen og publiseres med resultatene på hpgt.com og i klubbens sosiale medier.</p>
 
-    <h2>Jury</h2>
+    <h3>Jury</h3>
     ${groups.length
       ? html`<p>Bidragene vurderes av ${groups.length > 1 ? "disse jurygruppene" : "jurygruppen"}, uavhengig av hverandre:</p>
-        <div class="table-wrap" tabindex="0" role="region" aria-label="Jurygrupper"><table>
+        <div class="scroll" tabindex="0" role="region" aria-label="Jurygrupper"><table>
           <thead><tr><th scope="col">Jurygruppe</th>${CATEGORIES.map((k) => html`<th scope="col" class="n">${k.name}</th>`)}</tr></thead>
           <tbody>${groups.map(
-            (g) => html`<tr><th scope="row">${g.name}</th>${CATEGORIES.map((k) => html`<td class="n">${groupShare(groups, g, k.id)} %</td>`)}</tr>`,
+            (g) => html`<tr><td>${g.name}</td>${CATEGORIES.map((k) => html`<td class="n">${groupShare(groups, g, k.id)} %</td>`)}</tr>`,
           )}</tbody>
         </table></div>
         <p>Prosentene viser hvor mye hver gruppe teller av juryens poeng i hver kategori.</p>`
       : html`<p>Juryen er ikke satt opp ennå.</p>`}
     <p>Juryen gir 1–10 poeng på fire kriterier per bidrag (maks 40) og skriver en kort begrunnelse som vises på kåringen.</p>
-    <ul>${CATEGORIES.map((k) => html`<li><strong>${k.name}:</strong> ${k.criteria.join(", ")}</li>`)}</ul>
+    <ul>${CATEGORIES.map((k) => html`<li><b>${k.name}:</b> ${k.criteria.join(", ")}</li>`)}</ul>
     <p>Et jurymedlem som kjenner en deltaker, melder seg inhabil for det bidraget. Da teller de andre jurygruppene for det
       bidraget.</p>
 
-    <h2>Publikum</h2>
+    <h3>Publikum</h3>
     <ul>
-      <li><strong>Salen:</strong> de som er til stede på kåringen, stemmer med mobilen. Stemmesiden krever koden som vises på
+      <li><b>Salen:</b> de som er til stede på kåringen, stemmer med mobilen. Stemmesiden krever koden som vises på
         storskjermen. Én stemme per kategori, som kan endres til stemmingen stenger.</li>
       ${hasWeb
-        ? html`<li><strong>Internett:</strong> åpent for alle fra ${formatDate(s.webFrom)} til ${formatDate(s.webTo)}, mens
+        ? html`<li><b>Internett:</b> åpent for alle fra ${formatDate(s.webFrom)} til ${formatDate(s.webTo)}, mens
           juryene vurderer. Krever innlogging med e-post, én stemme per kategori som kan endres til stemmingen stenger, og
           du kan ikke stemme på dine egne bidrag. Resultatet holdes hemmelig til kåringen.</li>`
         : ""}
     </ul>
 
-    <h2>Poengberegning</h2>
+    <h3>Poengberegning</h3>
     <ol>
       ${s.mode === "prop"
         ? html`<li>Hver gruppe får 12 × eget resultat ÷ beste resultat i gruppen.</li>`
@@ -106,22 +118,22 @@ export function renderRules(s, groups = []) {
       <li>Leverer ikke en jurygruppe, teller de andre gruppene.</li>
     </ol>
 
-    <h2>Kontroll</h2>
+    <h3>Kontroll</h3>
     <ul>
       <li>Juryens poeng låses når gruppen leverer, og senest ${formatDate(s.webTo)}.</li>
       <li>Ingen, heller ikke arrangøren, kan endre poeng eller stemmer under kåringen. Alle endringer logges.</li>
       <li>Hvis stemmingen på mobil svikter, kan stemmene telles med håndsopprekning og legges inn for hånd. Det logges.</li>
     </ul>
 
-    <h2>Premier</h2>
+    <h3>Premier</h3>
     ${prizeCats.length
-      ? html`<div class="table-wrap" tabindex="0" role="region" aria-label="Premier"><table>
+      ? html`<div class="scroll" tabindex="0" role="region" aria-label="Premier"><table>
           <thead><tr><th scope="col">Kategori</th><th scope="col">1. plass</th><th scope="col">2. plass</th><th scope="col">3. plass</th></tr></thead>
-          <tbody>${prizeCats.map((k) => html`<tr><th scope="row">${k.name}</th>${[0, 1, 2].map((i) => html`<td>${s.prizes[k.id][i] || ""}</td>`)}</tr>`)}</tbody>
+          <tbody>${prizeCats.map((k) => html`<tr><td>${k.name}</td>${[0, 1, 2].map((i) => html`<td>${s.prizes[k.id][i] || ""}</td>`)}</tr>`)}</tbody>
         </table></div>`
       : html`<p>Premiene blir kunngjort senere.</p>`}
 
-    <h2>Personvern</h2>
+    <h3>Personvern</h3>
     <p>Navn og e-post brukes bare til å gjennomføre konkurransen. E-postadresser og stemmelogg slettes
       ${s.deleteAfterDays} dager etter kåringen. Les hele <a href="/personvern">personvernerklæringen</a>.</p>
     ${s.contact ? html`<p>Spørsmål: ${s.contact}</p>` : ""}

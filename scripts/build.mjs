@@ -34,7 +34,7 @@ await writeFile(join(dist, "_headers"), headersFile({ noindex: values.env !== "p
 await cp(join(root, "src", "file-rules.js"), join(dist, "assets", "js", "file-rules.js"));
 await cp(join(root, "src", "mp4.js"), join(dist, "assets", "js", "mp4.js"));
 // Skriftene fra @fontsource (SIL Open Font License), bare latin og bare vektene site.css bruker
-const FONTS = { barlow: [400, 600, 700], "barlow-condensed": [700, 800] };
+const FONTS = { barlow: [400, 500, 600, 700], "barlow-condensed": [600, 700, 800] };
 await mkdir(join(dist, "assets", "fonts"), { recursive: true });
 for (const [family, weights] of Object.entries(FONTS)) {
   for (const w of weights) {
