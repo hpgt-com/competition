@@ -64,20 +64,25 @@ export async function requestLoginLink(env, request, { email, name, next }) {
     .bind(await sha256(token), email, name, expires).run();
   const origin = new URL(request.url).origin;
   const link = `${origin}/logg-inn?t=${token}${next ? `&neste=${encodeURIComponent(next)}` : ""}`;
-  await sendEmail(env, request, {
-    to: email,
-    subject: "Innlogging til foto- og videokonkurransen",
-    text: [
-      "Hei!",
-      "",
-      "Bruk lenken under for å logge inn i foto- og videokonkurransen til Harstad Hang- og Paragliderklubb.",
-      "Lenken virker én gang og i 30 minutter.",
-      "",
-      link,
-      "",
-      "Har du ikke bedt om denne e-posten, kan du se bort fra den.",
-    ].join("\n"),
-  });
+  try {
+    await sendEmail(env, request, {
+      to: email,
+      subject: "Innlogging til foto- og videokonkurransen",
+      text: [
+        "Hei!",
+        "",
+        "Bruk lenken under for å logge inn i foto- og videokonkurransen til Harstad Hang- og Paragliderklubb.",
+        "Lenken virker én gang og i 30 minutter.",
+        "",
+        link,
+        "",
+        "Har du ikke bedt om denne e-posten, kan du se bort fra den.",
+      ].join("\n"),
+    });
+  } catch (err) {
+    if (err instanceof EmailError) return { error: "email" };
+    throw err;
+  }
   return { ok: true };
 }
 
@@ -129,10 +134,25 @@ export const SENDER = { email: "noreply@hpgt.com", name: "HPGT konkurranse" };
 export async function sendEmail(env, request, { to, subject, text }) {
   const host = new URL(request.url).hostname;
   const site = host === "127.0.0.1" || host === "localhost" ? "konkurranse-test.hpgt.com" : host;
-  await env.EMAIL.send({
-    from: SENDER,
-    to,
-    subject,
-    text: `${text.trimEnd()}\n\n--\nDenne e-posten kan ikke besvares. Har du spørsmål, bruk https://${site}/meld-fra.\n`,
-  });
+  try {
+    await env.EMAIL.send({
+      from: SENDER,
+      to,
+      subject,
+      text: `${text.trimEnd()}\n\n--\nDenne e-posten kan ikke besvares. Har du spørsmål, bruk https://${site}/meld-fra.\n`,
+    });
+  } catch (err) {
+    // Bare feilkoden fra Email Service (for eksempel E_RECIPIENT_PLAN_RESTRICTED), aldri mottakeren eller teksten
+    const code = /^E_[A-Z_]+$/.test(err?.code ?? "") ? err.code : (/\b(E_[A-Z_]+)\b/.exec(err?.message ?? "")?.[1] ?? "unknown");
+    console.error(JSON.stringify({ event: "email-failed", code }));
+    throw new EmailError(code);
+  }
+}
+
+export class EmailError extends Error {
+  constructor(code) {
+    super(`E-post kunne ikke sendes (${code})`);
+    this.name = "EmailError";
+    this.code = code;
+  }
 }
