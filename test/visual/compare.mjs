@@ -46,6 +46,10 @@ const THEMES = ["light", "dark"];
 // tekstnodene fra appen inn i prototypen før skjermbildet, men bare der oppbyggingen er den samme (samme elementer i
 // samme rekkefølge). Er oppbyggingen ulik, blir teksten stående, og avviket vises.
 export const TEXT_FROM_APP = {
+  jury: [
+    [".brand", "Juryen åpner siden med innlogging, ikke en jurylenke med passord (beslutning 0005)"],
+    ["#jInfo", "Poengene er låst fordi gruppen har levert, som juryen ser i appen"],
+  ],
   fjern: [
     ["#rStat", "Koden for salen lages tilfeldig, og antall tilkoblede er ekte (prototypen simulerer 51)"],
     [".n", "Merknaden om prototypen er byttet med hvordan det virker"],
@@ -64,9 +68,18 @@ export const TEXT_FROM_APP = {
   ],
 };
 
+// Elementer som bare finnes i prototypen eller bare i appen, og hvorfor. De skjules før skjermbildet.
+export const PROTOTYPE_ONLY = {
+  jury: [["#jGroups", "Prototypen lar deg bytte jurygruppe. I appen åpner juryen sin egen gruppe etter innloggingen."]],
+};
+export const APP_ONLY = {
+  jury: [["#jBody>form.acts", "Logg ut: juryen logger inn med Google eller lenke på e-post, ikke med jurylenke og passord"]],
+};
+
 // Innhold der appen har flere avsnitt enn prototypen. Hele innholdet (samme elementer og klasser som i prototypen)
 // kopieres inn i prototypen, så stilene sammenlignes med samme tekst.
 export const HTML_FROM_APP = {
+  jury: [["#jBanner", "Merknaden om prototypen er byttet med gruppen som er åpnet (med navnet i fet skrift, som når prototypen åpnes med jurylenken)"]],
   personvern: [["#pvBody", "Erklæringen er utvidet etter vedtak: informasjonskapsler, Google, Resend, «Meld fra», ingen IP-adresser"]],
 };
 
@@ -244,6 +257,7 @@ async function main() {
           for (const [sel] of TEXT_FROM_APP[view.id] ?? []) texts.push([`#v-${view.id} ${sel}`, await app.evaluate(readTexts, `#v-${view.id} ${sel}`)]);
           const htmls = [];
           for (const [sel] of HTML_FROM_APP[view.id] ?? []) htmls.push([`#v-${view.id} ${sel}`, await app.evaluate((q) => document.querySelector(q)?.innerHTML ?? null, `#v-${view.id} ${sel}`)]);
+          for (const [sel] of APP_ONLY[view.id] ?? []) await app.evaluate((q) => document.querySelectorAll(q).forEach((el) => el.style.setProperty("display", "none", "important")), `#v-${view.id} ${sel}`);
           const b = await shot(app, join(out, `${name}-app.png`));
           await actx.close();
 
@@ -254,6 +268,7 @@ async function main() {
           await proto.goto(`${protoUrl}#${view.id}`);
           for (const t of texts) await proto.evaluate(writeTexts, t);
           for (const [sel, h] of htmls) await proto.evaluate(([q, v]) => { const el = document.querySelector(q); if (el && v !== null) el.innerHTML = v; }, [sel, h]);
+          for (const [sel] of PROTOTYPE_ONLY[view.id] ?? []) await proto.evaluate((q) => document.querySelectorAll(q).forEach((el) => el.style.setProperty("display", "none", "important")), `#v-${view.id} ${sel}`);
           const a = await shot(proto, join(out, `${name}-prototype.png`));
           await pctx.close();
 
@@ -276,6 +291,14 @@ async function main() {
       "Tekst fra appen i prototypen (oppbyggingen sammenlignes, teksten er bestemt for appen):",
       "",
       ...Object.entries(TEXT_FROM_APP).flatMap(([v, list]) => list.map(([sel, why]) => `- ${v} \`${sel}\`: ${why}`)),
+      "",
+      "Bare i prototypen (skjult i prototypen):",
+      "",
+      ...Object.entries(PROTOTYPE_ONLY).flatMap(([v, list]) => list.map(([sel, why]) => `- ${v} \`${sel}\`: ${why}`)),
+      "",
+      "Bare i appen (skjult i appen):",
+      "",
+      ...Object.entries(APP_ONLY).flatMap(([v, list]) => list.map(([sel, why]) => `- ${v} \`${sel}\`: ${why}`)),
       "",
       "Innhold fra appen i prototypen (flere avsnitt i appen, samme elementer og klasser):",
       "",

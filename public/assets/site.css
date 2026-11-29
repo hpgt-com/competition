@@ -391,5 +391,14 @@ h1,h2,p,li,td,th{overflow-wrap:break-word}
 #rNow+.k{margin-top:6px}
 #v-fjern .acts{margin:0}
 #rMsg:empty{display:none}
+/* Jury: style-attributtene i prototypen */
+#jWho{display:grid;gap:12px}
+#jWho .f{max-width:340px}
+#jTabs{margin-top:20px}
+#jList{margin-top:14px}
+#jList>.stat{margin:0 0 12px}
+.jtop .btn.sm{margin-top:8px}.jtop .acts{margin-top:8px}.jtop .acts .btn.sm{margin-top:0}
+#jDeliverP{margin-top:20px}
+#jDelStat{margin:0}
 /* Tabeller som rulles for seg: fokus synlig for tastatur */
 .scroll:focus-visible{outline:3px solid var(--acc);outline-offset:2px}

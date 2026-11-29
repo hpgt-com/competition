@@ -672,16 +672,20 @@ async function juryScore(request, env, id) {
   if (form.error) return json(env, form.error, { error: "body" });
   const entry = await env.DB.prepare("SELECT id, category FROM entries WHERE id = ? AND status = 'approved'").bind(id).first();
   const back = (q) => redirect(env, `/jury?g=${group.id}&k=${entry?.category ?? "foto"}&${q}#b-${id}`);
-  if (!entry) return back("feil=Fant%20ikke%20bidraget");
+  const asJson = request.headers.get("accept") === "application/json";
+  if (!entry) return asJson ? json(env, 404, { error: "Fant ikke bidraget" }) : back("feil=Fant%20ikke%20bidraget");
   const member = cleanMember(group, form.value.get("member"));
-  if (!member) return back("feil=Velg%20navnet%20ditt");
+  if (!member) return asJson ? json(env, 400, { error: "Velg navnet ditt" }) : back("feil=Velg%20navnet%20ditt");
   let r;
   try {
     r = await saveScore(env, group, entry, form.value, member, settings);
   } catch {
     r = { error: "Poengene er låst" };
   }
-  const res = back(r.error ? `feil=${encodeURIComponent(r.error)}` : "ok=1");
+  // Lagring fra skriptet (public/assets/js/jury.js) får JSON, skjemaet uten skript sendes tilbake til siden
+  const res = request.headers.get("accept") === "application/json"
+    ? json(env, r.error ? 409 : 200, r.error ? { error: r.error } : { ok: true })
+    : back(r.error ? `feil=${encodeURIComponent(r.error)}` : "ok=1");
   res.headers.append("Set-Cookie", memberCookie(member));
   return res;
 }
