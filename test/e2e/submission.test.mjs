@@ -94,17 +94,17 @@ test("avvisning krever begrunnelse, og deltakeren ser den", async () => {
     const admin = await env.newContext({ extraHTTPHeaders: { "x-test-admin": "admin@example.com" } });
     const ap = await admin.newPage();
     await ap.goto(`${env.origin}/admin/bidrag`);
-    const item = ap.locator("li", { hasText: "Lys over Hinnøya" });
+    const item = ap.locator(".it", { hasText: "Lys over Hinnøya" });
     await item.getByRole("button", { name: "Avvis" }).click();
     await ap.waitForURL(/feil=/);
     assert.match(await ap.textContent("main"), /Skriv en begrunnelse/);
-    await ap.locator("li", { hasText: "Lys over Hinnøya" }).getByLabel("Begrunnelse ved avvisning").fill("Bildet er tatt før 2027.");
-    await ap.locator("li", { hasText: "Lys over Hinnøya" }).getByRole("button", { name: "Avvis" }).click();
+    await ap.locator(".it", { hasText: "Lys over Hinnøya" }).getByLabel("Begrunnelse ved avvisning").fill("Bildet er tatt før 2027.");
+    await ap.locator(".it", { hasText: "Lys over Hinnøya" }).getByRole("button", { name: "Avvis" }).click();
     await ap.waitForURL(/ok=1/);
     await admin.close();
 
     await page.goto(`${env.origin}/mine`);
-    assert.match(await page.textContent("main"), /Avvist[\s\S]*Begrunnelse: Bildet er tatt før 2027\./);
+    assert.match(await page.textContent("main"), /Avvist: Bildet er tatt før 2027\./);
   } finally {
     await context.close();
   }

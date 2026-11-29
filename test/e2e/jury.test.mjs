@@ -44,7 +44,7 @@ async function setSettings(values) {
 async function addGroup(name, email, members) {
   await admin.goto(`${env.origin}/admin/jury`);
   const form = admin.locator("form", { has: admin.getByRole("button", { name: "Legg til gruppen" }) });
-  await form.getByLabel("Navn på gruppen").fill(name);
+  await form.getByLabel("Navn på jurygruppen").fill(name);
   await form.getByLabel(/^E-post/).fill(email);
   await form.getByLabel(/^Medlemmer/).fill(members);
   await form.getByLabel("Film").fill("0");
@@ -53,14 +53,18 @@ async function addGroup(name, email, members) {
   await admin.waitForURL(/ok=1/);
 }
 
-async function score(page, title, values, reason) {
-  const item = page.locator("li", { hasText: title }).first();
+// Juryen lagrer når feltene endres (public/assets/js/jury.js). Navnet velges øverst.
+async function score(page, title, values, reason, member) {
+  if (member) await page.locator("#jMember").selectOption(member);
+  else if (!(await page.locator("#jMember").inputValue())) await page.locator("#jMember").selectOption({ index: 1 });
+  const item = page.locator(".jcard", { hasText: title }).first();
   const inputs = item.locator('input[type="number"]');
   for (let i = 0; i < 4; i++) await inputs.nth(i).fill(String(values[i]));
   await item.getByLabel(/^Begrunnelse/).fill(reason);
-  await item.locator("select").selectOption({ index: 1 });
-  await item.getByRole("button", { name: "Lagre" }).click();
-  await page.waitForURL(/ok=1|feil=/);
+  const saved = page.waitForResponse((r) => r.url().includes("/jury/bidrag/") && r.request().method() === "POST");
+  await item.getByLabel(/^Begrunnelse/).press("Tab");
+  await saved;
+  await page.waitForLoadState("networkidle");
 }
 
 test("jury og internettstemming fra start til låsing", async () => {
@@ -69,7 +73,7 @@ test("jury og internettstemming fra start til låsing", async () => {
   const b = await submitPhoto("bjorn@example.com", "Bjørn", "Midnattsol");
   await admin.goto(`${env.origin}/admin/bidrag`);
   for (const t of ["Nordlys", "Midnattsol"]) {
-    await admin.locator("li", { hasText: t }).getByRole("button", { name: "Godkjenn" }).click();
+    await admin.locator(".it", { hasText: t }).getByRole("button", { name: "Godkjenn" }).click();
     await admin.waitForURL(/ok=1/);
   }
 
@@ -83,12 +87,12 @@ test("jury og internettstemming fra start til låsing", async () => {
   // Internettstemming: Anna ser sitt eget bidrag uten knapp og stemmer på Bjørn
   await a.page.goto(`${env.origin}/stem-nett`);
   assert.match(await text(a.page), /Nordlys[\s\S]*Ditt bidrag/);
-  await a.page.locator("li", { hasText: "Midnattsol" }).getByRole("button", { name: "Stem" }).click();
+  await a.page.locator(".it", { hasText: "Midnattsol" }).getByRole("button", { name: "Stem" }).click();
   await a.page.waitForURL(/ok=1/);
   assert.match(await text(a.page), /Midnattsol[\s\S]*Din stemme/);
-  assert.equal(await a.page.locator("li", { hasText: "Nordlys" }).getByRole("button").count(), 0);
+  assert.equal(await a.page.locator(".it", { hasText: "Nordlys" }).getByRole("button").count(), 0);
   // Stemme på eget bidrag og på ukjente bidrag avvises av serveren
-  const midnattsolId = (await a.page.locator("li", { hasText: "Midnattsol" }).locator('input[name="entry"]').getAttribute("value"));
+  const midnattsolId = (await a.page.locator(".it", { hasText: "Midnattsol" }).locator('input[name="entry"]').getAttribute("value"));
   assert.ok(midnattsolId);
   assert.match(await postForm(a.page, "/stem-nett", { category: "foto", entry: "00000000-0000-0000-0000-000000000000" }), /feil=Ukjent%20bidrag/);
   assert.deepEqual(await cspViolations(a.page), []);
@@ -98,17 +102,18 @@ test("jury og internettstemming fra start til låsing", async () => {
   const j1 = await (await env.newContext()).newPage();
   await loginAs(env, j1, "foto-jury@example.com", "Anne", "/jury");
   await j1.goto(`${env.origin}/jury`);
-  assert.match(await text(j1), /Jury: Fotoklubben/);
+  assert.match(await text(j1), /Åpnet med jurylenken for Fotoklubben/);
   await score(j1, "Nordlys", [9, 8, 9, 7], "Sterkt lys.");
   await score(j1, "Midnattsol", [6, 7, 6, 6], "Fin stemning.");
-  assert.match(await text(j1), /Alle bidrag er vurdert/);
-  await j1.locator("form", { has: j1.getByRole("button", { name: "Lever endelig vurdering" }) }).locator("select").selectOption("Ole");
+  await j1.reload();
+  assert.match(await text(j1), /Alle bidrag i alle kategorier er vurdert/);
+  await j1.locator("#jMember").selectOption("Ole");
   await j1.getByRole("button", { name: "Lever endelig vurdering" }).click();
   await j1.waitForURL(/ok=levert/);
   assert.match(await text(j1), /levert[\s\S]*av Ole og er låst/);
-  assert.equal(await j1.locator("fieldset:disabled").count(), 2, "skjemaene er låst");
+  assert.equal(await j1.locator(".jcard input[type=number]:disabled").count(), 8, "skjemaene er låst");
   // Poengene kan ikke endres etterpå, heller ikke med en forespørsel rett til serveren
-  const action = await j1.locator("form.score").first().getAttribute("action");
+  const action = await j1.locator("form.jcard").first().getAttribute("action");
   const after = await postForm(j1, action, { c1: "1", c2: "1", c3: "1", c4: "1", member: "Anne" });
   assert.match(after, /feil=Poengene%20er%20l%C3%A5st/);
 
@@ -116,13 +121,14 @@ test("jury og internettstemming fra start til låsing", async () => {
   const j2 = await (await env.newContext()).newPage();
   await loginAs(env, j2, "avis-jury@example.com", "Hilde", "/jury");
   await j2.goto(`${env.origin}/jury`);
-  await score(j2, "Nordlys", [5, 5, 5, 5], "Ok.");
-  const mid = j2.locator("li", { hasText: "Midnattsol" }).first();
+  await score(j2, "Nordlys", [5, 5, 5, 5], "Ok.", "Hilde");
+  const mid = j2.locator(".jcard", { hasText: "Midnattsol" }).first();
+  const inh = j2.waitForResponse((r) => r.url().includes("/jury/bidrag/") && r.request().method() === "POST");
   await mid.getByLabel(/Inhabil/).check();
-  await mid.locator("select").selectOption("Hilde");
-  await mid.getByRole("button", { name: "Lagre" }).click();
-  await j2.waitForURL(/ok=1/);
-  await j2.locator("form", { has: j2.getByRole("button", { name: "Lever endelig vurdering" }) }).locator("select").selectOption("Hilde");
+  await inh;
+  await j2.waitForLoadState("networkidle");
+  await j2.reload();
+  await j2.locator("#jMember").selectOption("Hilde");
   await j2.getByRole("button", { name: "Lever endelig vurdering" }).click();
   await j2.waitForURL(/ok=levert/);
   assert.deepEqual(await axe(env, "/jury", { storageState: await j2.context().storageState() }), []);
@@ -141,8 +147,8 @@ test("jury og internettstemming fra start til låsing", async () => {
   await setSettings({ webTo: "2026-01-05T00:00" });
   await j3.goto(`${env.origin}/jury`);
   assert.match(await text(j3), /Perioden stengte/);
-  assert.equal(await j3.locator("fieldset:disabled").count(), 2);
-  const late = await postForm(j3, await j3.locator("form.score").first().getAttribute("action"), { c1: "2", c2: "2", c3: "2", c4: "2", member: "Siri" });
+  assert.equal(await j3.locator(".jcard input[type=number]:disabled").count(), 8);
+  const late = await postForm(j3, await j3.locator("form.jcard").first().getAttribute("action"), { c1: "2", c2: "2", c3: "2", c4: "2", member: "Siri" });
   assert.match(late, /feil=Poengene%20er%20l%C3%A5st/);
 
   await b.page.goto(`${env.origin}/stem-nett`);

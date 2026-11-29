@@ -55,7 +55,7 @@ export function renderVote({ year, cat, categories, state, entries, code, siteke
    <input type="hidden" name="code" value="${code}">
    ${entries.length ? entries.map((e) => {
      const sel = chosen === e.id;
-     return html`<div class="card${sel ? " sel" : ""}"><span class="art ${kind}">${e.image ? html`<img src="/stem-nett/bilde/${e.id}" alt="">` : ""}</span><div><h3>${e.title}</h3><p>${e.by} · ${linkHtml(e.url)}</p><button type="submit" class="btn" name="entry" value="${e.id}"${st.ok ? "" : " disabled"}>${sel ? "Din stemme ✓" : "Stem på dette"}</button></div></div>`;
+     return html`<div class="card${sel ? " sel" : ""}"><span class="art ${kind}">${e.image ? html`<img src="/stem-nett/bilde/${e.id}" alt="">` : ""}</span><div><h3 aria-level="2">${e.title}</h3><p>${e.by} · ${linkHtml(e.url)}</p><button type="submit" class="btn" name="entry" value="${e.id}"${st.ok ? "" : " disabled"}>${sel ? "Din stemme ✓" : "Stem på dette"}</button></div></div>`;
    }) : html`<p class="n">Ingen bidrag i denne kategorien ennå.</p>`}
    ${st.ok ? (testToken ? html`<input type="hidden" name="cf-turnstile-response" value="${testToken}">`
      : html`<div class="cf-turnstile" data-sitekey="${sitekey}" data-action="vote" data-language="nb"></div>`) : ""}
@@ -96,7 +96,7 @@ export function renderScreen() {
   <div class="pause" id="pause"><div><div class="brand" id="pBrand"></div><h2 id="pText">Vi er straks tilbake</h2><p id="pSub"></p></div></div>
   <div class="join" id="join">
    <div class="jqr" id="jQr"></div>
-   <div><h3>Koble til avstemmingen</h3><p id="jText">Skann QR-koden, eller gå til <b id="jUrl">stem.hpgt.com</b> og skriv inn koden.</p><span class="hl">Kode</span><b class="jcode" id="jCode"></b><span class="jconn" id="jConn"></span></div>
+   <div><h3 aria-level="2">Koble til avstemmingen</h3><p id="jText">Skann QR-koden, eller gå til <b id="jUrl">stem.hpgt.com</b> og skriv inn koden.</p><span class="hl">Kode</span><b class="jcode" id="jCode"></b><span class="jconn" id="jConn"></span></div>
   </div>
   <div class="ov" id="ov">
    <div class="ovwrap"><div class="ovm" id="ovMedia"></div><button type="button" class="ovnav prev" id="ovPrev" aria-label="Forrige bidrag">‹</button><button type="button" class="ovnav next" id="ovNext" aria-label="Neste">›</button></div>
@@ -127,7 +127,7 @@ export function renderControl() {
   <div class="seg" id="cTabs"><button type="button" data-cat="foto">Foto</button><button type="button" data-cat="film">Film</button><button type="button" data-cat="reels">Reels</button></div>
   <div class="grid2">
    <div class="panel">
-    <h3>Gang i kåringen</h3>
+    <h3 aria-level="2">Gang i kåringen</h3>
     <div class="stat" id="cStat">Kobler til …</div>
     <p class="msg" id="cMsg" role="status"></p>
     <div class="acts">
@@ -154,7 +154,7 @@ export function renderControl() {
     <p class="n">Tilkoblet teller telefoner som er inne på stemmesiden med koden fra salen. «Nullstill stemmene» sletter stemmene fra salen i kategorien, og bare før avsløringen. Når avsløringen har startet, er poengene og stemmene låst.</p>
    </div>
    <div class="panel">
-    <h3>Formel</h3>
+    <h3 aria-level="2">Formel</h3>
     <div class="seg" id="cMode"><button type="button" data-mode="rank">Plassering</button><button type="button" data-mode="hybrid">Kombinert</button><button type="button" data-mode="prop">Proporsjonal</button></div>
     <p class="stat" id="cWl"></p>
     <label for="cW" class="stat">Jury</label>
@@ -167,14 +167,14 @@ export function renderControl() {
   </div>
   <div class="grid2">
    <div class="panel">
-    <h3>Klar for visning</h3>
+    <h3 aria-level="2">Klar for visning</h3>
     <p class="n">Storskjermen laster ned filene til bidragene i kategorien når den er klargjort, så presentasjonen tåler at nettet faller ut. Resten hentes fra nettet når de vises.</p>
     <ul class="chk" id="cReady"></ul>
     <div class="acts"><button type="button" class="btn" id="cPrep">Klargjør for visning</button></div>
     <p class="msg" id="cPrepMsg" role="status"></p>
    </div>
    <form class="panel" id="cManualP">
-    <h3>Reserve: stemmer for hånd</h3>
+    <h3 aria-level="2">Reserve: stemmer for hånd</h3>
     <p class="n">Hvis stemmingen på mobil svikter, tell håndsopprekning eller lapper og skriv inn tallene her. Erstatter stemmene i denne kategorien og logges.</p>
     <div class="scroll" tabindex="0" role="region" aria-label="Stemmer for hånd"><table><thead><tr><th>Bidrag</th><th class="n">Salen</th><th class="n">Internett</th></tr></thead><tbody id="cManual"></tbody></table></div>
     <div class="acts"><button type="submit" class="btn" id="cManualGo" disabled>Bruk disse tallene</button></div>
@@ -182,12 +182,12 @@ export function renderControl() {
    </form>
   </div>
   <div class="panel">
-   <h3>Premier i denne kategorien</h3>
+   <h3 aria-level="2">Premier i denne kategorien</h3>
    <p class="n">Vises under hver plass på pallen. Samme felt som under Admin → Innstillinger.</p>
    <div class="form" id="cPrizes"></div>
   </div>
   <div class="panel">
-   <h3>Fasit for konferansier</h3>
+   <h3 aria-level="2">Fasit for konferansier</h3>
    <p class="n" id="cFasitN">Hele resultatet, også det som ikke er avslørt ennå. Ikke vis denne siden på storskjermen.</p>
    <div class="scroll" tabindex="0" role="region" aria-label="Fasit"><table><thead><tr><th>Bidrag</th><th class="n">Jurysum</th><th class="n">Jurypoeng</th><th class="n">Nettstemmer</th><th class="n">Nettpoeng</th><th class="n">Salstemmer</th><th class="n">Salpoeng</th><th class="n">Sum</th></tr></thead><tbody id="cTable"></tbody></table></div>
   </div>

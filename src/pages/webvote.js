@@ -31,7 +31,7 @@ export function renderWebVote({ settings, user, category, entries, votes, phase,
    <div id="nList">${entries.length === 0 ? html`<p class="n">Ingen bidrag i denne kategorien.</p>` : entries.map((e) => {
      const mine = e.user_id === user.id;
      const chosen = votes[category] === e.id;
-     return html`<div class="it"><span>${e.file_type.startsWith("image/") ? html`<img src="/stem-nett/bilde/${e.id}" alt="" loading="lazy">` : ""}</span><div><h3>${e.title}</h3><p>${e.user_name}${e.url ? html` · <a href="${e.url}" target="_blank" rel="noopener noreferrer">${linkLabel(e.url)} ↗</a>` : ""}</p></div><div class="acts">${mine
+     return html`<div class="it"><span>${e.file_type.startsWith("image/") ? html`<img src="/stem-nett/bilde/${e.id}" alt="" loading="lazy">` : ""}</span><div><h3 aria-level="2">${e.title}</h3><p>${e.user_name}${e.url ? html` · <a href="${e.url}" target="_blank" rel="noopener noreferrer">${linkLabel(e.url)} ↗</a>` : ""}</p></div><div class="acts">${mine
        ? html`<span class="stat">Ditt bidrag</span>`
        : html`<form method="post" action="/stem-nett"><input type="hidden" name="category" value="${category}"><input type="hidden" name="entry" value="${e.id}"><button type="submit" class="btn sm${chosen ? " main" : ""}" aria-pressed="${chosen ? "true" : "false"}">${chosen ? "Din stemme" : "Stem"}</button></form>`}</div></div>`;
    })}</div>

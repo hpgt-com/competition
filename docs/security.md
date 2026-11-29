@@ -34,12 +34,12 @@ innebygd skript, publiseres ikke, og er bare fasit for oppførsel.
 | `/api/entries`, `/api/entries/:id/parts`, `/api/entries/:id/parts/:n`, `/api/entries/:id/complete` | `POST`, `GET`, `PUT` | Krever økt og eget bidrag. Frist og maks per kategori kontrolleres på serveren. Hver del må ha nøyaktig avtalt størrelse |
 | `/admin/bidrag`, `/admin/bidrag/:id`, `/admin/bidrag/:id/fil` | `GET`, `POST` | Cloudflare Access foran, og Workeren kontrollerer JWT-en (signatur, utsteder, AUD, utløp). Uten Access-oppsett svarer admin 503 |
 
-| `/jury`, `/jury/bidrag/:id`, `/jury/bidrag/:id/fil`, `/jury/lever` | `GET`, `POST` | Krever økt med e-postadressen til en jurygruppe. Bare godkjente bidrag i kategoriene gruppen vurderer. Låst etter levering (også med triggere i D1) og når perioden stenger |
-| `/stem-nett`, `/stem-nett/bilde/:id` | `GET`, `POST` | Krever økt. Én stemme per kategori, ikke på egne bidrag, bare mens perioden er åpen. Bilder vises først når stemmingen har åpnet. Ingen resultater vises |
+| `/jury`, `/jury/bidrag/:id`, `/jury/bidrag/:id/fil`, `/jury/lever` | `GET`, `POST` | Krever økt med e-postadressen til en jurygruppe. Bare godkjente bidrag i kategoriene gruppen vurderer. Låst etter levering (også med triggere i D1) og når perioden stenger. Skriptet lagrer et kort når et felt endres, med `Accept: application/json` og samme `Origin`-krav, og får JSON tilbake |
+| `/stem-nett`, `/stem-nett/bilde/:id` | `GET`, `POST` | Siden viser status uten innlogging. Å stemme krever økt: én stemme per kategori, ikke på egne bidrag, bare mens perioden er åpen. Bildene til godkjente bidrag vises uten innlogging fra internettstemmingen åpner (da kan alle som logger inn, se dem), også på stemmesiden i salen. Ingen resultater vises |
 | `/admin/jury`, `/admin/innstillinger`, `/admin/logg` | `GET`, `POST` | Som `/admin/bidrag`. Innstillingene kontrolleres før lagring. Administratorene ser bare totalen av stemmer på nett |
 
-| `/stem`, `/ws/stem` | `GET`, `POST` | Stemming i salen: kode per kategori, Turnstile første gang en mobil stemmer, økt i `s` (Path=/stem), grenser per økt (6 på 10 s), per IP (600 stemmer og 600 forbindelser på 10 s, salen deler IP) og for feil kode (20 i minuttet per IP). IP-adressene holdes bare i minnet i `VoteRoom` som SHA-256. Stengt når avsløringen starter eller nedtellingen er ute |
-| `/skjerm`, `/skjerm/qr.svg`, `/skjerm/fil/:id`, `/kontroll`, `/fjernkontroll`, `/ws/skjerm`, `/api/show`, `/api/show/ready` | `GET`, `POST` | Access og kontroll av JWT. Storskjermen har egen CSP med `blob:` for bilder og video fra Cache Storage. Klientene på WebSocket kan bare sende `ping`, og store eller hyppige meldinger lukker forbindelsen |
+| `/stem`, `/ws/stem` | `GET`, `POST` | Stemming i salen: én kode for salen hele kvelden, som aldri sendes til mobilene (serveren sammenligner), Turnstile første gang en mobil stemmer, økt i `s` (Path=/stem), grenser per økt (6 på 10 s), per IP (600 stemmer og 600 forbindelser på 10 s, salen deler IP) og for feil kode (20 i minuttet per IP). IP-adressene holdes bare i minnet i `VoteRoom` som SHA-256. Stengt når avsløringen starter eller nedtellingen er ute |
+| `/skjerm`, `/skjerm/qr.svg`, `/skjerm/fil/:id`, `/kontroll`, `/fjernkontroll`, `/ws/skjerm`, `/api/show`, `/api/show/ready`, `/api/show/settings` | `GET`, `POST` | Access og kontroll av JWT. `/api/show/settings` lagrer formel, vekter, avkrysninger og premier fra Kåring i innstillingene, med samme kontroll og logg som under Admin. Storskjermen har egen CSP med `blob:` for bilder og video fra Cache Storage. Klientene på WebSocket kan bare sende `ping`, og store eller hyppige meldinger lukker forbindelsen |
 
 | `/admin/publiser`, `/api/admin/publish`, `/admin/aar`, `/admin/sikkerhetskopi`, `/admin/gjenopprett`, `/admin/slett`, `/admin/nullstill` | `GET`, `POST` | Access. Publiseringen tar bare imot JPEG-bilder med stiene appen selv har beregnet. Gjenoppretting bare inn i en tom database. Sletting og nullstilling krever at ordet skrives inn |
 
@@ -55,7 +55,7 @@ Alle forespørsler som endrer noe, krever `Origin` fra egen side. Kroppen leses 
 ### Testmodus
 
 Ende-til-ende-testene starter Workeren med `--var E2E_TEST_MODE:1`. Da godtar Turnstile tokenet `test-pass`, og admin
-godtar e-posten i `X-Test-Admin`. Innloggingen med Google godtar koden «test.» fulgt av påstandene, uten nettverk, men sjekker dem som ellers. «Meld fra» skriver saken til konsollen i stedet for å sende den til GitHub. Modusen virker bare når forespørselen gjelder `localhost` eller `127.0.0.1`
+godtar e-posten i `X-Test-Admin`. Den visuelle sammenligningen setter klokken for datoene i innstillingene med `X-Test-Now`. Innloggingen med Google godtar koden «test.» fulgt av påstandene, uten nettverk, men sjekker dem som ellers. «Meld fra» skriver saken til konsollen i stedet for å sende den til GitHub. Modusen virker bare når forespørselen gjelder `localhost` eller `127.0.0.1`
 (`src/worker/http.js`), og bygget stopper hvis `E2E_TEST_MODE` står i `wrangler.jsonc`.
 
 Andre metoder gir 405 med `Allow`, og ukjente stier under `/api/` gir 404 uten detaljer

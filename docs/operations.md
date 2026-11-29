@@ -137,9 +137,9 @@ nytt når som helst.
 | Når | Hva |
 |---|---|
 | Uka før | Generalprøve og lasttest mot testmiljøet: `npm run test:load` lokalt, og med ekte mobiler mot konkurranse-test.hpgt.com gjennom alle tre kategoriene |
-| Samme dag | Åpne `/skjerm` på PC-en ved storskjermen. For hver kategori: velg kategorien i `/kontroll` og trykk «Klargjør kategorien». Vent til «Klar for visning» viser alle filene lastet ned |
-| Per kategori | «Åpne stemmingen» viser QR-koden og koden. «Neste» viser bidragene ett og ett. «Steng om 30 s» starter nedtellingen. «Start avsløringen» stenger salen og låser poengene. Så juryen gruppe for gruppe, internett og salen fra lavest til høyest, og podiet |
-| Underveis | «Angre» går ett steg tilbake i visningen (ikke i poengene). «Pause» viser logoen. Klikkeren (pil eller Page Up/Down, B for pause) virker på PC-en med `/skjerm` eller `/kontroll` |
+| Samme dag | Åpne `/skjerm` på PC-en ved storskjermen. For hver kategori: velg kategorien i Kåring (`/kontroll`) og trykk «Klargjør for visning». Vent til «Klar for visning» viser alle filene lastet ned |
+| Per kategori | «Åpne stemmingen» lager koden for salen første gang (én kode hele kvelden) og viser QR-koden. «Neste» viser bidragene ett og ett («Forrige bidrag», «Vis bidragene på nytt» og «Hopp over presentasjonen» før avsløringen). «Steng stemmingen om» starter nedtellingen, og «Avbryt nedtelling» stopper den. «Steng stemmingen og start juryen» låser poengene. Så juryen gruppe for gruppe («Vis hele juryen» hopper fram), internett og salen fra lavest til høyest, og pallen |
+| Underveis | «Angre siste steg» går ett steg tilbake i visningen (ikke i poengene). Fjernkontrollen har stor QR-kode, pause og alle vinnere. Klikkeren (pil eller Page Up/Down, B for pause, Q for QR-kode, V for alle vinnere, F for fullskjerm) virker på PC-en med `/skjerm` eller `/kontroll`. Formel, vekter og premier kan endres i Kåring og lagres i innstillingene. Fanfaren spilles på maskinen der den er slått på |
 | Hvis mobilene svikter | Tell med håndsopprekning og legg inn tallene under «Stemmer for hånd» før avsløringen. Det logges, og resultatet merkes |
 
 Poengene regnes én gang, når avsløringen starter, og tallene fra salen lagres i D1 (`hall_tallies`). Starten på
@@ -269,4 +269,10 @@ npm run dev          # bygger, kjører migreringene lokalt og starter wrangler d
 npm run build
 npm test
 npm run test:e2e     # krever bygget. CHROMIUM_PATH=<sti> bruker en installert Chromium
+npm run test:visual  # skjermbildene mot prototypen, i test/visual/out/
+node scripts/seed-sample.mjs --local   # eksempeldataene fra prototypen i den lokale databasen
 ```
+
+Testmiljøet fylles med de samme eksempeldataene med `node scripts/seed-sample.mjs --staging --yes` (krever
+`CLOUDFLARE_API_TOKEN` med D1 og R2 for testmiljøet). Alt i databasen der slettes først. Stemmene fra salen legges inn
+under Kåring → «Reserve: stemmer for hånd», med tallene skriptet skriver ut.

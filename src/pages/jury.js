@@ -7,9 +7,13 @@ import { isComplete } from "../worker/jury.js";
 
 
 export function renderJuryNoGroup(email) {
-  return html`<h1>Jury</h1><p class="notice error" role="alert">${email} er ikke registrert for en jurygruppe. Logg inn med
-    e-postadressen arrangøren har registrert for gruppen din, eller kontakt arrangøren.</p>
-    <form method="post" action="/logg-ut"><button type="submit" class="secondary">Logg ut</button></form>`;
+  return html`<section class="view on" id="v-jury">
+ <div class="ctl">
+  <div><div class="brand">Jury</div><h1>Juryens poeng</h1></div>
+  <div class="banner bad" role="alert">${email} er ikke registrert for en jurygruppe. Logg inn med e-postadressen arrangøren har registrert for gruppen din, eller kontakt arrangøren.</div>
+  <form method="post" action="/logg-ut" class="acts"><button type="submit" class="btn">Logg ut</button></form>
+ </div>
+</section>`;
 }
 
 // Tidspunkt som i prototypen (fmtDate): «25.11. kl. 19:40», norsk tid
@@ -58,13 +62,13 @@ export function renderJury({ settings, group, groups, category, entries, scores,
        const sum = sc.inhabil ? html`–<small>Inhabil, teller ikke</small>`
          : v == null ? html`${[sc.c1, sc.c2, sc.c3, sc.c4].reduce((a, b) => a + (b || 0), 0)}/40<small>Mangler poeng</small>`
          : html`${v}/40<small>Plass ${1 + sums.filter((o) => o != null && o > v).length} hos ${group.name}</small>`;
-       return html`<form class="jcard" method="post" action="/jury/bidrag/${e.id}?g=${group.id}" data-entry="${e.id}"><div class="jtop"><span class="jt">${e.file_type.startsWith("image/") ? html`<img src="${file}&vis=1" alt="" loading="lazy">` : ""}</span><div><h3>${e.title}</h3>${link && kind !== "foto"
+       return html`<form class="jcard" method="post" action="/jury/bidrag/${e.id}?g=${group.id}" data-entry="${e.id}"><div class="jtop"><span class="jt">${e.file_type.startsWith("image/") ? html`<img src="${file}&vis=1" alt="" loading="lazy">` : ""}</span><div><h3 aria-level="2">${e.title}</h3>${link && kind !== "foto"
          ? html`<p>${e.user_name}</p><div class="acts"><a class="btn sm main" href="${link.url}" target="_blank" rel="noopener noreferrer">Se på ${link.label} ↗</a><a class="btn sm" href="${file}" target="_blank">Originalfilen</a></div>`
          : html`<p>${e.user_name} · ${linkHtml(e.url)}</p><a class="btn sm" href="${file}" target="_blank">Se bidraget</a>`}</div><div class="jsum${!sc.inhabil && v == null ? " miss" : ""}" data-sum="${e.id}">${sum}</div></div><div class="crit">${cat.criteria.map((c, k) => html`<label>${c}<input type="number" name="c${k + 1}" min="1" max="10" step="1" inputmode="numeric" value="${sc[`c${k + 1}`] ?? ""}"${d ? html` disabled` : ""}></label>`)}</div><label class="f">Begrunnelse (vises på storskjermen)<textarea name="reason" rows="2" maxlength="220"${d ? html` disabled` : ""}>${sc.reason ?? ""}</textarea></label><label class="inh"><input type="checkbox" name="inhabil" value="1"${sc.inhabil ? html` checked` : ""}${dis ? html` disabled` : ""}> Inhabil for dette bidraget</label>${locked ? "" : html`<noscript><div class="acts"><label class="f">Navn${memberSelect(`m-${e.id}`)}</label><button type="submit" class="btn sm">Lagre</button></div></noscript>`}</form>`;
      })
      : html`<p class="n">Ingen bidrag i denne kategorien ennå.</p>`}</div>
    <form class="panel" id="jDeliverP" method="post" action="/jury/lever?g=${group.id}">
-    <h3>Lever endelig vurdering</h3>
+    <h3 aria-level="2">Lever endelig vurdering</h3>
     <p class="stat" id="jDelStat">${group.deliveredAt ? `Levert ${shortDate(group.deliveredAt)} av ${group.deliveredBy}.`
       : missing ? `${missing} vurderinger mangler i alle kategorier til sammen. Bidrag merket inhabil teller som ferdige.`
       : "Alle bidrag i alle kategorier er vurdert. Klar til levering."}</p>

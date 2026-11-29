@@ -413,5 +413,28 @@ label[for=cW]{display:block;margin-top:8px}label[for=cN]{display:block}
 #cFasitN{margin:0 0 8px}
 #cManual input[data-kind=hall]{width:6em}#cManual input[data-kind=web]{width:7em}
 #cPrizes{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+/* Admin: fanene som segmenter, og skjemaene i kortene */
+#v-admin .seg{margin:0}
+#v-admin .panel>.stat:first-of-type{margin:0 0 12px}
+.gform{display:grid;gap:10px}
+.crit3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.it img{width:100%;height:100%;object-fit:cover;display:block}
+.decide{display:grid;gap:8px;margin-top:8px}
+.settings{display:grid;gap:20px}
+fieldset.form{border:0;padding:0;margin:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:2px 16px}
+fieldset.form legend{padding:0;margin-bottom:6px}
+#aPrizes input,.settings td input{min-width:150px}
+td.nowrap{white-space:nowrap}
+.preview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:16px;font-size:13px}
+details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+/* Deltaker etter innlogging: skjemaet og «Mine bidrag» (style-attributtene i prototypen) */
+.dform,#dConfirm{display:grid;gap:12px}
+.dform h3{margin:0}
+.dform .cats{border:0;padding:0;margin:0;display:grid;gap:0}
+.dform .cats legend{padding:0;margin-bottom:4px}
+ul.finfo{list-style:none;margin:0}
+#dMinePanel{margin-top:16px}
+#progress .acts{margin-top:8px}
+#progress .stat{margin:6px 0 0}
 /* Tabeller som rulles for seg: fokus synlig for tastatur */
 .scroll:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
