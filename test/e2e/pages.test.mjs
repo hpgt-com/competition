@@ -8,6 +8,7 @@ const PAGES = [
   { path: "/", status: 200, heading: "Foto- og videokonkurransen" },
   { path: "/regler", status: 200, heading: "Regler for Foto- og videokonkurransen 2027" },
   { path: "/personvern", status: 200, heading: "Personvernerklæring for Foto- og videokonkurransen 2027" },
+  { path: "/meld-fra", status: 200, heading: "Meld fra" },
   { path: "/finnes-ikke", status: 404, heading: "Fant ikke siden" },
 ];
 

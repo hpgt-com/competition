@@ -23,13 +23,16 @@ export function renderPrivacy(s) {
       <li><strong>Stemmer i salen:</strong> lagres uten navn. Telefonen får en midlertidig nøkkel som bare brukes den
         kvelden.</li>
       <li><strong>Arrangøren:</strong> hvem som har gjort endringer, i en logg.</li>
+      <li><strong>Meld fra:</strong> hva det gjelder, hvilken side, meldingen din og e-post hvis du vil ha svar. Det blir en
+        sak i et lukket arkiv hos GitHub, som bare de som har ansvaret for konkurransen og nettsidene, kan lese. Saken
+        slettes når den er ferdig behandlet og ikke trengs lenger.</li>
     </ul>
     <p>IP-adresser lagres ikke. De brukes bare i minnet for å begrense misbruk, og forsvinner etter kort tid.</p>
 
     <h2>Informasjonskapsler</h2>
     <p>Siden bruker bare informasjonskapsler som trengs: én for innloggingen og én for stemmingen. De brukes ikke til
       sporing eller statistikk. Cloudflare Turnstile, som skiller mennesker fra roboter, kan sette sin egen
-      informasjonskapsel når du logger inn eller stemmer.</p>
+      informasjonskapsel når du logger inn, stemmer eller melder fra.</p>
 
     <h2>Hvorfor</h2>
     <p>For å gjennomføre konkurransen, kontakte deltakere og vinnere, hindre juks og vise bidragene på kåringen.
@@ -44,7 +47,10 @@ export function renderPrivacy(s) {
 
     <h2>Hvem som har tilgang</h2>
     <p>De som administrerer konkurransen for klubben. Juryen ser bidragene, men ikke e-postadresser. Løsningen driftes hos
-      Cloudflare som databehandler for klubben. Databasen ligger i EU. E-post sendes med Cloudflare Email Service.</p>
+      Cloudflare som databehandler for klubben. Databasen ligger i EU. E-post sendes med Cloudflare Email Service.
+      Meldinger fra «Meld fra» lagres hos GitHub. Cloudflare og GitHub er amerikanske selskaper, så opplysninger kan bli
+      overført til USA, under EUs rammeverk for overføring av personopplysninger til USA (EU–US Data Privacy
+      Framework).</p>
 
     <h2>Dine rettigheter</h2>
     <p>Du kan be om innsyn i, retting av eller sletting av opplysningene om deg, og du kan be om at navnet ditt fjernes fra

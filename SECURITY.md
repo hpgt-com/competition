@@ -2,8 +2,9 @@
 
 ## Rapportere et sikkerhetsproblem
 
-Ikke opprett en offentlig issue. Bruk **Report a vulnerability** under fanen **Security** i dette repoet, så
-bare vedlikeholderne ser rapporten. Beskriv hva du fant, hvordan det kan gjenskapes, og hva det påvirker. Vi svarer
+Ikke opprett en offentlig issue. Bruk skjemaet [Meld fra](https://konkurranse.hpgt.com/meld-fra) og velg
+«Sikkerhetsproblem», eller **Report a vulnerability** under fanen **Security** i dette repoet. Begge går bare til
+vedlikeholderne. Beskriv hva du fant, hvordan det kan gjenskapes, og hva det påvirker. Vi svarer
 så fort vi kan, men dette er et frivillig klubbprosjekt.
 
 Rapporten kan skrives på norsk eller engelsk.
