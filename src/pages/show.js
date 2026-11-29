@@ -2,34 +2,68 @@
 // (public/assets/js/) med oppdateringer over WebSocket. Stemmesiden for salen virker også uten JavaScript.
 import { html } from "./html.js";
 
-// Turnstile vises alltid mens stemmingen er åpen: serveren sjekker tokenet bare første gang en mobil stemmer, men
-// widgeten fornyer klareringen (forhåndsklarering), så brannmurregelen for stemmer ikke stopper en mobil som endrer
-// stemmen etter at klareringen har gått ut (docs/competition.md i hpgt-com/operations).
-export function renderVote({ info, code, sitekey, testToken, chosen, msg }) {
-  const turnstile = true;
-  return html`
-    <h1>Stem</h1>
-    ${msg ? html`<p class="notice ${msg.kind}" role="${msg.kind === "error" ? "alert" : "status"}">${msg.text}</p>` : ""}
-    <div id="vote-live" data-cat="${info.cat}" data-open="${info.open ? "1" : "0"}">
-    ${info.open
-      ? html`<form method="post" action="/stem" class="form">
-          <label for="code">Kode fra storskjermen</label>
-          <input id="code" name="code" inputmode="numeric" autocomplete="off" pattern="[0-9 ]{6,7}" maxlength="7" required value="${code}">
-          <fieldset><legend>Velg bidraget du liker best</legend>
-            ${info.entries.map((e) => html`<label class="choice"><input type="radio" name="entry" value="${e.id}" required${e.id === chosen ? html` checked` : ""}>
-              <span><strong>${e.title}</strong> · ${e.by}</span></label>`)}
-          </fieldset>
-          ${turnstile ? (testToken ? html`<input type="hidden" name="cf-turnstile-response" value="${testToken}">`
-            : html`<div class="cf-turnstile" data-sitekey="${sitekey}" data-action="vote" data-language="nb"></div>`) : ""}
-          <button type="submit">${chosen ? "Endre stemmen" : "Stem"}</button>
-        </form>
-        <p class="hint">Du kan endre stemmen til stemmingen stenger. Én stemme per mobil.</p>`
-      : html`<p class="notice">Stemmingen er ikke åpen akkurat nå. Siden oppdateres når den åpner.</p>
-        <p><a href="/stem">Oppdater</a></p>`}
-    </div>
-    ${turnstile && info.open && !testToken ? html`<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>` : ""}
-    <script type="module" src="/assets/js/vote.js"></script>
-  `;
+const KIND = { foto: "foto", film: "film", reels: "reels" };
+const mmss = (ms) => {
+  const t = Math.ceil(ms / 1000);
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+};
+export const linkInfo = (url) => {
+  if (!/^https:\/\//i.test(url ?? "")) return null;
+  const h = url.toLowerCase();
+  return { url, label: /youtu\.?be/.test(h) ? "YouTube" : /instagram\.com/.test(h) ? "Instagram" : "Bilde/lenke" };
+};
+// Lenken under tittelen på kortene, som linkHTML i prototypen
+export const linkHtml = (url) => {
+  const l = linkInfo(url);
+  return l ? html`<a href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label === "Bilde/lenke" ? "Åpne bildet" : `Se på ${l.label}`} ↗</a>` : "Ingen lenke ennå";
+};
+
+// Statusteksten i salen, som renderVote i prototypen (modus «sal»)
+export function hallStatus({ phase, open, closeAt, codeOk }, now = Date.now()) {
+  const closed = phase === "open" && !!closeAt && now >= closeAt;
+  const needCode = !codeOk && phase === "open";
+  if (closed) return { ok: false, text: "Stemmingen er stengt. Følg med på storskjermen!" };
+  if (phase === "open" && closeAt && codeOk) return { ok: true, text: `Stemmingen stenger om ${mmss(closeAt - now)}. Én stemme per kategori, og du kan endre den til nedtellingen er ferdig.` };
+  if (needCode) return { ok: false, needCode, text: "Stemmingen er åpen. Skriv inn koden fra storskjermen for å stemme." };
+  if (open && codeOk) return { ok: true, text: "Stemmingen er åpen. Én stemme per kategori, og du kan endre den helt til stemmingen stenger." };
+  if (phase === "ready") return { ok: false, text: "Stemmingen i salen åpner når bidragene i denne kategorien er vist på storskjermen." };
+  return { ok: false, text: "Stemmingen er stengt. Følg med på storskjermen!" };
+}
+
+// Visningen «Stem (mobil)» i prototypen, modus «Jeg er i salen». Alle kortene ligger i ett skjema, og knappen på
+// kortet sender bidraget. Turnstile vises mens stemmingen er åpen: serveren sjekker tokenet bare første gang en mobil
+// stemmer, men widgeten fornyer klareringen (forhåndsklarering), så brannmurregelen for stemmer ikke stopper en mobil
+// som endrer stemmen etter at klareringen har gått ut (docs/competition.md i hpgt-com/operations).
+export function renderVote({ year, cat, categories, state, entries, code, sitekey, testToken, chosen, msg, now = Date.now() }) {
+  const st = hallStatus(state, now);
+  const kind = KIND[cat];
+  return html`<section class="view on" id="v-stem" data-cat="${cat}" data-open="${state.open ? "1" : "0"}">
+ <div class="vote">
+  <div class="brand">Harstad Hang- og Paragliderklubb</div>
+  <h1 id="vTitle">Kåring ${year}</h1>
+  <nav class="seg" id="vMode" aria-label="Hvor du stemmer"><a class="on" href="/stem" aria-current="page">Jeg er i salen</a><a href="/stem-nett">Jeg stemmer på nett</a></nav>
+  <nav class="seg" id="vTabs" aria-label="Kategorier">${categories.map((k) => html`<a${k.id === cat ? html` class="on" aria-current="page"` : ""} href="/stem?kat=${k.id}">${k.name}</a>`)}</nav>
+  <div class="status${st.ok ? " open" : ""}" id="vStatus" role="status">${st.text}</div>
+  ${msg ? html`<p class="msg" role="${msg.kind === "error" ? "alert" : "status"}">${msg.text}</p>` : ""}
+  ${st.needCode ? html`<form class="panel codeform" id="vCodeForm" method="get" action="/stem" autocomplete="off">
+   <label class="f" for="vCode">Skriv inn koden som står på storskjermen</label>
+   <input type="text" id="vCode" name="k" inputmode="numeric" maxlength="7" placeholder="123 456" pattern="[0-9 ]{6,7}" required>
+   <input type="hidden" name="kat" value="${cat}">
+   <button type="submit" class="btn main">Fortsett</button>
+  </form>` : ""}
+  <form class="cards" id="vCards" method="post" action="/stem">
+   <input type="hidden" name="code" value="${code}">
+   ${entries.length ? entries.map((e) => {
+     const sel = chosen === e.id;
+     return html`<div class="card${sel ? " sel" : ""}"><span class="art ${kind}">${e.image ? html`<img src="/stem-nett/bilde/${e.id}" alt="">` : ""}</span><div><h3>${e.title}</h3><p>${e.by} · ${linkHtml(e.url)}</p><button type="submit" class="btn" name="entry" value="${e.id}"${st.ok ? "" : " disabled"}>${sel ? "Din stemme ✓" : "Stem på dette"}</button></div></div>`;
+   }) : html`<p class="n">Ingen bidrag i denne kategorien ennå.</p>`}
+   ${st.ok ? (testToken ? html`<input type="hidden" name="cf-turnstile-response" value="${testToken}">`
+     : html`<div class="cf-turnstile" data-sitekey="${sitekey}" data-action="vote" data-language="nb"></div>`) : ""}
+  </form>
+ </div>
+</section>
+${st.ok && !testToken ? html`<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>` : ""}
+<script type="module" src="/assets/js/vote.js"></script>`;
 }
 
 export function renderScreen() {

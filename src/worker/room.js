@@ -95,6 +95,20 @@ export class VoteRoom extends DurableObject {
     };
   }
 
+  // Stemmesiden i salen: fasen per kategori, og om koden mobilen har, er riktig. Koden sendes aldri til mobilen.
+  async hallInfo(code, now = Date.now()) {
+    const st = this.state();
+    return {
+      cat: st.cat,
+      cats: Object.fromEntries(Object.entries(st.cats).map(([id, c]) => [id, {
+        phase: c.phase,
+        open: hallOpen(c, now),
+        closeAt: c.closeAt ?? null,
+        codeOk: !!c.code && code === c.code,
+      }])),
+    };
+  }
+
   async vote({ sid, ipKey, code, entry, verified }) {
     if (!this.hit(`ip:${ipKey}`, LIMITS.requestsPerIp)) return { status: 429, error: "Mange stemmer fra samme nett. Prøv igjen om litt." };
     const st = this.state();

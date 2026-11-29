@@ -371,5 +371,21 @@ h1,h2,p,li,td,th{overflow-wrap:break-word}
 #rgTitle,#pvTitle{font-size:40px}
 .docbar .msg{margin:0}
 .docbody .scroll{margin:8px 0 14px}.docbody .scroll>table{margin:0}
+/* Deltaker: style-attributtene i prototypen (#v-deltaker .vote, #dLogin og knappene) */
+#v-deltaker .vote{max-width:640px}
+#dLogin{display:grid;gap:12px}
+#dLogin .stat,#dLogin .acts,#dLogin .msg{margin:0}
+/* Stem på nett: style-attributtene i prototypen */
+#v-nett .vote{max-width:720px}
+#nLogin{display:grid;gap:12px;margin-top:12px}
+#nLogin .stat,#nLogin .acts{margin:0}
+#nTabs{margin-top:12px}
+/* Segmenter med lenker: knappene i .seg i prototypen blir lenker der valget er en egen side (kategori, sal eller nett) */
+.seg a{flex:1;min-height:44px;border-radius:9px;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);padding:0 6px}
+.seg a.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+/* Stem (mobil): style-attributtene i prototypen. Meldingen etter en stemme står over kortene. */
+#vMode{margin-bottom:10px}
+#vCodeForm .msg{margin:0}
+#v-stem .msg{margin:0 0 8px}
 /* Tabeller som rulles for seg: fokus synlig for tastatur */
 .scroll:focus-visible{outline:3px solid var(--acc);outline-offset:2px}

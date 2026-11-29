@@ -16,29 +16,29 @@ const catName = (id) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
 
 const message = (msg) => (msg ? html`<p class="notice ${msg.kind}" role="${msg.kind === "error" ? "alert" : "status"}">${msg.text}</p>` : "");
 
+// Visningen «Deltaker» i prototypen før innlogging (#dLogin). Innloggingen er Google eller lenke på e-post (beslutning
+// 0002 og 0006), ikke passord.
 export function renderLogin(s, { sitekey, testToken, msg, next = "", closed = false, google = false }) {
-  return html`
-    <h1>Logg inn</h1>
-    ${message(msg)}
-    <p>Du logger inn med en lenke vi sender til e-posten din. Du trenger ikke passord.
-      ${closed ? html`Fristen for innsending gikk ut ${formatDate(s.deadline)}, men du kan fortsatt se bidragene dine.` : html`Fristen for innsending er ${formatDate(s.deadline)}.`}</p>
-    ${google ? html`<p><a class="button google" href="/logg-inn/google${next ? html`?neste=${encodeURIComponent(next)}` : ""}">Logg inn med Google</a></p>
-      <p class="hint">Eller få en lenke på e-post:</p>` : ""}
-    <form method="post" action="/logg-inn/epost" class="form">
-      <label for="name">Navn <span class="hint">(vises med bidraget ditt)</span></label>
-      <input id="name" name="name" autocomplete="name" maxlength="100" required>
-      <label for="email">E-post</label>
-      <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
-      <div class="hp" aria-hidden="true"><label for="website">Nettside</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
-      <input type="hidden" name="neste" value="${next}">
-      ${testToken
-        ? html`<input type="hidden" name="cf-turnstile-response" value="${testToken}">`
-        : html`<div class="cf-turnstile" data-sitekey="${sitekey}" data-action="login" data-language="nb"></div>
-          <noscript><p class="notice error">Innloggingen trenger JavaScript for å skille mennesker fra roboter.</p></noscript>`}
-      <button type="submit">Send innloggingslenke</button>
-    </form>
-    ${testToken ? "" : html`<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>`}
-  `;
+  return html`<section class="view on" id="v-deltaker">
+ <div class="vote">
+  <div class="brand">Harstad Hang- og Paragliderklubb</div>
+  <h1 id="dTitle">Send inn bidrag</h1>
+  <form id="dLogin" class="panel" method="post" action="/logg-inn/epost">
+   <p class="stat">Logg inn for å sende inn og følge bidragene dine. ${closed ? html`Fristen gikk ut ${formatDate(s.deadline)}, men du kan fortsatt se bidragene dine.` : html`Fristen er ${formatDate(s.deadline)}.`}</p>
+   <label class="f">Navn<input type="text" id="dName" name="name" maxlength="100" autocomplete="name" required></label>
+   <label class="f">E-post<input type="email" id="dEmail" name="email" maxlength="254" autocomplete="email" required></label>
+   <div class="hp" aria-hidden="true"><label for="website">Nettside</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+   <input type="hidden" name="neste" value="${next}">
+   ${testToken
+     ? html`<input type="hidden" name="cf-turnstile-response" value="${testToken}">`
+     : html`<div class="cf-turnstile" data-sitekey="${sitekey}" data-action="login" data-language="nb"></div>
+       <noscript><p class="msg">Innloggingen med lenke trenger JavaScript for å skille mennesker fra roboter.</p></noscript>`}
+   <div class="acts">${google ? html`<a class="btn main" id="dGoogle" href="/logg-inn/google${next ? html`?neste=${encodeURIComponent(next)}` : ""}">Fortsett med Google</a>` : ""}<button type="submit" class="btn${google ? "" : " main"}" id="dLink">Send innloggingslenke</button></div>
+   <p class="msg" id="dLoginMsg" role="${msg?.kind === "error" ? "alert" : "status"}">${msg?.text ?? ""}</p>
+  </form>
+ </div>
+</section>
+${testToken ? "" : html`<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>`}`;
 }
 
 export function renderLinkSent(email) {

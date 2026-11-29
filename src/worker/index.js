@@ -32,8 +32,8 @@ import {
 import { myVotes, castVote, webTotals } from "./webvote.js";
 import { osloToUtc } from "../time.js";
 import { audit } from "./audit.js";
-import { CATEGORY_IDS } from "../settings.js";
-import { json, htmlPage, redirect, sameOrigin, readJson, readForm, sessionCookie, testMode, headers, getCookie, clientIp } from "./http.js";
+import { CATEGORY_IDS, CATEGORIES } from "../settings.js";
+import { json, htmlPage, redirect, sameOrigin, readJson, readForm, sessionCookie, testMode, headers, getCookie, clientIp, clock } from "./http.js";
 import {
   normalizeEmail, cleanName, verifyTurnstile, sendEmail, requestLoginLink, consumeLoginToken, createSession, currentUser, endSession,
   SESSION_TTL_S, TOKEN_RE, userForEmail,
@@ -727,18 +727,19 @@ function webPhase(settings, now = Date.now()) {
   return periodClosed(settings, now) ? "after" : "open";
 }
 
+// Uten innlogging vises status og innlogging, som i prototypen
 async function webVotePage(request, env) {
   const user = await currentUser(env, request);
-  if (!user) return redirect(env, "/delta?neste=%2Fstem-nett");
   const { settings } = await loadSettings(env);
   const p = new URL(request.url).searchParams;
   const category = CATEGORY_IDS.includes(p.get("k")) ? p.get("k") : "foto";
-  const phase = webPhase(settings);
+  const phase = webPhase(settings, clock(env, request));
   const msg = p.get("ok") ? { kind: "ok", text: "Stemmen er registrert." } : p.get("feil") ? { kind: "error", text: p.get("feil").slice(0, 200) } : null;
-  return view(env, request, "Stem på internett", renderWebVote({
+  return view(env, request, "Stem på nett", renderWebVote({
     settings, user, category, phase, msg,
-    entries: phase === "before" ? [] : await approvedEntries(env, category),
-    votes: await myVotes(env, user),
+    google: googleEnabled(env, request),
+    entries: user && phase === "open" ? await approvedEntries(env, category) : [],
+    votes: user ? await myVotes(env, user) : {},
   }), { path: "/stem-nett" });
 }
 
@@ -755,12 +756,12 @@ async function webVoteCast(request, env) {
   return redirect(env, `/stem-nett?k=${k}&${r.error ? `feil=${encodeURIComponent(r.error)}` : "ok=1"}`);
 }
 
+// Bildene til godkjente bidrag på stemmesidene (salen og nett), fra internettstemmingen åpner. Bidragene vises da for
+// alle som logger inn, så bildene er ikke hemmelige lenger.
 async function webVoteImage(request, env, id) {
-  const user = await currentUser(env, request);
-  if (!user) return json(env, 401, { error: "login" });
   const { settings } = await loadSettings(env);
-  if (webPhase(settings) === "before") return json(env, 404, { error: "not_found" });
-  const entry = await env.DB.prepare("SELECT file_key, file_type, file_name FROM entries WHERE id = ? AND status = 'approved' AND category = 'foto'").bind(id).first();
+  if (webPhase(settings, clock(env, request)) === "before") return json(env, 404, { error: "not_found" });
+  const entry = await env.DB.prepare("SELECT file_key, file_type, file_name FROM entries WHERE id = ? AND status = 'approved' AND file_type LIKE 'image/%'").bind(id).first();
   if (!entry) return json(env, 404, { error: "not_found" });
   return serveFile(env, request, entry, true);
 }
@@ -781,18 +782,31 @@ const ipKey = async (request, env) => {
 const normCode = (v) => String(v ?? "").replace(/\D/g, "").slice(0, 6);
 
 async function hallPage(request, env) {
-  const info = await room(env).publicInfo();
   const p = new URL(request.url).searchParams;
+  const code = normCode(p.get("k") ?? getCookie(request, "kode"));
+  const now = clock(env, request);
+  const info = await room(env).hallInfo(code, now);
+  const cat = CATEGORY_IDS.includes(p.get("kat")) ? p.get("kat") : info.cat;
+  const { settings } = await loadSettings(env);
+  const entries = (await approvedEntries(env, cat)).map((e) => ({ id: e.id, title: e.title, by: e.user_name, url: e.url, image: e.file_type.startsWith("image/") }));
   const msg = p.get("stemt") ? { kind: "ok", text: "Stemmen er registrert. Du kan endre den til stemmingen stenger." }
     : p.get("feil") ? { kind: "error", text: p.get("feil").slice(0, 200) } : null;
-  return view(env, request, "Stem", renderVote({
-    info,
-    code: normCode(p.get("k") ?? getCookie(request, "kode")),
+  const res = view(env, request, "Stem", renderVote({
+    year: settings.year,
+    cat,
+    categories: CATEGORIES,
+    state: info.cats[cat],
+    entries,
+    code,
     sitekey: env.TURNSTILE_SITEKEY ?? "",
     testToken: testMode(env, request) ? "test-pass" : null,
     chosen: p.get("stemt"),
     msg,
+    now,
   }), { turnstile: true, path: "/stem" });
+  // Koden fra storskjermen huskes, så mobilen er koblet til neste gang
+  if (p.get("k") && code.length === 6) res.headers.append("Set-Cookie", `kode=${code}; Path=/stem; HttpOnly; Secure; SameSite=Lax; Max-Age=86400`);
+  return res;
 }
 
 async function hallVote(request, env) {
