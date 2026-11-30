@@ -126,6 +126,8 @@ export function renderAdminSettings({ settings: s, errors = [], msg }) {
     <p class="n">Salen får resten. Formelen og vektene kan også endres under Kåring.</p>
     <label class="inh"><input type="checkbox" name="whyFirst" value="1"${s.whyFirst ? html` checked` : ""}> Vis bidraget og juryens begrunnelse før hvert jurypoeng</label>
     <label class="inh"><input type="checkbox" name="webAll" value="1"${s.webAll ? html` checked` : ""}> Vis poengene fra internett samlet i én runde</label>
+    ${field("topN", "Vises enkeltvis i hver runde (topp)", s.topN, "number", { min: 0, max: 20, step: 1 })}
+    <p class="n">De andre bidragene i runden får poengene samlet i ett klikk først, som i Eurovision. 0 viser alle enkeltvis.</p>
    </div>
    <div class="panel">
     <h3 aria-level="2">Premier</h3>
@@ -174,6 +176,7 @@ export function settingsFromForm(form, current) {
     juryReveal: str("juryReveal"),
     whyFirst: form.get("whyFirst") === "1",
     webAll: form.get("webAll") === "1",
+    topN: num("topN"),
     prizes,
   };
 }

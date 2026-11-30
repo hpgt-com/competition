@@ -948,6 +948,7 @@ async function showSettings(request, env) {
   if (v.wN !== undefined) next.wN = Number(v.wN);
   if (v.whyFirst !== undefined) next.whyFirst = !!v.whyFirst;
   if (v.webAll !== undefined) next.webAll = !!v.webAll;
+  if (v.topN !== undefined) next.topN = Number(v.topN);
   if (v.prizes && CATEGORY_IDS.includes(v.prizes.cat) && Array.isArray(v.prizes.list)) {
     next.prizes[v.prizes.cat] = [0, 1, 2].map((i) => String(v.prizes.list[i] ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 80));
   }

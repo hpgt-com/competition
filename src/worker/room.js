@@ -61,7 +61,7 @@ export class VoteRoom extends DurableObject {
   }
 
   opts(settings) {
-    return { whyFirst: settings.whyFirst, juryReveal: settings.juryReveal, webWeight: Math.round(settings.wN / 10) * 10, webAll: !!settings.webAll };
+    return { whyFirst: settings.whyFirst, juryReveal: settings.juryReveal, webWeight: Math.round(settings.wN / 10) * 10, webAll: !!settings.webAll, topN: settings.topN };
   }
 
   // ---- Grenser (bare i minnet) ----
@@ -473,7 +473,7 @@ export class VoteRoom extends DurableObject {
       juries: data.groups.map((g) => g.name),
       allPrizes: settings.prizes,
       hallCode: st.hallCode ?? "",
-      settings: { mode: settings.mode, wJ: settings.wJ, wN: settings.wN, whyFirst: settings.whyFirst, webAll: !!settings.webAll, prizes: settings.prizes[st.cat] ?? ["", "", ""] },
+      settings: { mode: settings.mode, wJ: settings.wJ, wN: settings.wN, whyFirst: settings.whyFirst, webAll: !!settings.webAll, topN: settings.topN, prizes: settings.prizes[st.cat] ?? ["", "", ""] },
       groups: data.groups.map((g) => ({ name: g.name, share: g.share, delivered: g.delivered })),
       missing,
       fasit: preview ? preview.rows.map((r) => ({ title: titles[r.id] ?? "", jurySum: r.jurySum, jury: r.jury, votesWeb: r.votesWeb, web: r.web, votesHall: r.votesHall, hall: r.hall, total: r.total })) : [],

@@ -54,6 +54,8 @@ export const DEFAULT_SETTINGS = {
   juryReveal: "group",
   whyFirst: true,
   webAll: false,
+  // Topp N i hver runde av avsløringen vises enkeltvis. De andre får poengene samlet først (0: alle enkeltvis).
+  topN: 5,
   prizes: { foto: ["", "", ""], film: ["", "", ""], reels: ["", "", ""] },
 };
 
@@ -110,6 +112,7 @@ export function validateSettings(s) {
   int("deleteAfterDays", 1, 365, "Sletting etter antall dager");
   int("wJ", 0, 100, "Vekten for juryen");
   int("wN", 0, 100, "Vekten for internett");
+  int("topN", 0, 20, "Antall som vises enkeltvis (topp)");
   if (s.wJ % 10 !== 0 || s.wN % 10 !== 0) errors.push("Vektene må være hele tiere");
   if (s.wJ + s.wN > 100) errors.push("Juryen og internett kan til sammen ikke veie mer enn 100 %");
   if (!["rank", "hybrid", "prop"].includes(s.mode)) errors.push("Ukjent poengmodus");

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { score } from "../src/scoring.js";
-import { freshCategory, next, visible, podium, pendingReason, nextLabel } from "../src/show.js";
+import { freshCategory, next, visible, podium, pendingReason, nextLabel, announcement } from "../src/show.js";
 
 const proto = readFileSync(new URL("../reference/prototype.html", import.meta.url), "utf8");
 const cut = (from, to) => proto.slice(proto.indexOf(from), proto.indexOf(to));
@@ -30,7 +30,7 @@ function rng(seed) {
 
 function randomCase(seed) {
   const r = rng(seed);
-  const n = 1 + Math.floor(r() * 7);
+  const n = 1 + Math.floor(r() * 9);
   const ng = 1 + Math.floor(r() * 3);
   const entries = Array.from({ length: n }, (_, i) => ({ id: `e${i + 1}` }));
   const groups = Array.from({ length: ng }, (_, i) => ({ id: `g${i + 1}`, share: 25 + Math.floor(r() * 4) * 25 }));
@@ -41,7 +41,7 @@ function randomCase(seed) {
   }
   const votes = () => Object.fromEntries(entries.map((e) => [e.id, Math.floor(r() * 6)]));
   const settings = { mode: ["rank", "hybrid", "prop"][Math.floor(r() * 3)], wJ: 60, wN: r() < 0.3 ? 0 : 10 };
-  const opts = { whyFirst: r() < 0.5, juryReveal: r() < 0.7 ? "group" : "all", webWeight: settings.wN, webAll: r() < 0.3 };
+  const opts = { whyFirst: r() < 0.5, juryReveal: r() < 0.7 ? "group" : "all", webWeight: settings.wN, webAll: r() < 0.3, topN: [0, 1, 2, 3, 5, undefined][Math.floor(r() * 6)] };
   return { entries, groups, scores, hall: votes(), web: votes(), settings, opts };
 }
 
@@ -52,7 +52,7 @@ function protoState(x) {
   };
   return {
     cat: "foto", cats: { foto: c }, jury: { groups: x.groups.map((g) => ({ id: g.id, name: g.id, share: { foto: g.share } })) },
-    mode: x.settings.mode, wJ: x.settings.wJ, wN: x.settings.wN, jReveal: x.opts.juryReveal, whyFirst: x.opts.whyFirst, webAll: x.opts.webAll,
+    mode: x.settings.mode, wJ: x.settings.wJ, wN: x.settings.wN, jReveal: x.opts.juryReveal, whyFirst: x.opts.whyFirst, webAll: x.opts.webAll, topN: x.opts.topN,
   };
 }
 
@@ -116,4 +116,44 @@ test("presentasjon, begrunnelse før poeng, og podiet fra tredje plass", () => {
   assert.deepEqual(podium(c, result).map((p) => [p.place, p.shown]), [[1, false], [2, false], [3, true]]);
   step(); step();
   assert.equal(nextLabel(c, result, opts), "Kåringen er ferdig");
+});
+
+test("topp N: de andre får poengene samlet i ett steg, så topp N én og én, i hver runde", () => {
+  const ids = ["a", "b", "c", "d", "e", "f", "g"];
+  const entries = ids.map((id) => ({ id }));
+  const scores = Object.fromEntries(ids.map((id, i) => [id, { g: { sc: [i + 1, i + 1, i + 1, i + 1] } }]));
+  const votes = Object.fromEntries(ids.map((id, i) => [id, i]));
+  const result = score({ entries, groups: [{ id: "g", share: 100 }], scores, hall: votes, web: votes, settings: { mode: "rank", wJ: 60, wN: 10 } });
+  const opts = { whyFirst: true, juryReveal: "group", webWeight: 10, webAll: false, topN: 3 };
+  let c = { ...freshCategory(ids), phase: "jury" };
+  const step = () => {
+    const r = next(c, result, opts);
+    c = r.c;
+    return r.last;
+  };
+  assert.equal(nextLabel(c, result, opts), "Jurypoengene utenfor topp 3 (4 bidrag)");
+  const bulkJury = step();
+  assert.deepEqual(bulkJury, { ids: ["a", "b", "c", "d"], kind: "j", top: 3 }, "de fire svakeste samlet, uten begrunnelse");
+  assert.equal(c.sub, 0);
+  const ann = announcement(c, result, opts, { last: bulkJury, names: {}, titles: {}, reasons: {}, webVotes: {}, catName: "Foto", mode: "rank" });
+  assert.deepEqual(ann, { chip: null, text: "Poengene fra juryen til 4 bidrag utenfor topp 3", why: "Nå kommer topp 3, ett og ett bidrag." });
+  assert.deepEqual(visible(c, result, opts).filter((v) => v.jury != null).map((v) => v.id).sort(), ["a", "b", "c", "d"]);
+  assert.equal(nextLabel(c, result, opts), "Neste bidrag med juryens begrunnelse (5/7)");
+  step();
+  assert.deepEqual(pendingReason(c, result, opts), { id: "e", gid: null }, "så topp 3 med begrunnelse");
+  for (let i = 0; i < 5; i++) step();
+  assert.equal(c.phase, "jury");
+  assert.equal(nextLabel(c, result, opts), "Gå videre til internett");
+  step();
+  assert.equal(nextLabel(c, result, opts), "Poengene fra internett utenfor topp 3 (4 bidrag)");
+  assert.equal(step().ids.length, 4);
+  for (let i = 0; i < 4; i++) step();
+  assert.equal(c.phase, "pub");
+  assert.equal(nextLabel(c, result, opts), "Poengene fra salen utenfor topp 3 (4 bidrag)");
+  assert.equal(step().kind, "p");
+  assert.equal(c.pStep, 4);
+  // Med topN 0 vises alle enkeltvis, som før
+  let d = { ...freshCategory(ids), phase: "jury" };
+  d = next(d, result, { ...opts, topN: 0 }).c;
+  assert.equal(d.sub, 1, "begrunnelsen for det svakeste først");
 });

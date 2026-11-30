@@ -69,7 +69,7 @@ flowchart LR
 | `src/scoring.js` | Poengberegningen: plasspoeng, deling ved likt, jury normalisert per gruppe og vektet per kategori, vektene, avrunding og rekkefølgen for avsløringen. Ren logikk uten avhengigheter |
 | `src/settings.js` | Innstillingene for året med standardverdier, sammenslåing med det som er lagret i D1 (`settings`, nøkkelen `season`), kontroll og datoer på norsk |
 | `src/pages/` | Sidene som lages på serveren, med felles ramme og escaping |
-| `src/show.js` | Kåringen som tilstandsmaskin: presentasjon, avsløring gruppe for gruppe, internett og salen fra lavest til høyest, podiet. Sammenlignes med prototypen steg for steg |
+| `src/show.js` | Kåringen som tilstandsmaskin: presentasjon, avsløring gruppe for gruppe, internett og salen fra lavest til høyest (alle utenfor topp N samlet først), podiet. Sammenlignes med prototypen steg for steg |
 | `src/worker/room.js` | `VoteRoom`: stemming i salen, tilstanden for kåringen med angre og pause, og oppdateringer til storskjerm, kontroll og mobiler over WebSocket |
 | `src/qr.js` | QR-koden til stemmesiden som SVG, laget på serveren |
 | `src/publish.js` | Konkurransesiden for hpgt-web: bytter bare avsnittene og feltene appen eier ([0003](decisions/0003-publish-via-pull-request.md)) |

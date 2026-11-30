@@ -517,6 +517,7 @@ tr.lead td{font-weight:700}
     </div>
     <label class="stat" style="display:flex;gap:10px;align-items:center;margin-top:14px;min-height:44px"><input type="checkbox" id="cWhy" style="width:22px;height:22px;accent-color:var(--acc)"> Vis bidraget og juryens begrunnelse før hvert jurypoeng</label>
     <label class="stat" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="cWebAll" style="width:22px;height:22px;accent-color:var(--acc)"> Vis poengene fra internett samlet i én runde</label>
+    <label class="stat" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="number" id="cTop" min="0" max="20" step="1" inputmode="numeric" style="width:72px;flex:none"> Bare topp så mange vises enkeltvis i hver runde. De andre får poengene samlet i ett klikk først, som i Eurovision (0: alle enkeltvis).</label>
     <label class="stat" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="cSound" style="width:22px;height:22px;accent-color:var(--acc)"> Lydeffekter: fanfare når vinneren står på pallen (spilles på maskinen der det klikkes)</label>
     <div class="acts">
      <button class="btn" id="cSimW">Simuler 50 nettstemmer</button>
@@ -900,7 +901,7 @@ function simulate(c,cat,n,rf,web){
 }
 function sampleState(ds){
  ds=DS[ds]?ds:'anon';
- const base={v:6,ds,title:DS[ds].title,short:DS[ds].short,note:DS[ds].note,subs:DS[ds].subs||null,cat:'foto',wJ:60,wN:10,mode:'rank',whyFirst:true,jReveal:'group',last:null,jury:{groups:ds==='anon'?SAMPLE_GROUPS():[{id:'g1',name:'Harstad Fotoklubb',members:[],share:100,code:newCode(),delivered:null}]},log:ds==='anon'?[{at:'2026-11-26T12:15:00',who:'Hilde (Avisjury (eksempel))',what:'Leverte endelig vurdering'},{at:'2026-11-25T19:40:00',who:'Anne (Fotojury (eksempel))',what:'Leverte endelig vurdering'}]:[]};
+ const base={v:6,ds,title:DS[ds].title,short:DS[ds].short,note:DS[ds].note,subs:DS[ds].subs||null,cat:'foto',wJ:60,wN:10,mode:'rank',whyFirst:true,jReveal:'group',topN:5,last:null,jury:{groups:ds==='anon'?SAMPLE_GROUPS():[{id:'g1',name:'Harstad Fotoklubb',members:[],share:100,code:newCode(),delivered:null}]},log:ds==='anon'?[{at:'2026-11-26T12:15:00',who:'Hilde (Avisjury (eksempel))',what:'Leverte endelig vurdering'},{at:'2026-11-25T19:40:00',who:'Anne (Fotojury (eksempel))',what:'Leverte endelig vurdering'}]:[]};
  if(ds!=='anon')return {...base,cats:{foto:realCat(ds,'foto'),film:realCat(ds,'film'),reels:realCat(ds,'reels')}};
  const s={...base,hallCode:'482913',simConn:51,prizes:{foto:['Gavekort 1 500 kr (eksempel)','Gavekort 1 000 kr (eksempel)','Gavekort 500 kr (eksempel)'],film:['Actionkamera (eksempel)','Gavekort 1 000 kr (eksempel)','Gavekort 500 kr (eksempel)'],reels:['Gavekort 1 000 kr (eksempel)','Gavekort 500 kr (eksempel)','Klubb-T-skjorte (eksempel)']},cats:{foto:freshCat('foto'),film:freshCat('film'),reels:freshCat('reels')}};
  simulate(s.cats.foto,'foto',46,rnd(7));simulate(s.cats.foto,'foto',214,rnd(11),true);simulate(s.cats.film,'film',131,rnd(5),true);simulate(s.cats.reels,'reels',388,rnd(3),true);simulate(s.cats.film,'film',38,rnd(19));simulate(s.cats.reels,'reels',44,rnd(23));Object.assign(s.cats.foto,{phase:'jury',jg:0,jStep:5,sub:1,presented:true});
@@ -988,6 +989,8 @@ function next(){
  if(state.showJoin){state.showJoin=false;push();return;}
  if(state.showAll){state.showAll=false;push();return;}
  const c=cur(),n=c.entries.length,k=calc(c);if(!n)return;
+ // Topp N (topN): de andre i runden får poengene samlet i ett klikk først, så topp N én og én
+ const TN=state.topN??5,bk=len=>TN>0&&len>TN?len-TN:0;
  if(c.phase!=='done'||(c.pod||0)<Math.min(3,n))snap();
  if(c.phase==='ready'||c.phase==='open'){
   if(!c.presented){if(c.show<n-1)c.show++;else{c.show=-1;c.presented=true;}}
@@ -995,30 +998,33 @@ function next(){
  }
  else if(c.phase==='jury'){
   if(k.gmode){const jg=c.jg||0,g=k.act[jg],list=k.gOrd[g.id];
-   if(c.jStep<list.length){if(state.whyFirst&&c.sub===0)c.sub=1;else{c.sub=0;state.last={id:list[c.jStep],kind:'j',gid:g.id};c.jStep++;}}
+   if(c.jStep===0&&bk(list.length)){c.sub=0;c.jStep=bk(list.length);state.last={ids:list.slice(0,c.jStep),kind:'j',gid:g.id,top:TN};}
+   else if(c.jStep<list.length){if(state.whyFirst&&c.sub===0)c.sub=1;else{c.sub=0;state.last={id:list[c.jStep],kind:'j',gid:g.id};c.jStep++;}}
    else if(jg<k.act.length-1){c.jg=jg+1;c.jStep=0;c.sub=0;state.last={kind:'jg',gid:k.act[jg+1].id};}
    else{c.phase=state.wN>0?'web':'pub';c.wStep=0;c.pStep=0;state.last=null;}}
+  else if(c.jStep===0&&bk(n)){c.sub=0;c.jStep=bk(n);state.last={ids:k.order.slice(0,c.jStep),kind:'j',top:TN};}
   else if(c.jStep<n){if(state.whyFirst&&c.sub===0)c.sub=1;else{c.sub=0;state.last={id:k.order[c.jStep],kind:'j'};c.jStep++;}}
   else{c.phase=state.wN>0?'web':'pub';c.wStep=0;c.pStep=0;state.last=null;}
  }
  else if(c.phase==='web'){
   if(state.webAll){if(c.wStep===0){c.wStep=1;state.last={id:[...c.entries].sort((a,b)=>k.wr[b.id]-k.wr[a.id])[0].id,kind:'w'};}else{c.phase='pub';c.pStep=0;state.last=null;}}
+  else if(c.wStep===0&&bk(n)){c.wStep=bk(n);state.last={ids:k.wOrd.slice(0,c.wStep),kind:'w',top:TN};}
   else if(c.wStep<n){state.last={id:k.wOrd[c.wStep],kind:'w'};c.wStep++;}
   else{c.phase='pub';c.pStep=0;state.last=null;}
  }
- else if(c.phase==='pub'){if(c.pStep<n){state.last={id:k.pOrd[c.pStep],kind:'p'};c.pStep++;}else{c.phase='done';c.pod=0;}}
+ else if(c.phase==='pub'){if(c.pStep===0&&bk(n)){c.pStep=bk(n);state.last={ids:k.pOrd.slice(0,c.pStep),kind:'p',top:TN};}else if(c.pStep<n){state.last={id:k.pOrd[c.pStep],kind:'p'};c.pStep++;}else{c.phase='done';c.pod=0;}}
  else if(c.phase==='done'&&(c.pod||0)<Math.min(3,n)){c.pod=(c.pod||0)+1;if(c.pod===Math.min(3,n)&&state.sound)fanfare();}
  else return;
  push();
 }
 function prev(){if(state.pause){state.pause=false;push();return;}if(state.showJoin||state.showAll){state.showJoin=false;state.showAll=false;push();return;}const c=cur();if(!locked(c)&&c.show>=0){c.show--;push();}else if(!locked(c)&&c.presented){c.presented=false;c.show=c.entries.length-1;push();}else undo();}
 function nextLabel(c){
- const n=c.entries.length;
+ const n=c.entries.length,TN=state.topN??5,bk=len=>TN>0&&len>TN?len-TN:0;
  if(!locked(c)&&!c.presented)return c.show<n-1?`Vis bidrag ${c.show+2} av ${n}`:'Avslutt presentasjonen';
- if(c.phase==='jury'){const k=calc(c);if(k.gmode){const jg=c.jg||0,g=k.act[jg],len=k.gOrd[g.id].length;if(c.jStep<len)return state.whyFirst&&c.sub===0?`${g.name}: neste begrunnelse (${c.jStep+1}/${len})`:`${g.name}: vis poengene (${c.jStep+1}/${len})`;if(jg<k.act.length-1)return `Videre til ${k.act[jg+1].name}`;return state.wN>0?'Gå videre til internett':'Gå videre til salen';}
-  if(c.jStep>=n)return state.wN>0?'Gå videre til internett':'Gå videre til salen';return state.whyFirst&&c.sub===0?`Neste bidrag med juryens begrunnelse (${c.jStep+1}/${n})`:`Vis jurypoengene (${c.jStep+1}/${n})`;}
- if(c.phase==='web'){if(state.webAll)return c.wStep===0?'Vis poengene fra internett':'Gå videre til salen';return c.wStep<n?`Neste poeng fra internett (${c.wStep+1}/${n})`:'Gå videre til salen';}
- if(c.phase==='pub')return c.pStep<n?`Neste poeng fra salen (${c.pStep+1}/${n})`:'Vis endelig resultat';
+ if(c.phase==='jury'){const k=calc(c);if(k.gmode){const jg=c.jg||0,g=k.act[jg],len=k.gOrd[g.id].length;if(c.jStep===0&&bk(len))return `${g.name}: poengene utenfor topp ${TN} (${bk(len)} bidrag)`;if(c.jStep<len)return state.whyFirst&&c.sub===0?`${g.name}: neste begrunnelse (${c.jStep+1}/${len})`:`${g.name}: vis poengene (${c.jStep+1}/${len})`;if(jg<k.act.length-1)return `Videre til ${k.act[jg+1].name}`;return state.wN>0?'Gå videre til internett':'Gå videre til salen';}
+  if(c.jStep>=n)return state.wN>0?'Gå videre til internett':'Gå videre til salen';if(c.jStep===0&&bk(n))return `Jurypoengene utenfor topp ${TN} (${bk(n)} bidrag)`;return state.whyFirst&&c.sub===0?`Neste bidrag med juryens begrunnelse (${c.jStep+1}/${n})`:`Vis jurypoengene (${c.jStep+1}/${n})`;}
+ if(c.phase==='web'){if(state.webAll)return c.wStep===0?'Vis poengene fra internett':'Gå videre til salen';if(c.wStep===0&&bk(n))return `Poengene fra internett utenfor topp ${TN} (${bk(n)} bidrag)`;return c.wStep<n?`Neste poeng fra internett (${c.wStep+1}/${n})`:'Gå videre til salen';}
+ if(c.phase==='pub'){if(c.pStep===0&&bk(n))return `Poengene fra salen utenfor topp ${TN} (${bk(n)} bidrag)`;return c.pStep<n?`Neste poeng fra salen (${c.pStep+1}/${n})`:'Vis endelig resultat';}
  if(c.phase==='done'){const p=c.pod||0,mx=Math.min(3,n);if(p>=mx)return 'Kåringen er ferdig';if(p===mx-1)return 'Vis vinneren';return p===0?`Til pallen: ${mx}. plass`:`Vis ${mx-p}. plass`;}
  return c.phase==='open'&&isClosed(c)?'Start juryens avsløring':{ready:'Start juryens avsløring',open:'Steng stemmingen og start juryen'}[c.phase];
 }
@@ -1205,6 +1211,7 @@ function renderScreen(){
  }
  const L=state.last,le=L&&c.entries.find(e=>e.id===L.id),a=$('#sAnn'),w=$('#sWhy');w.innerHTML='';
  if(c.phase==='done'){a.textContent=`Endelig resultat i ${cat.name.toLowerCase()}`;}
+ else if(L&&L.ids&&c.phase===({j:'jury',w:'web',p:'pub'})[L.kind]){const g=L.gid&&k.gmode?k.act.find(x=>x.id===L.gid):null;a.textContent=`Poengene fra ${g?g.name:{j:'juryen',w:'internett',p:'salen'}[L.kind]} til ${L.ids.length} bidrag utenfor topp ${L.top}`;w.textContent=`Nå kommer topp ${L.top}, ett og ett bidrag.`;}
  else if(c.phase==='jury'&&L&&le){const g=L.gid&&k.gmode?k.act.find(x=>x.id===L.gid):null;a.innerHTML=`<span class="chip cj">${esc(ptxt(g?k.gc[g.id][le.id]:k.jr[le.id]))}</span> poeng fra ${g?esc(g.name):'juryen'} til «${esc(le.title)}»${jmult(c,le,k,g)}`;w.innerHTML=whyParts(le).filter(x=>!g||x.name===g.name).map(x=>`<span class="gl"><b>${esc(x.name)}:</b> ${esc(x.why)}</span>`).join('');}
  else if(c.phase==='jury'&&k.gmode&&c.jStep===0){a.textContent=`Juryen fra ${k.act[c.jg||0].name} gir sine poeng`;}
  else if(c.phase==='jury')a.textContent='Juryens poeng avsløres fra lavest til høyest';
@@ -1223,7 +1230,7 @@ function renderScreen(){
   chip(n.querySelector('.cj'),r.j);chip(n.querySelector('.cw'),r.w);chip(n.querySelector('.cp'),r.p);
   n.querySelector('.tot').textContent=ptxt(r.total);
   n.querySelector('.bar').style.width=Math.min(100,r.total/120*100)+'%';
-  n.classList.toggle('hit',!!(L&&L.id===r.id&&c.phase!=='done'));
+  n.classList.toggle('hit',!!(L&&(L.ids?L.ids.includes(r.id):L.id===r.id)&&c.phase!=='done'));
   n.classList.toggle('win',c.phase==='done'&&i===0);
  });
 }
@@ -1293,7 +1300,7 @@ function renderCtl(){
  $('#cAllJ').disabled=!(c.phase==='jury'&&c.jStep<n);
  $('#cPrev').disabled=!(!locked(c)&&(c.show>=0||c.presented));
  $('#cRepeat').disabled=locked(c)||!n;$('#cSkip').disabled=locked(c)||c.presented;
- $('#cWhy').checked=!!state.whyFirst;$('#cSound').checked=!!state.sound;$('#cWebAll').checked=!!state.webAll;$('#cWebAll').disabled=c.phase==='web';
+ $('#cWhy').checked=!!state.whyFirst;if(document.activeElement!==$('#cTop'))$('#cTop').value=state.topN??5;$('#cSound').checked=!!state.sound;$('#cWebAll').checked=!!state.webAll;$('#cWebAll').disabled=c.phase==='web';
  $('#cSim').disabled=locked(c)||!n;$('#cClearV').disabled=locked(c)||!(totalVotes(c)+webVotes(c));$('#cSimW').disabled=c.phase!=='ready'||!n;
  document.querySelectorAll('#cMode button').forEach(b=>b.classList.toggle('on',b.dataset.mode===state.mode));
  $('#cW').value=state.wJ;$('#cN').value=state.wN;
@@ -1798,7 +1805,7 @@ document.addEventListener('click',ev=>{
  if(t.id==='aBackup'){saveFile(backupObj('Manuell'),$('#aMsg'));return;}
  if(t.id==='aCopy'){try{navigator.clipboard.writeText(JSON.stringify(backupObj('Manuell'))).then(()=>{$('#aMsg').textContent='Sikkerhetskopien er kopiert. Lim den inn i en tekstfil og lagre den som .json.';}).catch(()=>{$('#aMsg').textContent='Kunne ikke kopiere i denne nettleseren.';});}catch(e){$('#aMsg').textContent='Kunne ikke kopiere i denne nettleseren.';}return;}
  if(t.id==='aWipe'){twoStep(t,'aWipe',()=>{const o=archiveNow('Før nullstilling');state={...state,ds:'new',note:'',subs:null,cat:'foto',last:null,hallCode:String(100000+Math.floor(Math.random()*900000)),simConn:0,jury:{groups:G_().map(g=>({...g,delivered:null,code:newCode()}))},cats:{foto:freshCat('foto',true),film:freshCat('film',true),reels:freshCat('reels',true)}};for(const key in my)delete my[key];resetForm();push();$('#aNewMsg').textContent=o?`Årets konkurranse er nullstilt. Kopien ${o.name} ligger i arkivet.`:'Nullstilt, men arkivet kunne ikke lagres i denne nettleseren.';});return;}
- if(t.id==='aNew'){const y=parseInt($('#aYear').value,10);if(!(y>=2026&&y<=2099)){$('#aNewMsg').textContent='Skriv inn et gyldig år.';return;}twoStep(t,'aNew',()=>{const o=archiveNow('Før ny sesong');state={v:6,ds:'new',title:`Foto- og videokonkurransen ${y}`,short:`Kåring ${y}`,note:'',subs:null,cat:'foto',wJ:state.wJ,wN:state.wN,mode:state.mode,whyFirst:state.whyFirst,jReveal:state.jReveal,last:null,jury:{groups:G_().map(g=>({...g,delivered:null,code:newCode()}))},log:[],cats:{foto:freshCat('foto',true),film:freshCat('film',true),reels:freshCat('reels',true)}};for(const key in my)delete my[key];resetForm();push();$('#aYear').value=y+1;$('#aNewMsg').textContent=o?`Sesong ${y} er startet. Forrige sesong ligger i arkivet som ${o.name}.`:`Sesong ${y} er startet, men arkivet kunne ikke lagres i denne nettleseren.`;});return;}
+ if(t.id==='aNew'){const y=parseInt($('#aYear').value,10);if(!(y>=2026&&y<=2099)){$('#aNewMsg').textContent='Skriv inn et gyldig år.';return;}twoStep(t,'aNew',()=>{const o=archiveNow('Før ny sesong');state={v:6,ds:'new',title:`Foto- og videokonkurransen ${y}`,short:`Kåring ${y}`,note:'',subs:null,cat:'foto',wJ:state.wJ,wN:state.wN,mode:state.mode,whyFirst:state.whyFirst,jReveal:state.jReveal,topN:state.topN,last:null,jury:{groups:G_().map(g=>({...g,delivered:null,code:newCode()}))},log:[],cats:{foto:freshCat('foto',true),film:freshCat('film',true),reels:freshCat('reels',true)}};for(const key in my)delete my[key];resetForm();push();$('#aYear').value=y+1;$('#aNewMsg').textContent=o?`Sesong ${y} er startet. Forrige sesong ligger i arkivet som ${o.name}.`:`Sesong ${y} er startet, men arkivet kunne ikke lagres i denne nettleseren.`;});return;}
  if(t.dataset.arc!==undefined){const i=+t.dataset.arc;twoStep(t,'arc'+i,()=>{const a=loadArc()[i];if(a)applyBackup(a,$('#aNewMsg'));});return;}
  if(t.dataset.arcdl!==undefined){const a=loadArc()[+t.dataset.arcdl];if(a)saveFile(a,$('#aNewMsg'));return;}
  if(t.id==='jmClose'){closePreview();return;}
@@ -1857,6 +1864,7 @@ document.addEventListener('click',ev=>{
 document.addEventListener('keydown',ev=>{if(view()!=='skjerm'||(ev.target.closest&&ev.target.closest('video,input,textarea,select'))||(ev.key===' '&&ev.target.closest&&ev.target.closest('button')))return;if(ev.key==='ArrowRight'||ev.key===' '||ev.key==='PageDown'||ev.key==='ArrowDown'){ev.preventDefault();next();}else if(ev.key==='ArrowLeft'||ev.key==='PageUp'||ev.key==='ArrowUp'){ev.preventDefault();prev();}else if(ev.key==='b'||ev.key==='B'||ev.key==='.'){ev.preventDefault();state.pause=!state.pause;push();}else if(ev.key==='f'||ev.key==='F'){toggleFull();}else if(ev.key==='q'||ev.key==='Q'){toggleJoin();}else if(ev.key==='v'||ev.key==='V'){state.showAll=!state.showAll;push();}else if(ev.key==='Escape'&&state.showJoin){toggleJoin(false);}});
 $('#cSound').addEventListener('change',e=>{state.sound=e.target.checked;if(state.sound)ac();push();});
 $('#cWebAll').addEventListener('change',e=>{state.webAll=e.target.checked;push();});
+$('#cTop').addEventListener('change',e=>{const v=parseInt(e.target.value,10);state.topN=Number.isFinite(v)?Math.max(0,Math.min(20,v)):5;e.target.value=state.topN;push();});
 $('#cWhy').addEventListener('change',e=>{state.whyFirst=e.target.checked;const c=cur();if(!state.whyFirst)c.sub=0;push();});
 window.addEventListener('hashchange',()=>{render(true);ping();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping();});

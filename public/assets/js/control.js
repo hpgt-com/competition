@@ -43,6 +43,10 @@ $("cW").addEventListener("change", (e) => settings({ wJ: Number(e.target.value) 
 $("cN").addEventListener("change", (e) => settings({ wN: Number(e.target.value) }));
 $("cWhy").addEventListener("change", (e) => settings({ whyFirst: e.target.checked }));
 $("cWebAll").addEventListener("change", (e) => settings({ webAll: e.target.checked }));
+$("cTop").addEventListener("change", (e) => {
+  const v = parseInt(e.target.value, 10);
+  settings({ topN: Number.isFinite(v) ? Math.max(0, Math.min(20, v)) : 5 });
+});
 
 // To trykk for det som ikke kan angres, som twoStep i prototypen
 function twoStep(button, text, action) {
@@ -169,6 +173,7 @@ function render(v) {
   $("cSkip").disabled = locked || v.presented;
   $("cWhy").checked = !!v.settings.whyFirst;
   $("cWebAll").checked = !!v.settings.webAll;
+  if (document.activeElement !== $("cTop")) $("cTop").value = v.settings.topN ?? 5;
   $("cWebAll").disabled = v.phase === "web";
   $("cClearV").disabled = locked || !v.hallVotes;
   for (const b of $("cMode").querySelectorAll("button")) b.className = b.dataset.mode === v.settings.mode ? "on" : "";
