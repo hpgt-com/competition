@@ -148,6 +148,7 @@ export function renderControl({ testReset = false } = {}) {
     </div>
     ${check("cWhy", "Vis bidraget og juryens begrunnelse før hvert jurypoeng")}
     ${check("cWebAll", "Vis poengene fra internett samlet i én runde")}
+    <label class="stat chkrow"><input type="number" id="cTop" min="0" max="20" step="1" inputmode="numeric"> Bare topp så mange vises enkeltvis i hver runde. De andre får poengene samlet i ett klikk først, som i Eurovision (0: alle enkeltvis).</label>
     ${check("cSound", "Lydeffekter: fanfare når vinneren står på pallen (spilles på maskinen der det klikkes)")}
     <div class="acts">
      <button type="button" class="btn" id="cClearV" disabled>Nullstill stemmene</button>

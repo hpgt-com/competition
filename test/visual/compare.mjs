@@ -233,8 +233,9 @@ async function prepareShow(env, data) {
     if (!r.ok()) throw new Error(`Stemmer for hånd i ${cat}: ${await r.text()}`);
   }
   // I prototypen er foto ved jurygruppe 1, bidrag 6, med begrunnelsen vist (jg 0, jStep 5, sub 1): 8 bidrag vist,
-  // presentasjonen avsluttet, avsløringen startet og 5 bidrag med begrunnelse og poeng (2 steg hver), pluss én begrunnelse
-  for (let i = 0; i < 8 + 1 + 1 + 5 * 2 + 1; i++) {
+  // presentasjonen avsluttet og avsløringen startet. Med topp 5 får de 3 svakeste poengene samlet i ett steg, så 2 bidrag
+  // med begrunnelse og poeng (2 steg hver), pluss én begrunnelse.
+  for (let i = 0; i < 8 + 1 + 1 + 1 + 2 * 2 + 1; i++) {
     const r = await api({ action: "next" });
     if (!r.ok()) throw new Error(`Neste: ${await r.text()}`);
   }

@@ -34,7 +34,7 @@ export function sampleData() {
   };
 
   // Innstillingene: standardverdiene (samme som CFG0 i prototypen) med vekter, formel og premier fra sampleState
-  const settings = { ...DEFAULT_SETTINGS, mode: s.mode, wJ: s.wJ, wN: s.wN, juryReveal: s.jReveal, whyFirst: s.whyFirst, prizes: s.prizes };
+  const settings = { ...DEFAULT_SETTINGS, mode: s.mode, wJ: s.wJ, wN: s.wN, juryReveal: s.jReveal, whyFirst: s.whyFirst, topN: s.topN ?? 5, prizes: s.prizes };
   lines.push(`INSERT INTO settings (key, value, updated_at, updated_by) VALUES (${q(SETTINGS_KEY)}, ${q(JSON.stringify(settings))}, '2027-09-01T10:00:00.000Z', 'eksempeldata');`);
 
   // Bidragene, med plassholderbildet fra prototypen som fil (foto 16:10, reels 9:16 som i prototypen)

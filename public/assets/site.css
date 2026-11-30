@@ -408,6 +408,8 @@ h1,h2,p,li,td,th{overflow-wrap:break-word}
 /* flex:none: avkrysningsboksen krymper ikke når teksten går over to linjer (*{min-width:0} i prototypen) */
 .chkrow input{width:22px;height:22px;accent-color:var(--acc);flex:none}
 .chkrow:has(#cWhy){margin-top:14px}
+/* Tallfeltet for topp N i samme rad som avkrysningene (style-attributtet i prototypen) */
+.chkrow input#cTop{width:72px;height:auto}
 #cWl{margin:14px 0 0}
 label[for=cW]{display:block;margin-top:8px}label[for=cN]{display:block}
 #cRest{margin:0 0 10px}

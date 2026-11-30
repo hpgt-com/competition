@@ -17,8 +17,13 @@ export const revealStarted = (c) => !["ready", "open"].includes(c.phase);
 
 const groupMode = (opts, result) => opts.juryReveal === "group" && result.activeGroups.length > 1;
 
+// Topp N (topN, standard 5, 0 = av): i hver runde får alle utenfor topp N poengene samlet i ett steg først, som i
+// Eurovision, og så kommer topp N én og én. Gir hvor mange som får poengene samlet i en runde med len bidrag.
+export const topOf = (opts) => opts.topN ?? 5;
+const bulk = (opts, len) => (topOf(opts) > 0 && len > topOf(opts) ? len - topOf(opts) : 0);
+
 // Neste steg. state: { cat, last, pause, showJoin }, c: tilstanden for kategorien, result: fra score() når avsløringen
-// har startet (ellers null), opts: { whyFirst, juryReveal, webWeight }. Gir { c, last, needsResult } der needsResult
+// har startet (ellers null), opts: { whyFirst, juryReveal, webWeight, webAll, topN }. Gir { c, last, needsResult } der needsResult
 // betyr at avsløringen skal starte, og at poengene må regnes før neste steg.
 export function next(c, result, opts) {
   c = { ...c };
@@ -47,7 +52,11 @@ export function next(c, result, opts) {
     if (groupMode(opts, result)) {
       const gid = result.activeGroups[c.jg];
       const list = result.order.groupReveal[gid];
-      if (c.jStep < list.length) {
+      if (c.jStep === 0 && bulk(opts, list.length)) {
+        c.sub = 0;
+        c.jStep = bulk(opts, list.length);
+        last = { ids: list.slice(0, c.jStep), kind: "j", gid, top: topOf(opts) };
+      } else if (c.jStep < list.length) {
         if (opts.whyFirst && c.sub === 0) c.sub = 1;
         else {
           c.sub = 0;
@@ -60,6 +69,10 @@ export function next(c, result, opts) {
         c.sub = 0;
         last = { kind: "jg", gid: result.activeGroups[c.jg] };
       } else afterJury();
+    } else if (c.jStep === 0 && bulk(opts, n)) {
+      c.sub = 0;
+      c.jStep = bulk(opts, n);
+      last = { ids: result.order.juryReveal.slice(0, c.jStep), kind: "j", top: topOf(opts) };
     } else if (c.jStep < n) {
       if (opts.whyFirst && c.sub === 0) c.sub = 1;
       else {
@@ -83,7 +96,10 @@ export function next(c, result, opts) {
       }
       return { c, last };
     }
-    if (c.wStep < n) {
+    if (c.wStep === 0 && bulk(opts, n)) {
+      c.wStep = bulk(opts, n);
+      last = { ids: result.order.webReveal.slice(0, c.wStep), kind: "w", top: topOf(opts) };
+    } else if (c.wStep < n) {
       last = { id: result.order.webReveal[c.wStep], kind: "w" };
       c.wStep++;
     } else {
@@ -93,7 +109,10 @@ export function next(c, result, opts) {
     return { c, last };
   }
   if (c.phase === "pub") {
-    if (c.pStep < n) {
+    if (c.pStep === 0 && bulk(opts, n)) {
+      c.pStep = bulk(opts, n);
+      last = { ids: result.order.hallReveal.slice(0, c.pStep), kind: "p", top: topOf(opts) };
+    } else if (c.pStep < n) {
       last = { id: result.order.hallReveal[c.pStep], kind: "p" };
       c.pStep++;
     } else {
@@ -163,6 +182,8 @@ export function podium(c, result) {
 export function nextLabel(c, result, opts, names = {}, now = Date.now()) {
   const n = c.entries.length;
   if (!n) return "Ingen bidrag";
+  const top = topOf(opts);
+  const outside = (what, len) => `${what} utenfor topp ${top} (${bulk(opts, len)} bidrag)`;
   const webNext = opts.webWeight > 0 ? "Gå videre til internett" : "Gå videre til salen";
   if ((c.phase === "ready" || c.phase === "open") && !c.presented) return c.show < n - 1 ? `Vis bidrag ${c.show + 2} av ${n}` : "Avslutt presentasjonen";
   if (c.phase === "jury") {
@@ -170,17 +191,21 @@ export function nextLabel(c, result, opts, names = {}, now = Date.now()) {
       const gid = result.activeGroups[c.jg];
       const g = names[gid] ?? "Juryen";
       const len = result.order.groupReveal[gid].length;
+      if (c.jStep === 0 && bulk(opts, len)) return outside(`${g}: poengene`, len);
       if (c.jStep < len) return opts.whyFirst && c.sub === 0 ? `${g}: neste begrunnelse (${c.jStep + 1}/${len})` : `${g}: vis poengene (${c.jStep + 1}/${len})`;
       if (c.jg < result.activeGroups.length - 1) return `Videre til ${names[result.activeGroups[c.jg + 1]] ?? "neste jurygruppe"}`;
       return webNext;
     }
     if (c.jStep >= n) return webNext;
+    if (c.jStep === 0 && bulk(opts, n)) return outside("Jurypoengene", n);
     return opts.whyFirst && c.sub === 0 ? `Neste bidrag med juryens begrunnelse (${c.jStep + 1}/${n})` : `Vis jurypoengene (${c.jStep + 1}/${n})`;
   }
   if (c.phase === "web") {
     if (opts.webAll) return c.wStep === 0 ? "Vis poengene fra internett" : "Gå videre til salen";
+    if (c.wStep === 0 && bulk(opts, n)) return outside("Poengene fra internett", n);
     return c.wStep < n ? `Neste poeng fra internett (${c.wStep + 1}/${n})` : "Gå videre til salen";
   }
+  if (c.phase === "pub" && c.pStep === 0 && bulk(opts, n)) return outside("Poengene fra salen", n);
   if (c.phase === "pub") return c.pStep < n ? `Neste poeng fra salen (${c.pStep + 1}/${n})` : "Vis endelig resultat";
   if (c.phase === "done") {
     const p = c.pod ?? 0;
@@ -208,6 +233,11 @@ export function announcement(c, result, opts, d) {
   const mult = (raw, mul) => (d.mode === "prop" || mul === 1 ? "" : `(${Number.isInteger(raw) ? `${raw} × ${mul}` : "delt plass"})`);
   const web = Object.values(d.webVotes ?? {}).reduce((a, b) => a + b, 0);
   if (c.phase === "done") return { chip: null, text: `Endelig resultat i ${d.catName.toLowerCase()}`, why: null };
+  // Poengene til alle utenfor topp N i ett steg
+  if (L?.ids && c.phase === { j: "jury", w: "web", p: "pub" }[L.kind]) {
+    const from = L.gid && gmode ? d.names[L.gid] : { j: "juryen", w: "internett", p: "salen" }[L.kind];
+    return { chip: null, text: `Poengene fra ${from} til ${L.ids.length} bidrag utenfor topp ${L.top}`, why: `Nå kommer topp ${L.top}, ett og ett bidrag.` };
+  }
   if (c.phase === "jury" && L && title) {
     const gid = L.gid && gmode ? L.gid : null;
     const value = gid ? result.groupPoints[gid][L.id] : result.rows.find((r) => r.id === L.id).jury;

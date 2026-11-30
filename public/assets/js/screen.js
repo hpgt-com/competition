@@ -307,7 +307,7 @@ function renderBoard(v) {
     chip(n.querySelector(".cp"), r.hall);
     n.querySelector(".tot").textContent = ptxt(r.total);
     n.querySelector(".bar").style.width = `${Math.min(100, (r.total / 120) * 100)}%`;
-    n.classList.toggle("hit", !!(L && L.id === r.id && v.phase !== "done"));
+    n.classList.toggle("hit", !!(L && (L.ids ? L.ids.includes(r.id) : L.id === r.id) && v.phase !== "done"));
     n.classList.toggle("win", v.phase === "done" && i === 0);
   });
 }
