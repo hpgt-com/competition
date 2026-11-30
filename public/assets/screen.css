@@ -7,3 +7,10 @@
 .awcol .weights{text-align:left}
 /* QR-koden er et bilde fra /skjerm/qr.svg i stedet for SVG laget i nettleseren */
 .qr img,.jqr img,.miniqr img{width:100%;height:100%;display:block}
+/* Fullskjerm uten Fullscreen API (Safari på iPhone har det bare for video): storskjermen dekker hele vinduet, med de
+   samme reglene som #screen:fullscreen i prototypen. «Fullskjerm» igjen går tilbake. */
+#screen.full{position:fixed;inset:0;z-index:100;overflow:auto;min-height:100svh}
+html:has(#screen.full){overflow:hidden}
+#screen.full .ov{height:calc(100svh - 24px - 66px)}
+#screen.full .spot,#screen.full .join,#screen.full .pause{min-height:calc(100svh - 24px - 66px)}
+#screen.full .hint{display:none}
