@@ -39,6 +39,9 @@ export function cleanName(value) {
 export async function verifyTurnstile(env, request, token, action) {
   if (typeof token !== "string" || token.length === 0 || token.length > 2048) return false;
   if (testMode(env, request)) return token === "test-pass";
+  // Lasttest mot testmiljøet (test/load/staging.mjs): et midlertidig secret LOAD_TEST_TOKEN på competition-staging, som
+  // slettes etter testen. Virker bare når ENVIRONMENT er staging, aldri i drift.
+  if (env.ENVIRONMENT === "staging" && typeof env.LOAD_TEST_TOKEN === "string" && env.LOAD_TEST_TOKEN.length >= 32 && token === env.LOAD_TEST_TOKEN) return true;
   if (!env.TURNSTILE_SECRET) return false;
   const body = new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token, remoteip: clientIp(request) });
   try {
