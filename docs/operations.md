@@ -116,10 +116,11 @@ JWT-en mot teamet `hpgt.cloudflareaccess.com` og AUD-taggen i `ACCESS_AUD` i `wr
 | «Konkurranse: admin» | konkurranse.hpgt.com | Øverst |
 | «Konkurranse: admin (test)» | konkurranse-test.hpgt.com | Under `env.staging` |
 
-Policyen «Administratorer» tillater e-postadressene til dem som har ansvaret for konkurransen. Planen sier minst to, så
-en administrator kan ta over. En ny administrator legges til i Zero Trust →
-Access → Applications → appen → Policies. Lages appen på nytt, endres AUD-taggen, og den settes i `wrangler.jsonc` i en
-pull request.
+Begge appene bruker den gjenbrukbare policyen «Administratorer», som tillater Access-gruppen «Konkurranse:
+administratorer». Gruppen har e-postadressene til dem som har ansvaret for konkurransen. Planen sier minst to, så en
+administrator kan ta over. En ny administrator legges til i gruppen (Zero Trust → Access → Access groups), og gjelder
+da både i drift og i testmiljøet. Lages appen på nytt, endres AUD-taggen, og den settes i `wrangler.jsonc` i en pull
+request.
 
 ## Teste innsending mot testmiljøet
 
