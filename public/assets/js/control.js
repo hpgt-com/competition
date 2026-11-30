@@ -63,6 +63,12 @@ function twoStep(button, text, action) {
 }
 $("cHallNew").addEventListener("click", (e) => twoStep(e.currentTarget, "Trykk igjen for ny kode", () => run("newcode")));
 $("cClearV").addEventListener("click", (e) => twoStep(e.currentTarget, "Trykk igjen for å slette stemmene", () => run("clearvotes")));
+// Bare i testmiljøet: starter kåringen på nytt
+$("cResetTest")?.addEventListener("click", (e) => twoStep(e.currentTarget, "Trykk igjen for å nullstille kåringen", async () => {
+  const res = await fetch("/api/show/reset", { method: "POST" });
+  const body = await res.json().catch(() => ({}));
+  say("cResetMsg", res.ok ? "Kåringen er nullstilt. Klargjør kategoriene for visning på nytt." : body.error || `Feil ${res.status}`);
+}));
 $("cManualP").addEventListener("submit", (e) => {
   e.preventDefault();
   twoStep($("cManualGo"), "Trykk igjen for å erstatte stemmene", () => {

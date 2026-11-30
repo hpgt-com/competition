@@ -119,7 +119,8 @@ export function renderScreen() {
 
 // Visningen «Kåring» i prototypen. public/assets/js/control.js fyller den over WebSocket. Simuleringen og «Start
 // avsløringen på nytt» finnes bare i prototypen (se docs/architecture.md).
-export function renderControl() {
+// testReset: knappen «Nullstill kåringen», bare i testmiljøet (ENVIRONMENT=staging) og i ende-til-ende-testene
+export function renderControl({ testReset = false } = {}) {
   const check = (id, text) => html`<label class="stat chkrow"><input type="checkbox" id="${id}"> ${text}</label>`;
   return html`<section class="view on" id="v-kontroll">
  <div class="ctl">
@@ -191,6 +192,12 @@ export function renderControl() {
    <p class="n" id="cFasitN">Hele resultatet, også det som ikke er avslørt ennå. Ikke vis denne siden på storskjermen.</p>
    <div class="scroll" tabindex="0" role="region" aria-label="Fasit"><table><thead><tr><th>Bidrag</th><th class="n">Jurysum</th><th class="n">Jurypoeng</th><th class="n">Nettstemmer</th><th class="n">Nettpoeng</th><th class="n">Salstemmer</th><th class="n">Salpoeng</th><th class="n">Sum</th></tr></thead><tbody id="cTable"></tbody></table></div>
   </div>
+  ${testReset ? html`<div class="panel" id="cTestReset">
+   <h3 aria-level="2">Testmiljøet</h3>
+   <p class="n">Starter kåringen på nytt i alle kategoriene, så den kan prøves flere ganger: stemmene og tallene fra salen, koden for salen, låste poeng og hvor langt visningen har kommet, slettes. Bidragene, juryens poeng og internettstemmene beholdes. Finnes bare i testmiljøet.</p>
+   <div class="acts"><button type="button" class="btn" id="cResetTest">Nullstill kåringen</button></div>
+   <p class="msg" id="cResetMsg" role="status"></p>
+  </div>` : ""}
  </div>
 </section>
 <script type="module" src="/assets/js/control.js"></script>`;

@@ -37,7 +37,8 @@ annet `innerHTML` og innebygd skript. Bygg på nytt etter retningslinjene, og br
 - Ingen hemmeligheter, tokens eller private opplysninger i repoet.
 - Poengberegningen er kjernen i konkurransen. Den ligger i én modul uten avhengigheter, med enhetstester for alle
   regler i `reference/prototype.html` (`calc`), også likhet, inhabilitet, manglende jurygrupper og avrunding.
-- Ingen kan endre poeng eller stemmer etter at de er låst, heller ikke admin. Alle endringer logges.
+- Ingen kan endre poeng eller stemmer etter at de er låst, heller ikke admin. Alle endringer logges. Unntaket er
+  «Nullstill kåringen» i testmiljøet (`ENVIRONMENT=staging`), for generalprøven. Den finnes ikke i drift.
 - Logger og lagrede data inneholder ikke IP-adresser. Grenser per IP holdes bare i minnet.
 - Tekster brukerne ser, er på norsk (bokmål). Kode, mapper, felt og ressurser er på engelsk.
 - Designet er `reference/prototype.html` (beslutning 0007): `public/assets/site.css` er CSS-en derfra, uendret, og hver

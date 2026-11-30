@@ -13,7 +13,9 @@ const slug = (s) => s.toLowerCase().replace(/æ/g, "ae").replace(/ø/g, "o").rep
 // Tidspunktene i prototypen er norsk tid uten sone. I november er det UTC+1.
 const utc = (local) => new Date(`${local}+01:00`).toISOString();
 
-const TABLES = ["web_votes", "hall_tallies", "jury_scores", "jury_groups", "entry_parts", "entries", "sessions", "login_tokens", "oauth_states", "users", "audit_log", "settings"];
+// jury_groups før jury_scores: triggerne låser poengene til grupper som har levert, men slipper dem gjennom når gruppen
+// er borte. Fremmednøklene sjekkes først til slutt (defer_foreign_keys).
+const TABLES = ["web_votes", "hall_tallies", "jury_groups", "jury_scores", "entry_parts", "entries", "sessions", "login_tokens", "oauth_states", "users", "audit_log", "settings"];
 
 export function sampleData() {
   const p = loadPrototype();

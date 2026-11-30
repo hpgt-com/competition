@@ -160,10 +160,24 @@ test("kåringen: presentasjon, stemmer i salen, avsløring, angre, pause og podi
   await control.getByRole("button", { name: "Trykk igjen for å erstatte stemmene" }).click();
   await control.locator("#cStat", { hasText: "17 stemmer i salen" }).waitFor();
 
+  // Testmiljøet: «Nullstill kåringen» starter på nytt, også i foto der avsløringen er ferdig
+  await control.getByRole("button", { name: "Nullstill kåringen" }).click();
+  await control.getByRole("button", { name: "Trykk igjen for å nullstille kåringen" }).click();
+  await control.locator("#cResetMsg", { hasText: "Kåringen er nullstilt" }).waitFor();
+  await screen.locator(".screen:not(.podiuming)").waitFor();
+  await control.locator("#cTabs button", { hasText: "Foto" }).click();
+  await control.locator("#cStat", { hasText: "Stemmingen i salen er ikke åpnet" }).waitFor();
+  await control.getByRole("button", { name: "Klargjør for visning" }).click();
+  await control.locator("#cStat", { hasText: "/3" }).waitFor();
+  await control.getByRole("button", { name: "Åpne stemmingen" }).click();
+  await control.locator("#cStat", { hasText: /Kode for salen: \d{3} \d{3}/ }).waitFor();
+  assert.doesNotMatch(await control.textContent("#cStat"), new RegExp(`${code.slice(0, 3)} ${code.slice(3)}`), "ny kode for salen");
+
   await admin.goto(`${env.origin}/admin/logg`);
   const log = await admin.textContent("main");
   assert.match(log, /Startet avsløringen i Foto/);
   assert.match(log, /La inn stemmer for hånd i Film/);
+  assert.match(log, /Nullstilte kåringen \(testmiljøet\)/);
 });
 
 test("storskjerm, kontroll og kommandoer krever admin", async () => {
@@ -172,4 +186,5 @@ test("storskjerm, kontroll og kommandoer krever admin", async () => {
   }
   const res = await fetch(`${env.origin}/api/show`, { method: "POST", headers: { origin: env.origin, "content-type": "application/json" }, body: '{"action":"next"}' });
   assert.equal(res.status, 403);
+  assert.equal((await fetch(`${env.origin}/api/show/reset`, { method: "POST", headers: { origin: env.origin } })).status, 403);
 });
