@@ -24,6 +24,7 @@ annet `innerHTML` og innebygd skript. Bygg på nytt etter retningslinjene, og br
 | `npm run test:e2e` | Etter bygget: Playwright med samme hoder som i drift, med axe, og hele innsendingen |
 | `npm run test:load` | Før kåringen og etter endringer i stemmingen: lasttestene for salen, etter spiken |
 | `npm run test:visual` | Etter endringer i sidene: skjermbilder av hver visning i appen og i `reference/prototype.html` med eksempeldataene, sammenlignet med pixelmatch (grense 1 %). Bildene og rapporten i `test/visual/out/` |
+| `node test/load/staging.mjs --kode …` | Generalprøven: simulerte mobiler stemmer mot testmiljøet med et midlertidig `LOAD_TEST_TOKEN` (se fila) |
 | `node scripts/seed-sample.mjs --local` | Fyller den lokale databasen med eksempeldataene fra prototypen (`--staging --yes` for testmiljøet) |
 
 `npm run test:e2e` bruker `CHROMIUM_PATH` hvis den er satt. Oppdater tabellen når kommandoene endres.
