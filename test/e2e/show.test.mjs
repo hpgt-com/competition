@@ -188,3 +188,30 @@ test("storskjerm, kontroll og kommandoer krever admin", async () => {
   assert.equal(res.status, 403);
   assert.equal((await fetch(`${env.origin}/api/show/reset`, { method: "POST", headers: { origin: env.origin } })).status, 403);
 });
+
+test("fullskjerm på mobil uten Fullscreen API (Safari på iPhone): storskjermen dekker vinduet", async () => {
+  const ctx = await env.newContext({ ...ADMIN, ...MOBILE });
+  try {
+    // Safari på iPhone har ikke requestFullscreen for andre elementer enn video
+    await ctx.addInitScript(() => {
+      delete Element.prototype.requestFullscreen;
+      delete Element.prototype.webkitRequestFullscreen;
+    });
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(`${env.origin}/skjerm`);
+    await page.getByRole("button", { name: "Fullskjerm" }).click();
+    await page.locator("#screen.full").waitFor();
+    assert.equal(await page.getAttribute("#sFull", "aria-pressed"), "true");
+    const box = await page.locator("#screen").boundingBox();
+    const vp = page.viewportSize();
+    assert.deepEqual([box.x, box.y, box.width, box.height], [0, 0, vp.width, vp.height]);
+    await page.getByRole("button", { name: "Fullskjerm" }).click();
+    await page.locator("#screen:not(.full)").waitFor();
+    assert.equal(await page.getAttribute("#sFull", "aria-pressed"), "false");
+    assert.deepEqual(errors, []);
+    assert.deepEqual(await cspViolations(page), []);
+  } finally {
+    await ctx.close();
+  }
+});

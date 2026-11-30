@@ -474,7 +474,29 @@ $("sJoin").addEventListener("click", () => command("join").catch(() => {}));
 $("sAll").addEventListener("click", () => command("all").catch(() => {}));
 $("ovPrev").addEventListener("click", () => command("prev").catch(() => {}));
 $("ovNext").addEventListener("click", () => command("next").catch(() => {}));
-const full = () => (document.fullscreenElement ? document.exitFullscreen() : $("screen").requestFullscreen?.())?.catch?.(() => {});
+// Fullskjerm med Fullscreen API (også med webkit-prefiks på eldre iPad). Safari på iPhone har det bare for video, så
+// der dekker storskjermen hele vinduet i stedet (#screen.full i screen.css).
+const screenEl = $("screen");
+const nativeFull = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fullState = () => $("sFull").setAttribute("aria-pressed", String(Boolean(nativeFull() || screenEl.classList.contains("full"))));
+function fakeFull(on) {
+  screenEl.classList.toggle("full", on);
+  if (on) window.scrollTo(0, 0);
+  fullState();
+}
+function full() {
+  if (screenEl.classList.contains("full")) return fakeFull(false);
+  if (nativeFull()) return void Promise.resolve((document.exitFullscreen || document.webkitExitFullscreen).call(document)).catch(() => {});
+  const request = screenEl.requestFullscreen || screenEl.webkitRequestFullscreen;
+  if (!request) return fakeFull(true);
+  try {
+    Promise.resolve(request.call(screenEl)).catch(() => fakeFull(true));
+  } catch {
+    fakeFull(true);
+  }
+}
+document.addEventListener("fullscreenchange", fullState);
+document.addEventListener("webkitfullscreenchange", fullState);
 $("sFull").addEventListener("click", full);
 document.addEventListener("keydown", (e) => {
   if ((e.key === "f" || e.key === "F") && !e.target.closest("input, textarea, select")) full();
