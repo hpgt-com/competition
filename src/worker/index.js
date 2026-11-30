@@ -93,6 +93,7 @@ const ROUTES = [
   ["/kontroll", { GET: controlPage }],
   ["/fjernkontroll", { GET: remotePage }],
   ["/api/show", { POST: showCommand }],
+  ["/api/show/reset", { POST: showResetTest }],
   ["/api/show/ready", { POST: showReady }],
   ["/api/show/settings", { POST: showSettings }],
   ["/admin/publiser", { GET: adminPublishPage }],
@@ -890,10 +891,25 @@ async function screenFile(request, env, id) {
   return serveFile(env, request, entry, true);
 }
 
+// «Nullstill kåringen» finnes bare i testmiljøet, så generalprøven kan kjøres flere ganger. I drift kan poeng og stemmer
+// ikke åpnes igjen etter at de er låst (AGENTS.md).
+const showResetAllowed = (env, request) => env.ENVIRONMENT === "staging" || testMode(env, request);
+
+async function showResetTest(request, env) {
+  if (!sameOrigin(request)) return json(env, 403, { error: "origin" });
+  const { admin, response } = await requireAdmin(request, env);
+  if (response) return response;
+  if (!showResetAllowed(env, request)) return json(env, 403, { error: "Bare i testmiljøet" });
+  await env.DB.prepare("DELETE FROM hall_tallies").run();
+  await room(env).reset();
+  await audit(env, admin.email, "Nullstilte kåringen (testmiljøet)", null, null);
+  return json(env, 200, { ok: true });
+}
+
 async function controlPage(request, env) {
   const { response } = await requireAdmin(request, env);
   if (response) return response;
-  return view(env, request, "Kontroll", renderControl(), { noindex: true });
+  return view(env, request, "Kontroll", renderControl({ testReset: showResetAllowed(env, request) }), { noindex: true });
 }
 
 async function remotePage(request, env) {

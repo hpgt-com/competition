@@ -105,6 +105,7 @@ export const PROTOTYPE_ONLY = {
   jury: [["#jGroups", "Prototypen lar deg bytte jurygruppe. I appen åpner juryen sin egen gruppe etter innloggingen."]],
 };
 export const APP_ONLY = {
+  kontroll: [["#cTestReset", "«Nullstill kåringen» finnes bare i testmiljøet, for å kjøre generalprøven flere ganger"]],
   "deltaker-innlogget": [["noscript", "Melding uten JavaScript (opplastingen i deler trenger det)"]],
   jury: [["#jBody>form.acts", "Logg ut: juryen logger inn med Google eller lenke på e-post, ikke med jurylenke og passord"]],
 };

@@ -126,13 +126,16 @@ export async function resetForNextYear(env, admin, settings, room) {
     prizes: { foto: ["", "", ""], film: ["", "", ""], reels: ["", "", ""] },
   };
   const db = env.DB;
+  // Gruppene slettes før poengene: triggerne låser poengene til grupper som har levert, men slipper dem gjennom når
+  // gruppen er borte. Fremmednøklene sjekkes først når batchen er ferdig.
   await db.batch([
+    db.prepare("PRAGMA defer_foreign_keys = ON"),
     db.prepare("DELETE FROM hall_tallies"),
     db.prepare("DELETE FROM web_votes"),
+    db.prepare("DELETE FROM jury_groups"),
     db.prepare("DELETE FROM jury_scores"),
     db.prepare("DELETE FROM entry_parts"),
     db.prepare("DELETE FROM entries"),
-    db.prepare("DELETE FROM jury_groups"),
     db.prepare("DELETE FROM sessions"),
     db.prepare("DELETE FROM login_tokens"),
     db.prepare("DELETE FROM oauth_states"),

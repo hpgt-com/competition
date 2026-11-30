@@ -62,3 +62,9 @@ test("sidene består kontrollene i bygget", () => {
   }
   assert.match(page({ title: "T", body: "", path: "/regler" }), /<a href="\/regler" aria-current="page">/);
 });
+
+test("«Nullstill kåringen» vises bare når testmiljøet ber om det", async () => {
+  const { renderControl } = await import("../src/pages/show.js");
+  assert.doesNotMatch(String(renderControl()), /cResetTest/);
+  assert.match(String(renderControl({ testReset: true })), /id="cResetTest">Nullstill kåringen</);
+});
