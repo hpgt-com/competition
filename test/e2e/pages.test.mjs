@@ -65,7 +65,8 @@ test("hopp til innholdet er første tabulatorstopp og synlig med fokus", async (
     assert.equal(await focused.textContent(), "Gå til innholdet");
     assert.ok((await focused.boundingBox()).y >= 0, "lenken er synlig når den har fokus");
     await page.keyboard.press("Enter");
-    assert.ok(page.url().endsWith("#main"));
+    // Hoppet til #main skjer etter tastetrykket: vent på adressen i stedet for å lese den med en gang
+    await page.waitForURL(/#main$/);
   } finally {
     await context.close();
   }
