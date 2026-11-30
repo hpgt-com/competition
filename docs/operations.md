@@ -117,8 +117,8 @@ JWT-en mot teamet `hpgt.cloudflareaccess.com` og AUD-taggen i `ACCESS_AUD` i `wr
 | «Konkurranse: admin (test)» | konkurranse-test.hpgt.com | Under `env.staging` |
 
 Begge appene bruker den gjenbrukbare policyen «Administratorer», som tillater Access-gruppen «Konkurranse:
-administratorer». Gruppen har e-postadressene til dem som har ansvaret for konkurransen. Planen sier minst to, så en
-administrator kan ta over. En ny administrator legges til i gruppen (Zero Trust → Access → Access groups), og gjelder
+administratorer». Gruppen er felles for HPGT i Cloudflare, og har e-postadressene til dem som administrerer klubbens
+tjenester, også konkurransen. Planen sier minst to, så en administrator kan ta over. En ny administrator legges til i gruppen (Zero Trust → Access → Access groups), og gjelder
 da både i drift og i testmiljøet. Lages appen på nytt, endres AUD-taggen, og den settes i `wrangler.jsonc` i en pull
 request.
 
