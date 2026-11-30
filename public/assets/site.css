@@ -405,7 +405,8 @@ h1,h2,p,li,td,th{overflow-wrap:break-word}
 #cCountWrap:not([hidden]){display:inline-flex;gap:6px;align-items:center}
 #cCountS{width:auto}
 .chkrow{display:flex;gap:10px;align-items:center;min-height:44px}
-.chkrow input{width:22px;height:22px;accent-color:var(--acc)}
+/* flex:none: avkrysningsboksen krymper ikke når teksten går over to linjer (*{min-width:0} i prototypen) */
+.chkrow input{width:22px;height:22px;accent-color:var(--acc);flex:none}
 .chkrow:has(#cWhy){margin-top:14px}
 #cWl{margin:14px 0 0}
 label[for=cW]{display:block;margin-top:8px}label[for=cN]{display:block}
@@ -416,6 +417,9 @@ label[for=cW]{display:block;margin-top:8px}label[for=cN]{display:block}
 #cPrizes{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
 /* Admin: fanene som segmenter, og skjemaene i kortene */
 #v-admin .seg{margin:0}
+/* Sju faner: hver lenke er minst så bred som teksten og bryter til en ny rad på mobil. *{min-width:0} i prototypen lar
+   dem ellers krympe så teksten flyter over naboen. */
+#v-admin .seg a{flex:1 0 auto}
 #v-admin .panel>.stat:first-of-type{margin:0 0 12px}
 .gform{display:grid;gap:10px}
 .crit3{grid-template-columns:repeat(3,minmax(0,1fr))}

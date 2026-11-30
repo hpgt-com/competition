@@ -41,6 +41,8 @@ Testen skjuler eller kopierer bare det som står i listene i `test/visual/compar
   med Google eller e-post, fordi appen ikke lagrer det. Lenken for film må gå til YouTube og for reels til Instagram
   (prototypen godtar alle https-lenker), og «Avbryt» under opplastingen trekker tilbake bidraget som var i gang. Feltet
   for beskrivelse er tatt bort, som i prototypen.
+- **Avkrysningsboksene i Kåring** krymper ikke når teksten går over to linjer, og **fanene i Admin** bryter til en ny
+  rad på mobil. I prototypen gjør `*{min-width:0}` at de krymper eller flyter over hverandre.
 - **Overskriftene** er de samme elementene som i prototypen, med `aria-level` der prototypen hopper over et nivå, så
   rekkefølgen blir riktig for skjermlesere.
 
