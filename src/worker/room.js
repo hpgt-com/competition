@@ -112,18 +112,21 @@ export class VoteRoom extends DurableObject {
   async vote({ sid, ipKey, code, entry, verified }) {
     if (!this.hit(`ip:${ipKey}`, LIMITS.requestsPerIp)) return { status: 429, error: "Mange stemmer fra samme nett. Prøv igjen om litt." };
     const st = this.state();
-    const c = st.cats[st.cat];
-    if (!hallOpen(c)) return { status: 409, error: "Stemmingen er stengt" };
+    // Stemmen gjelder kategorien bidraget hører til. Salen kan stemme i alle kategoriene som er åpne, som i prototypen,
+    // ikke bare i den som er valgt i Kåring.
+    const cat = Object.keys(st.cats).find((k) => st.cats[k].entries.includes(entry)) ?? null;
+    const c = st.cats[cat ?? st.cat];
+    if (!c || !hallOpen(c)) return { status: 409, error: "Stemmingen er stengt" };
     if (code !== st.hallCode) {
       if (!this.hit(`bad:${ipKey}`, LIMITS.badCodePerIp)) return { status: 429, error: "For mange feil koder. Vent et minutt." };
       return { status: 403, error: "Feil kode. Koden står på storskjermen." };
     }
     if (!this.hit(`s:${sid}`, LIMITS.votesPerSession)) return { status: 429, error: "Vent litt før du endrer stemmen igjen." };
-    if (!c.entries.includes(entry)) return { status: 400, error: "Ukjent bidrag" };
+    if (!cat) return { status: 400, error: "Ukjent bidrag" };
     if (verified) this.sql.exec("INSERT OR IGNORE INTO verified (sid) VALUES (?)", sid);
     this.sql.exec(
       "INSERT INTO votes (cat, sid, entry, at) VALUES (?, ?, ?, ?) ON CONFLICT(cat, sid) DO UPDATE SET entry = excluded.entry, at = excluded.at",
-      st.cat, sid, entry, Date.now(),
+      cat, sid, entry, Date.now(),
     );
     this.schedule();
     return { status: 200, entry };

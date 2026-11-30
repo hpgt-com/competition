@@ -47,7 +47,7 @@ export async function setup(options = {}) {
     await browser.close();
     await server.close();
   };
-  return { origin, browser, newContext, close, output: server.output };
+  return { origin, browser, newContext, close, output: server.output, sql: server.sql };
 }
 
 // Feil i skriptene og i konsollen. Svar med feilstatus som testen venter (som 404-siden), sendes inn i expected.
