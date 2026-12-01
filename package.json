@@ -21,7 +21,7 @@
     "pixelmatch": "8.0.0",
     "playwright": "1.65.1",
     "pngjs": "7.0.0",
-    "wrangler": "4.166.0"
+    "wrangler": "4.167.0"
   },
   "dependencies": {
     "qrcode-generator": "2.0.4"
