@@ -25,7 +25,7 @@ export function renderReport({ sitekey, testToken, msg, values = {} }) {
     ${FEEDBACK_TYPES.map(([value, label]) => html`<label class="inh"><input type="radio" name="type" value="${value}"${value === type ? html` checked` : ""} required><span>${label}</span></label>`)}
    </fieldset>
    <p class="n">Gjelder det et sikkerhetsproblem, beskriv det så godt du kan, men ikke legg ved passord eller personopplysninger. Bruker du GitHub, kan du også melde det etter <a href="https://github.com/hpgt-com/competition/blob/main/SECURITY.md">SECURITY.md</a>.</p>
-   <label class="f">Hvilken side gjelder det? (valgfritt)<input id="report-page" name="side" maxlength="200" pattern="/[A-Za-z0-9\\/._~%\\-]*" spellcheck="false" placeholder="/delta" value="${values.page ?? ""}"></label>
+   <label class="f">Hvilken side gjelder det? (valgfritt)<input type="text" id="report-page" name="side" maxlength="200" pattern="/[A-Za-z0-9\\/._~%\\-]*" spellcheck="false" placeholder="/delta" value="${values.page ?? ""}"></label>
    <label class="f">Hva vil du melde?<textarea id="report-message" name="melding" required minlength="5" maxlength="2000" rows="7">${values.message ?? ""}</textarea></label>
    <label class="f">E-post, hvis du vil ha svar (valgfritt)<input id="report-contact" name="kontakt" type="email" maxlength="254" autocomplete="email" value="${values.contact ?? ""}"></label>
    <div class="hp" aria-hidden="true"><label for="report-website">Nettside</label><input id="report-website" name="website" tabindex="-1" autocomplete="off"></div>

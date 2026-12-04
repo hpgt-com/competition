@@ -347,6 +347,77 @@ tr.lead td{font-weight:700}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px}.form{grid-template-columns:minmax(0,1fr)}.crit{grid-template-columns:repeat(2,minmax(0,1fr))}.jtop{grid-template-columns:80px minmax(0,1fr)}.jsum{grid-column:1/-1;text-align:left}.it{grid-template-columns:72px minmax(0,1fr)}.it .acts{grid-column:1/-1}}
 @media(max-width:420px){.card{grid-template-columns:96px minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.row,.row .bar{transition:none}.pop{animation:none}}
+
+/* ===== Knapper: tre nivåer, tydelig deaktivert, 48 px, fokus (etter Material 3) ===== */
+.btn,.btn.sm,.seg button{min-height:48px}
+.btn.tonal{background:color-mix(in srgb,var(--acc) 13%,var(--card));border-color:transparent;color:var(--ink)}
+.btn.text{background:transparent;border-color:transparent;color:var(--acc);padding:0 10px}
+.btn.text.danger{color:var(--warn)}
+.btn:disabled,.rbig button:disabled{opacity:1;background:color-mix(in srgb,var(--ink) 6%,transparent);color:color-mix(in srgb,var(--ink) 38%,transparent);border-color:transparent;box-shadow:none}
+.btn.text:disabled{background:transparent}
+:is(.btn,.rbig button,.rquick button,.pmenu button):not(:disabled):hover{box-shadow:inset 0 0 0 999px color-mix(in srgb,currentColor 8%,transparent)}
+:is(.btn,.rbig button,.rquick button,.pmenu button):not(:disabled):active{box-shadow:inset 0 0 0 999px color-mix(in srgb,currentColor 16%,transparent)}
+:is(.btn,.seg button,.rbig button,.rquick button,.pmenu button,.side a,.anav a,.anav button,.todo a):focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}a.btn.main{color:var(--accink)}
+.split{display:inline-flex;gap:2px}
+.split .btn:first-child{border-radius:10px 4px 4px 10px}
+.split .sarrow{border-radius:4px 10px 10px 4px;padding:0;width:48px;flex:none;font-size:18px}
+.split .sarrow[aria-expanded="true"]{border-radius:10px}
+.pmenu{margin:0;inset:auto;position:fixed;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.22);min-width:260px}
+.pmenu button{display:flex;width:100%;min-height:48px;align-items:center;padding:0 14px;border:0;border-radius:10px;background:transparent;font-weight:600;text-align:left}
+.pmenu button:disabled{color:color-mix(in srgb,var(--ink) 38%,transparent);cursor:not-allowed}
+.pmenu hr{border:0;border-top:1px solid var(--line);margin:6px 8px}
+/* ===== Arrangørsidene: meny, oversikt og kåringsmodus ===== */
+.side,.anav{display:none}
+.side svg,.anav svg,.sheet svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+body.arr .side{display:flex;flex-direction:column;gap:2px;position:fixed;left:0;top:var(--navh,61px);bottom:0;width:248px;overflow:auto;padding:14px 10px 16px;border-right:1px solid var(--line);background:var(--card);z-index:4}
+body.arr #v-admin,body.arr #v-kontroll{margin-left:248px}
+.side .who{padding:2px 12px 12px}.side .who span{display:block;font-size:13px;color:var(--mut)}.side .who b{font:800 22px/1.1 "Barlow Condensed",sans-serif}
+.side a,.sheet a{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600;font-size:16px}
+.side a:hover,.sheet a:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.side a[aria-current=page],.sheet a[aria-current=page]{background:color-mix(in srgb,var(--acc) 15%,var(--card));color:var(--acc)}
+.side a.subl,.sheet a.subl{min-height:38px;padding-left:44px;font-size:15px;font-weight:500;color:var(--mut)}
+.side a.subl svg,.sheet a.subl svg{width:17px;height:17px}
+.side .sep,.sheet .sep{height:1px;background:var(--line);margin:12px 12px 6px}
+.side .grp,.sheet .grp{margin:2px 12px 2px;font-size:13px;font-weight:600;color:var(--mut)}
+.cnt{margin-left:auto;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--acc);color:var(--accink);font-size:13px;font-weight:800;display:inline-grid;place-items:center}
+.cnt.soft{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+.side .foot{margin-top:auto;padding:14px 0 0}.side .foot a{color:var(--acc);font-size:15px}
+.atop{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 20px}.atop h1{margin:0}
+.achip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600}
+.achip i{width:9px;height:9px;border-radius:50%;background:#1f8a5b}.achip.live i{background:var(--warn)}
+.aov{display:grid;gap:18px}.aov h2{font-size:24px;margin:4px 0 0}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0;padding:0;list-style:none}
+.steps li{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.steps li b{display:block;font-size:15px}.steps li span{color:var(--mut)}
+.steps li.done{opacity:.7}.steps li.done b::before{content:"✓ ";color:#1f8a5b}
+.steps li.now{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--card))}
+.todo{display:grid;gap:10px}
+.todo a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);text-decoration:none;color:var(--ink)}
+.todo a b{font-size:17px}.todo a span{color:var(--mut);font-size:14px;grid-column:1}.todo a em{grid-row:1/3;grid-column:2;font-style:normal;font-weight:700;color:var(--acc)}
+.todo a.hot{border-color:var(--acc)}
+.atiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.atile{padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.atile b{display:block;font:800 34px/1 "Barlow Condensed",sans-serif}.atile span{font-size:14px;color:var(--mut)}
+body.arr #v-admin .grid2{display:contents}
+.kmode{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:#1c1230;color:#f0ebf7}
+.kmode b{font:800 20px/1 "Barlow Condensed",sans-serif;margin-right:auto}
+.kmode a.btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#f0ebf7;min-height:44px}
+.kmode a.btn.main{background:#f0ebf7;color:#1c1230}
+.anav{grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.anav a,.anav button{display:grid;justify-items:center;gap:2px;min-height:56px;padding:6px 0;border:0;background:transparent;color:var(--mut);text-decoration:none;font-size:13px;font-weight:700;border-radius:12px;position:relative}
+.anav i{width:44px;height:28px;border-radius:999px;display:grid;place-items:center;font-style:normal}
+.anav a[aria-current=page]{color:var(--acc)}.anav a[aria-current=page] i{background:color-mix(in srgb,var(--acc) 16%,transparent)}
+.anav .cnt{position:absolute;top:2px;left:calc(50% + 6px);min-width:20px;height:20px;font-size:12px}
+.sheet{margin:auto 0 0;inset:auto 0 0 0;width:100%;max-width:none;border:0;border-radius:18px 18px 0 0;padding:14px 12px 24px;background:var(--card);color:var(--ink);box-shadow:0 -10px 30px rgba(0,0,0,.25)}
+.sheet::backdrop{background:rgba(0,0,0,.35)}
+@media(min-width:901px){.sheet{display:none}}
+@media(max-width:900px){
+ body.arr .side{display:none}body.arr #v-admin,body.arr #v-kontroll{margin-left:0}
+ body.arr .anav{display:grid}body.arr{padding-bottom:80px}
+ .steps{grid-template-columns:minmax(0,1fr)}.steps li:not(.now){display:none}
+ .atiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style>
 </head>
 <body>
@@ -363,6 +434,41 @@ tr.lead td{font-weight:700}
  <a href="#admin" data-v="admin">Admin</a>
  <small>Prototype med eksempeldata. Fanene i samme nettleser følger hverandre.</small>
 </nav>
+<nav class="side" id="aSide" aria-label="Arrangør" hidden>
+ <div class="who"><span>Foto- og videokonkurransen</span><b>Arrangør</b></div>
+ <a href="#admin" data-a="admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Oversikt</span></a>
+ <a href="#admin-bidrag" data-a="admin-bidrag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 14h4l2 3h4l2-3h4"/></svg><span>Bidrag</span><span class="cnt" id="aBidCnt" hidden></span></a>
+ <a href="#admin-jury" data-a="admin-jury"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 20c0-2.4 1.1-4.4 3-5.3 1.9.9 3 2.9 3 5.3"/></svg><span>Jury</span><span class="cnt soft" id="aJuryCnt"></span></a>
+ <a href="#kontroll" data-a="kontroll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg><span>Kåring</span></a>
+ <a href="#skjerm" class="subl" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span>Storskjerm ↗</span></a>
+ <a href="#fjern" class="subl" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><span>Fjernkontroll ↗</span></a>
+ <a href="#admin-publiser" data-a="admin-publiser"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span>Publiser på hpgt.com</span></a>
+ <div class="sep"></div><div class="grp">Oppsett</div>
+ <a href="#admin-innstillinger" data-a="admin-innstillinger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></a>
+ <a href="#admin-tilgang" data-a="admin-tilgang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg><span>Brukere og tilgang</span></a>
+ <a href="#admin-aaret" data-a="admin-aaret"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v5H3z"/><path d="M5 9v11h14V9M10 13h4"/></svg><span>Sikkerhetskopi og nytt år</span></a>
+ <a href="#admin-logg" data-a="admin-logg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Logg</span></a>
+ <div class="foot"><a href="#deltaker" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span>Den offentlige siden ↗</span></a></div>
+</nav>
+<nav class="anav" id="aNav" aria-label="Arrangør" hidden>
+ <a href="#admin" data-a="admin"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></i>Oversikt</a>
+ <a href="#admin-bidrag" data-a="admin-bidrag"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 14h4l2 3h4l2-3h4"/></svg></i>Bidrag<span class="cnt" id="aBidCnt2" hidden></span></a>
+ <a href="#kontroll" data-a="kontroll"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg></i>Kåring</a>
+ <button type="button" popovertarget="aMore"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></i>Mer</button>
+</nav>
+<div id="aMore" popover class="sheet" aria-label="Flere sider">
+ <a href="#admin-jury" data-a="admin-jury"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 20c0-2.4 1.1-4.4 3-5.3 1.9.9 3 2.9 3 5.3"/></svg><span>Jury</span></a>
+ <a href="#skjerm" class="subl" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span>Storskjerm ↗</span></a>
+ <a href="#fjern" class="subl" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><span>Fjernkontroll ↗</span></a>
+ <a href="#admin-publiser" data-a="admin-publiser"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span>Publiser på hpgt.com</span></a>
+ <div class="sep"></div><div class="grp">Oppsett</div>
+ <a href="#admin-innstillinger" data-a="admin-innstillinger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></a>
+ <a href="#admin-tilgang" data-a="admin-tilgang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg><span>Brukere og tilgang</span></a>
+ <a href="#admin-aaret" data-a="admin-aaret"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v5H3z"/><path d="M5 9v11h14V9M10 13h4"/></svg><span>Sikkerhetskopi og nytt år</span></a>
+ <a href="#admin-logg" data-a="admin-logg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Logg</span></a>
+ <div class="sep"></div><a href="#deltaker" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span>Den offentlige siden ↗</span></a>
+</div>
+
 
 <section class="view" id="v-stem">
  <div class="vote">
@@ -493,6 +599,7 @@ tr.lead td{font-weight:700}
 
 <section class="view" id="v-kontroll">
  <div class="ctl">
+  <div class="kmode"><b>Kåringsmodus</b><a class="btn" href="#skjerm" target="_blank" rel="noopener">Storskjerm ↗</a><a class="btn" href="#fjern" target="_blank" rel="noopener">Fjernkontroll ↗</a><a class="btn main" href="#admin">Ferdig, til oversikten</a></div>
   <div><div class="brand">For konferansier</div><h1>Kåring</h1></div>
   <div class="seg" id="cTabs"></div>
   <div class="grid2">
@@ -501,29 +608,30 @@ tr.lead td{font-weight:700}
     <div class="stat" id="cStat"></div>
     <p class="msg" id="cMsg"></p>
     <div class="acts">
-     <button class="btn" id="cOpen">Åpne stemmingen</button>
-     <span id="cCountWrap" style="display:inline-flex;gap:6px;align-items:center"><button class="btn" id="cCount">Steng stemmingen om</button><select id="cCountS" aria-label="Sekunder" style="width:auto"><option value="30">30 s</option><option value="60" selected>60 s</option><option value="120">2 min</option></select></span>
-     <button class="btn" id="cCountX">Avbryt nedtelling</button>
-     <button class="btn" id="cJoin">Vis QR-kode på skjermen</button>
-     <button class="btn" id="cHallNew">Ny kode for salen</button>
-     <button class="btn main" id="cNext"></button>
-     <button class="btn" id="cAllJ">Vis hele juryen</button>
-     <button class="btn" id="cUndo">Angre siste steg</button>
+     <button class="btn tonal" id="cOpen">Åpne stemmingen</button>
+     <span id="cCountWrap" style="display:inline-flex;gap:6px;align-items:center"><button class="btn tonal" id="cCount">Steng stemmingen om</button><select id="cCountS" aria-label="Sekunder" style="width:auto"><option value="30">30 s</option><option value="60" selected>60 s</option><option value="120">2 min</option></select></span>
+     <button class="btn text" id="cCountX">Avbryt nedtelling</button>
+     <button class="btn tonal" id="cJoin">Vis QR-kode på skjermen</button>
+     <button class="btn text" id="cHallNew">Ny kode for salen</button>
+     <span class="split"><button class="btn main" id="cNext"></button><button type="button" class="btn main sarrow" id="cMoreBtn" popovertarget="cMore" aria-haspopup="menu" aria-expanded="false" aria-label="Flere steg">▾</button></span>
+     <button class="btn text" id="cUndo">Angre siste steg</button>
     </div>
-    <div class="acts">
-     <button class="btn" id="cPrev">Forrige bidrag</button>
-     <button class="btn" id="cRepeat">Vis bidragene på nytt</button>
-     <button class="btn" id="cSkip">Hopp over presentasjonen</button>
+    <div id="cMore" popover class="pmenu" role="menu" aria-label="Flere steg">
+     <button type="button" role="menuitem" id="cPrev">Forrige bidrag</button>
+     <button type="button" role="menuitem" id="cRepeat">Vis bidragene på nytt</button>
+     <button type="button" role="menuitem" id="cSkip">Hopp over presentasjonen</button>
+     <hr>
+     <button type="button" role="menuitem" id="cAllJ">Vis hele juryen</button>
     </div>
     <label class="stat" style="display:flex;gap:10px;align-items:center;margin-top:14px;min-height:44px"><input type="checkbox" id="cWhy" style="width:22px;height:22px;accent-color:var(--acc)"> Vis bidraget og juryens begrunnelse før hvert jurypoeng</label>
     <label class="stat" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="cWebAll" style="width:22px;height:22px;accent-color:var(--acc)"> Vis poengene fra internett samlet i én runde</label>
     <label class="stat" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="number" id="cTop" min="0" max="20" step="1" inputmode="numeric" style="width:72px;flex:none"> Bare topp så mange vises enkeltvis i hver runde. De andre får poengene samlet i ett klikk først, som i Eurovision (0: alle enkeltvis).</label>
     <label class="stat" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="cSound" style="width:22px;height:22px;accent-color:var(--acc)"> Lydeffekter: fanfare når vinneren står på pallen (spilles på maskinen der det klikkes)</label>
     <div class="acts">
-     <button class="btn" id="cSimW">Simuler 50 nettstemmer</button>
-     <button class="btn" id="cSim">Simuler 10 stemmer i salen</button>
-     <button class="btn" id="cReset">Start avsløringen på nytt</button>
-     <button class="btn" id="cClearV">Nullstill stemmene</button>
+     <button class="btn text" id="cSimW">Simuler 50 nettstemmer</button>
+     <button class="btn text" id="cSim">Simuler 10 stemmer i salen</button>
+     <button class="btn text" id="cReset">Start avsløringen på nytt</button>
+     <button class="btn text danger" id="cClearV">Nullstill stemmene</button>
     </div>
     <p class="n">Tilkoblet teller telefoner som er inne på stemmesiden med koden fra salen. I prototypen telles faner i denne nettleseren, pluss simulerte gjester. «Start avsløringen på nytt» beholder stemmene, så du kan kjøre avsløringen flere ganger. «Nullstill stemmene» sletter dem. Simulering finnes bare i prototypen: nettstemmer før stemmingen i salen åpner, salstemmer før avsløringen starter.</p>
    </div>
@@ -544,14 +652,14 @@ tr.lead td{font-weight:700}
     <h3>Klar for visning</h3>
     <p class="n" style="margin:0 0 10px">Bidrag med lokal fil spilles av fra PC-en og tåler at nettet faller ut. Resten hentes fra nettet når de vises.</p>
     <ul class="chk" id="cReady"></ul>
-    <div class="acts"><button type="button" class="btn" id="cPrep">Klargjør for visning</button></div>
+    <div class="acts"><button type="button" class="btn tonal" id="cPrep">Klargjør for visning</button></div>
     <p class="msg" id="cPrepMsg" role="status"></p>
    </div>
    <div class="panel">
     <h3>Reserve: stemmer for hånd</h3>
     <p class="n" style="margin:0 0 10px">Hvis stemmingen på mobil svikter, tell håndsopprekning eller lapper og skriv inn tallene her. Erstatter stemmene i denne kategorien og logges.</p>
     <div class="scroll"><table><thead><tr><th>Bidrag</th><th class="n">Salen</th><th class="n">Internett</th></tr></thead><tbody id="cManual"></tbody></table></div>
-    <div class="acts"><button type="button" class="btn" id="cManualGo">Bruk disse tallene</button></div>
+    <div class="acts"><button type="button" class="btn tonal" id="cManualGo">Bruk disse tallene</button></div>
     <p class="msg" id="cManualMsg" role="status"></p>
    </div>
   </div>
@@ -575,7 +683,7 @@ tr.lead td{font-weight:700}
   <div class="rnow"><span class="k">På skjermen nå</span><span class="v" id="rNow"></span><span class="k" style="margin-top:6px">Neste trykk</span><span class="v" id="rNextTxt"></span></div>
   <div class="rbig"><button type="button" id="rPrev">Angre</button><button type="button" id="rNext">Neste</button></div>
   <div class="rquick"><button type="button" id="rQr">Stor QR</button><button type="button" id="rPause">Pause</button><button type="button" id="rAll">Alle vinnere</button></div>
-  <div class="acts" style="margin:0"><button type="button" class="btn" id="rOpen">Åpne stemmingen</button><button type="button" class="btn" id="rCount">Steng stemmingen om 60 s</button></div>
+  <div class="acts" style="margin:0"><button type="button" class="btn tonal" id="rOpen">Åpne stemmingen</button><button type="button" class="btn tonal" id="rCount">Steng stemmingen om 60 s</button></div>
   <p class="rstat" id="rStat"></p>
   <p class="n">I ferdig løsning styrer telefonen storskjermen over nettet. I prototypen følger den bare faner i samme nettleser. Presentasjonspekere virker på PC-en ved storskjermen: Page Down og → er Neste, Page Up og ← er Forrige/Angre, B eller punktum gir pauseskjerm.</p>
  </div>
@@ -676,9 +784,17 @@ tr.lead td{font-weight:700}
 
 <section class="view" id="v-admin">
  <div class="ctl">
-  <div><div class="brand">Kun for administrator</div><h1>Admin</h1></div>
+  <div class="atop"><div><div class="brand" id="aCrumb">Arrangør</div><h1 id="aTitle">Oversikt</h1></div><span class="achip" id="aPhase"><i></i><span></span></span></div>
+  <div class="aov" data-asec="oversikt">
+   <ol class="steps" id="oSteps" aria-label="Fasene i konkurransen"></ol>
+   <h2>Neste å gjøre</h2>
+   <div class="todo" id="oTodo"></div>
+   <div class="atiles" id="oTiles"></div>
+   <div class="panel"><h3>Snarveier for kåringskvelden</h3><p class="stat">Storskjerm og fjernkontroll åpner i egne vinduer, så storskjermen kan stå på projektoren og fjernkontrollen på mobilen. Alt følger hverandre.</p>
+    <div class="acts"><a class="btn main" href="#kontroll">Gå til kåringen</a><a class="btn tonal" href="#skjerm" target="_blank" rel="noopener">Åpne storskjermen ↗</a><a class="btn tonal" href="#fjern" target="_blank" rel="noopener">Åpne fjernkontrollen ↗</a></div></div>
+  </div>
   <div class="grid2">
-   <div class="panel">
+   <div class="panel" data-asec="innstillinger">
     <h3>Konkurransen</h3>
     <div class="form">
      <label class="f">Materiale fra<input type="date" data-cfg="periodFrom"></label>
@@ -693,7 +809,7 @@ tr.lead td{font-weight:700}
     </div>
     <p class="n">Brukes i reglene, personvernerklæringen og påmeldingssiden. <a href="#regler">Se reglene</a></p>
    </div>
-   <div class="panel">
+   <div class="panel" data-asec="innstillinger">
     <h3>Personvern</h3>
     <div class="form">
      <label class="f">Slett personopplysninger antall dager etter kåringen<input type="number" min="7" max="365" data-cfg="deleteAfterDays"></label>
@@ -706,12 +822,12 @@ tr.lead td{font-weight:700}
     <p class="msg" id="pvWipeMsg" role="status"></p>
    </div>
   </div>
-  <div class="panel">
+  <div class="panel" data-asec="bidrag">
    <h3 id="apHead">Til godkjenning</h3>
    <div id="apList"></div>
    <p class="msg" id="apMsg" role="status"></p>
   </div>
-  <div class="panel">
+  <div class="panel" data-asec="jury">
    <h3>Jurygrupper</h3>
    <p class="stat" style="margin:0 0 12px">Hver jurygruppe får sin egen jurylenke og leverer vurderingen sin samlet. Medlemmene trenger ikke egen konto, de velger bare navnet sitt når de åpner lenken. Har dere flere grupper, regnes hver gruppes poeng om for seg, slik at alle teller like mye.</p>
    <div id="aJury" class="jgrid"></div>
@@ -725,14 +841,14 @@ tr.lead td{font-weight:700}
     <p class="n" style="margin:0">I prototypen sendes ingenting. Kopier teksten til e-postprogrammet ditt. I ferdig løsning sender siden e-posten selv, og passordet kan gå i en egen e-post eller på SMS.</p>
    </div>
   </div>
-  <div class="panel">
+  <div class="panel" data-asec="tilgang">
    <h3>Brukere og tilgang</h3>
    <p class="n" style="margin:0 0 10px">Eksempeldata. Admin, konferansier og deltakere logger inn med Google eller e-post og passord. Juryen bruker jurylenken over.</p>
    <div class="scroll"><table class="stack"><thead><tr><th>Navn</th><th>Rolle</th><th>Innlogging</th><th>Sist pålogget</th><th>Status</th></tr></thead><tbody id="aUsers"></tbody></table></div>
    <p class="stat" id="aVoters" style="margin-top:10px"></p>
   </div>
   <div class="grid2">
-   <div class="panel">
+   <div class="panel" data-asec="tilgang">
     <h3>Hvem kan gjøre hva</h3>
     <div class="scroll"><table><thead><tr><th>Handling</th><th>Admin</th><th>Konferansier</th><th>Jury</th><th>Deltaker</th></tr></thead><tbody>
      <tr><td>Sende inn og endre egne bidrag</td><td>–</td><td>–</td><td>–</td><td>Ja, til fristen</td></tr>
@@ -749,7 +865,7 @@ tr.lead td{font-weight:700}
     </tbody></table></div>
     <p class="n">Alle endringer logges med hvem og når. Juryens poeng låses når avsløringen starter, og etter det kan ingen endre dem.</p>
    </div>
-   <div class="panel">
+   <div class="panel" data-asec="aaret">
     <h3>Sikkerhetskopi</h3>
     <p class="stat" style="margin:0">Bidrag, jurypoeng, begrunnelser, stemmer og innstillinger i én fil.</p>
     <p class="stat">Neste filnavn: <b id="aName" style="overflow-wrap:anywhere"></b></p>
@@ -759,7 +875,7 @@ tr.lead td{font-weight:700}
     <p class="n">Før hver nullstilling, ny sesong og gjenoppretting tas det automatisk en sikkerhetskopi, så alt kan angres fra arkivet. Videofiler og bilder i full oppløsning er ikke med i prototypens fil.</p>
    </div>
   </div>
-  <div class="panel">
+  <div class="panel" data-asec="aaret">
    <h3>Nullstilling og ny sesong</h3>
    <div class="grid2">
     <div>
@@ -776,12 +892,12 @@ tr.lead td{font-weight:700}
    <div id="aArchive"></div>
    <p class="n">Arkivet beholder de 20 siste kopiene. I ferdig løsning lagres hver kopi som fil i skylagring med samme navn, og databasen kan i tillegg rulles tilbake til et tidspunkt de siste 30 dagene.</p>
   </div>
-  <div class="panel">
+  <div class="panel" data-asec="innstillinger">
    <h3>Premier</h3>
    <p class="stat" style="margin:0 0 12px">Vises under hver plass på pallen. La feltet stå tomt hvis premien ikke skal vises.</p>
    <div class="scroll"><table><thead><tr><th>Kategori</th><th>1. plass</th><th>2. plass</th><th>3. plass</th></tr></thead><tbody id="aPrizes"></tbody></table></div>
   </div>
-  <div class="panel">
+  <div class="panel" data-asec="publiser">
    <h3>Publiser på hpgt.com</h3>
    <p class="stat" style="margin:0 0 10px">Ingenting publiseres automatisk. Velg hva som skal med og se over forhåndsvisningen. Resultatet er konkurransesiden <b>src/content/pages/konkurranser/<span class="poY"></span>.md</b> i hpgt-web, i samme format som 2014, 2017 og 2019, med bildene under <b>public/media/competitions/<span class="poY"></span>/entries/</b>. Før kåringen kan siden publiseres med bare regler og frist.</p>
    <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:2px 16px">
@@ -804,7 +920,7 @@ tr.lead td{font-weight:700}
    <div class="docbody" id="poPrev" style="border:1px solid var(--line);border-radius:12px;padding:16px;max-height:640px;overflow:auto;margin-top:8px"></div>
    <pre id="poMd" hidden style="border:1px solid var(--line);border-radius:12px;padding:16px;max-height:640px;overflow:auto;margin-top:8px;white-space:pre-wrap;font-size:13px"></pre>
   </div>
-  <div class="panel">
+  <div class="panel" data-asec="aaret">
    <h3>Testdata</h3>
    <p class="stat" style="margin:0 0 12px">Fyll siden med oppdiktede bidrag, jurygrupper med poeng og begrunnelser, og stemmer, for å teste hele kåringen. Det som ligger inne nå, legges først i arkivet.</p>
    <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))">
@@ -819,7 +935,7 @@ tr.lead td{font-weight:700}
    <div class="acts"><button type="button" class="btn main" id="tGo">Fyll med testdata</button></div>
    <p class="msg" id="tMsg" role="status"></p>
   </div>
-  <div class="panel">
+  <div class="panel" data-asec="logg">
    <h3>Endringslogg</h3>
    <p class="n" style="margin:0 0 8px">Alt som endrer vurderinger, jurylenker eller kåringen logges med hvem og når.</p>
    <div class="scroll"><table class="stack"><thead><tr><th>Tid</th><th>Hvem</th><th>Hva</th></tr></thead><tbody id="aLog"></tbody></table></div>
@@ -1300,6 +1416,7 @@ function renderCtl(){
  $('#cAllJ').disabled=!(c.phase==='jury'&&c.jStep<n);
  $('#cPrev').disabled=!(!locked(c)&&(c.show>=0||c.presented));
  $('#cRepeat').disabled=locked(c)||!n;$('#cSkip').disabled=locked(c)||c.presented;
+ $('#cMoreBtn').disabled=['cPrev','cRepeat','cSkip','cAllJ'].every(id=>$('#'+id).disabled);
  $('#cWhy').checked=!!state.whyFirst;if(document.activeElement!==$('#cTop'))$('#cTop').value=state.topN??5;$('#cSound').checked=!!state.sound;$('#cWebAll').checked=!!state.webAll;$('#cWebAll').disabled=c.phase==='web';
  $('#cSim').disabled=locked(c)||!n;$('#cClearV').disabled=locked(c)||!(totalVotes(c)+webVotes(c));$('#cSimW').disabled=c.phase!=='ready'||!n;
  document.querySelectorAll('#cMode button').forEach(b=>b.classList.toggle('on',b.dataset.mode===state.mode));
@@ -1683,12 +1800,14 @@ function renderRemote(){
  $('#rStat').innerHTML=`Kode for salen: <b>${esc(fmtHall(state.hallCode||''))}</b> · Tilkoblet: <b>${connCount()}</b> · Stemmer i ${esc(CAT[state.cat].name.toLowerCase())}: <b>${totalVotes(c)}</b>`;
 }
 const VIEWS=['stem','nett','skjerm','bidrag','jury','kontroll','fjern','admin','deltaker','regler','personvern'];
-function view(){const v=(location.hash||'').slice(1);if(v.startsWith('jury-'))return 'jury';if(v.startsWith('stem-'))return 'stem';return VIEWS.includes(v)?v:'skjerm';}
+const ASUB={oversikt:'Oversikt',bidrag:'Bidrag',jury:'Jury',publiser:'Publiser på hpgt.com',innstillinger:'Innstillinger',tilgang:'Brukere og tilgang',aaret:'Sikkerhetskopi og nytt år',logg:'Logg'};
+const aSub=()=>{const h=(location.hash||'').slice(1);return h.startsWith('admin-')&&ASUB[h.slice(6)]?h.slice(6):'oversikt';};
+function view(){const v=(location.hash||'').slice(1);if(v.startsWith('admin-')&&ASUB[v.slice(6)])return 'admin';if(v.startsWith('jury-'))return 'jury';if(v.startsWith('stem-'))return 'stem';return VIEWS.includes(v)?v:'skjerm';}
 function render(force){
  const v=view();
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  document.querySelectorAll('.nav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
- renderVote();renderScreen();renderEntries();renderJury(force);renderCtl();renderAdmin();renderRemote();renderDocs();renderPortal();renderApprovals();renderPublish();renderNett();
+ renderVote();renderScreen();renderEntries();renderJury(force);renderCtl();renderAdmin();renderRemote();renderDocs();renderPortal();renderApprovals();renderPublish();renderNett();renderArr();
 }
 
 function readImg(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,640/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);res(cv.toDataURL('image/jpeg',.8));};im.onerror=rej;im.src=fr.result;};fr.onerror=rej;fr.readAsDataURL(file);});}
@@ -1870,6 +1989,50 @@ window.addEventListener('hashchange',()=>{render(true);ping();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping();});
 $('#fCat').value=state.cat;$('#eDs').value=state.ds||'anon';
 document.addEventListener('keydown',ev=>{if($('#jModal').hidden)return;if(ev.key==='Escape')closePreview();else if(ev.key==='ArrowRight'&&!ev.target.closest('video'))stepPreview(1);else if(ev.key==='ArrowLeft'&&!ev.target.closest('video'))stepPreview(-1);});
+// ===== Arrangørsidene: meny, oversikt, kåringsmodus =====
+const PHASES=[['inn','Innsending'],['jury','Jury og nettstemming'],['kaaring','Kåring'],['pub','Publisering']];
+function arrPhase(){const C=cfg(),now=Date.now(),ph=CATS.map(k=>state.cats[k.id].phase),started=ph.some(p=>p!=='ready'),allDone=ph.every(p=>p==='done');
+ if(allDone)return state.published?'ferdig':'pub';if(started)return 'kaaring';
+ if(now<new Date(C.deadline).getTime())return 'inn';if(now<new Date(C.webTo).getTime())return 'jury';return 'kaaring';}
+function renderArr(){
+ const v=view(),arr=v==='admin'||v==='kontroll';document.body.classList.toggle('arr',arr);$('#aSide').hidden=!arr;$('#aNav').hidden=!arr;
+ try{if(!arr&&$('#aMore').matches(':popover-open'))$('#aMore').hidePopover();}catch(e){}
+ if(!arr)return;
+ document.documentElement.style.setProperty('--navh',$('.nav').offsetHeight+'px');
+ const key=v==='kontroll'?'kontroll':(aSub()==='oversikt'?'admin':'admin-'+aSub());
+ document.querySelectorAll('[data-a]').forEach(a=>{if(a.dataset.a===key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+ const pend=inbox().filter(x=>x.status==='pending').length,G=G_(),del=G.filter(g=>g.delivered).length;
+ ['#aBidCnt','#aBidCnt2'].forEach(id=>{$(id).hidden=!pend;$(id).textContent=pend;});$('#aJuryCnt').textContent=G.length?`${del}/${G.length}`:'';$('#aJuryCnt').hidden=!G.length;
+ if(v!=='admin')return;
+ const sub=aSub(),C=cfg(),P=arrPhase();
+ document.querySelectorAll('#v-admin [data-asec]').forEach(el=>{el.hidden=el.dataset.asec!==sub;});
+ $('#aTitle').textContent=ASUB[sub];$('#aCrumb').textContent=sub==='oversikt'?'Arrangør':`Arrangør · ${ASUB[sub]}`;
+ const chip=$('#aPhase');chip.classList.toggle('live',P==='kaaring');
+ chip.lastElementChild.textContent=P==='inn'?`Innsending åpen til ${dNo(C.deadline)}`:P==='jury'?`Jury og nettstemming til ${dNo(C.webTo)}`:P==='kaaring'?'Kåringen pågår':P==='pub'?'Alle kategorier er kåret':'Resultatene er publisert';
+ if(sub!=='oversikt')return;
+ const idx=P==='ferdig'?4:PHASES.findIndex(x=>x[0]===P),when={inn:`Til ${dNo(C.deadline)}`,jury:`${dNo(C.webFrom)}–${dNo(C.webTo)}`,kaaring:`${dNo(C.eventDate)} på ${C.eventName}`,pub:state.published?`Publisert ${fmtDate(state.published.at)}`:'Etter kåringen'};
+ $('#oSteps').innerHTML=PHASES.map(([k,n],i)=>`<li class="${i<idx?'done':i===idx?'now':''}"${i===idx?' aria-current="step"':''}><b>${esc(n)}</b><span>${esc(when[k])}</span></li>`).join('');
+ const T=[];
+ if(pend){const by=CATS.map(k=>[k,inbox().filter(x=>x.status==='pending'&&x.cat===k.id).length]).filter(x=>x[1]);T.push({h:'#admin-bidrag',hot:1,b:`${pend} bidrag venter på godkjenning`,s:by.map(([k,n])=>`${n} i ${k.name.toLowerCase()}`).join(', ')+'.',e:'Se bidragene'});}
+ if(P==='kaaring'){const k=CATS.find(k=>!['ready','done'].includes(state.cats[k.id].phase))||CATS.find(k=>state.cats[k.id].phase!=='done');if(k)T.push({h:'#kontroll',hot:1,b:`Kåringen pågår i ${k.name.toLowerCase()}`,s:'Fortsett der dere slapp. Storskjerm og fjernkontroll følger med.',e:'Gå til kåringen'});}
+ G.filter(g=>!g.invited&&!g.delivered).forEach(g=>T.push({h:'#admin-jury',b:`${g.name} har ikke fått invitasjon`,s:'Send lenken til e-posten som er registrert for gruppen.',e:'Gå til juryen'}));
+ if(P==='jury'||P==='kaaring')G.filter(g=>!g.delivered).forEach(g=>T.push({h:'#admin-jury',b:`${g.name} har ikke levert`,s:`Fristen er ${dNo(C.webTo)}.`,e:'Gå til juryen'}));
+ const noPrize=CATS.filter(k=>((state.prizes||{})[k.id]||[]).filter(Boolean).length<3);if(noPrize.length)T.push({h:'#admin-innstillinger',b:`Premiene mangler i ${noPrize.map(k=>k.name.toLowerCase()).join(' og ')}`,s:'Vises under hver plass på pallen.',e:'Legg inn premier'});
+ const doneNotPub=CATS.filter(k=>state.cats[k.id].phase==='done'&&!(state.published&&state.published.cats.includes(k.name)));if(doneNotPub.length)T.push({h:'#admin-publiser',b:`${doneNotPub.map(k=>k.name).join(' og ')} er kåret, men ikke publisert`,s:'Lag siden på hpgt.com når dere er klare.',e:'Publiser'});
+ $('#oTodo').innerHTML=T.length?T.map(t=>`<a${t.hot?' class="hot"':''} href="${t.h}"><b>${esc(t.b)}</b><span>${esc(t.s)}</span><em>${esc(t.e)} →</em></a>`).join(''):'<p class="n">Ingenting venter akkurat nå.</p>';
+ const ok=CATS.map(k=>[k,state.cats[k.id].entries.length]),days=Math.ceil((new Date(C.eventDate+'T18:00').getTime()-Date.now())/864e5);
+ $('#oTiles').innerHTML=[[ok.reduce((a,x)=>a+x[1],0),`bidrag godkjent (${ok.map(([k,n])=>`${k.name.toLowerCase()} ${n}`).join(', ')})`],[pend,'venter på godkjenning'],[G.length?`${del}/${G.length}`:'–','jurygrupper har levert'],[days>0?days:days===0?'I dag':'–',days>0?'dager til kåringen':days===0?'er kåringen':'kåringen er holdt']].map(([b,t])=>`<div class="atile"><b>${esc(String(b))}</b><span>${esc(t)}</span></div>`).join('');
+}
+(()=>{const menu=$('#cMore'),arrow=$('#cMoreBtn');
+ menu.addEventListener('toggle',e=>{const open=e.newState==='open';arrow.setAttribute('aria-expanded',String(open));
+  if(open){const r=arrow.getBoundingClientRect(),w=menu.offsetWidth,h=menu.offsetHeight;menu.style.left=Math.min(innerWidth-w-8,Math.max(8,r.right-w))+'px';let top=r.bottom+6;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-6);menu.style.top=top+'px';[...menu.querySelectorAll('button')].find(b=>!b.disabled)?.focus();}});
+ menu.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>menu.hidePopover(),0);});
+ menu.addEventListener('keydown',e=>{if(!['ArrowDown','ArrowUp'].includes(e.key))return;e.preventDefault();const en=[...menu.querySelectorAll('button')].filter(b=>!b.disabled),k=en.indexOf(document.activeElement);en[(k+(e.key==='ArrowDown'?1:-1)+en.length)%en.length]?.focus();});
+ $('#aMore').addEventListener('click',e=>{if(e.target.closest('a'))$('#aMore').hidePopover();});
+ addEventListener('hashchange',()=>{try{if($('#aMore').matches(':popover-open'))$('#aMore').hidePopover();}catch(e){}});
+ new ResizeObserver(()=>document.documentElement.style.setProperty('--navh',$('.nav').offsetHeight+'px')).observe($('.nav'));
+})();
+
 render(true);
 ping();
 }

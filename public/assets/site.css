@@ -350,6 +350,77 @@ tr.lead td{font-weight:700}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px}.form{grid-template-columns:minmax(0,1fr)}.crit{grid-template-columns:repeat(2,minmax(0,1fr))}.jtop{grid-template-columns:80px minmax(0,1fr)}.jsum{grid-column:1/-1;text-align:left}.it{grid-template-columns:72px minmax(0,1fr)}.it .acts{grid-column:1/-1}}
 @media(max-width:420px){.card{grid-template-columns:96px minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.row,.row .bar{transition:none}.pop{animation:none}}
+
+/* ===== Knapper: tre nivåer, tydelig deaktivert, 48 px, fokus (etter Material 3) ===== */
+.btn,.btn.sm,.seg button{min-height:48px}
+.btn.tonal{background:color-mix(in srgb,var(--acc) 13%,var(--card));border-color:transparent;color:var(--ink)}
+.btn.text{background:transparent;border-color:transparent;color:var(--acc);padding:0 10px}
+.btn.text.danger{color:var(--warn)}
+.btn:disabled,.rbig button:disabled{opacity:1;background:color-mix(in srgb,var(--ink) 6%,transparent);color:color-mix(in srgb,var(--ink) 38%,transparent);border-color:transparent;box-shadow:none}
+.btn.text:disabled{background:transparent}
+:is(.btn,.rbig button,.rquick button,.pmenu button):not(:disabled):hover{box-shadow:inset 0 0 0 999px color-mix(in srgb,currentColor 8%,transparent)}
+:is(.btn,.rbig button,.rquick button,.pmenu button):not(:disabled):active{box-shadow:inset 0 0 0 999px color-mix(in srgb,currentColor 16%,transparent)}
+:is(.btn,.seg button,.rbig button,.rquick button,.pmenu button,.side a,.anav a,.anav button,.todo a):focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}a.btn.main{color:var(--accink)}
+.split{display:inline-flex;gap:2px}
+.split .btn:first-child{border-radius:10px 4px 4px 10px}
+.split .sarrow{border-radius:4px 10px 10px 4px;padding:0;width:48px;flex:none;font-size:18px}
+.split .sarrow[aria-expanded="true"]{border-radius:10px}
+.pmenu{margin:0;inset:auto;position:fixed;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.22);min-width:260px}
+.pmenu button{display:flex;width:100%;min-height:48px;align-items:center;padding:0 14px;border:0;border-radius:10px;background:transparent;font-weight:600;text-align:left}
+.pmenu button:disabled{color:color-mix(in srgb,var(--ink) 38%,transparent);cursor:not-allowed}
+.pmenu hr{border:0;border-top:1px solid var(--line);margin:6px 8px}
+/* ===== Arrangørsidene: meny, oversikt og kåringsmodus ===== */
+.side,.anav{display:none}
+.side svg,.anav svg,.sheet svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+body.arr .side{display:flex;flex-direction:column;gap:2px;position:fixed;left:0;top:var(--navh,61px);bottom:0;width:248px;overflow:auto;padding:14px 10px 16px;border-right:1px solid var(--line);background:var(--card);z-index:4}
+body.arr #v-admin,body.arr #v-kontroll{margin-left:248px}
+.side .who{padding:2px 12px 12px}.side .who span{display:block;font-size:13px;color:var(--mut)}.side .who b{font:800 22px/1.1 "Barlow Condensed",sans-serif}
+.side a,.sheet a{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600;font-size:16px}
+.side a:hover,.sheet a:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.side a[aria-current=page],.sheet a[aria-current=page]{background:color-mix(in srgb,var(--acc) 15%,var(--card));color:var(--acc)}
+.side a.subl,.sheet a.subl{min-height:38px;padding-left:44px;font-size:15px;font-weight:500;color:var(--mut)}
+.side a.subl svg,.sheet a.subl svg{width:17px;height:17px}
+.side .sep,.sheet .sep{height:1px;background:var(--line);margin:12px 12px 6px}
+.side .grp,.sheet .grp{margin:2px 12px 2px;font-size:13px;font-weight:600;color:var(--mut)}
+.cnt{margin-left:auto;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--acc);color:var(--accink);font-size:13px;font-weight:800;display:inline-grid;place-items:center}
+.cnt.soft{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+.side .foot{margin-top:auto;padding:14px 0 0}.side .foot a{color:var(--acc);font-size:15px}
+.atop{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 20px}.atop h1{margin:0}
+.achip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600}
+.achip i{width:9px;height:9px;border-radius:50%;background:#1f8a5b}.achip.live i{background:var(--warn)}
+.aov{display:grid;gap:18px}.aov h2{font-size:24px;margin:4px 0 0}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0;padding:0;list-style:none}
+.steps li{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.steps li b{display:block;font-size:15px}.steps li span{color:var(--mut)}
+.steps li.done{opacity:.7}.steps li.done b::before{content:"✓ ";color:#1f8a5b}
+.steps li.now{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--card))}
+.todo{display:grid;gap:10px}
+.todo a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);text-decoration:none;color:var(--ink)}
+.todo a b{font-size:17px}.todo a span{color:var(--mut);font-size:14px;grid-column:1}.todo a em{grid-row:1/3;grid-column:2;font-style:normal;font-weight:700;color:var(--acc)}
+.todo a.hot{border-color:var(--acc)}
+.atiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.atile{padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.atile b{display:block;font:800 34px/1 "Barlow Condensed",sans-serif}.atile span{font-size:14px;color:var(--mut)}
+body.arr #v-admin .grid2{display:contents}
+.kmode{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:#1c1230;color:#f0ebf7}
+.kmode b{font:800 20px/1 "Barlow Condensed",sans-serif;margin-right:auto}
+.kmode a.btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#f0ebf7;min-height:44px}
+.kmode a.btn.main{background:#f0ebf7;color:#1c1230}
+.anav{grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.anav a,.anav button{display:grid;justify-items:center;gap:2px;min-height:56px;padding:6px 0;border:0;background:transparent;color:var(--mut);text-decoration:none;font-size:13px;font-weight:700;border-radius:12px;position:relative}
+.anav i{width:44px;height:28px;border-radius:999px;display:grid;place-items:center;font-style:normal}
+.anav a[aria-current=page]{color:var(--acc)}.anav a[aria-current=page] i{background:color-mix(in srgb,var(--acc) 16%,transparent)}
+.anav .cnt{position:absolute;top:2px;left:calc(50% + 6px);min-width:20px;height:20px;font-size:12px}
+.sheet{margin:auto 0 0;inset:auto 0 0 0;width:100%;max-width:none;border:0;border-radius:18px 18px 0 0;padding:14px 12px 24px;background:var(--card);color:var(--ink);box-shadow:0 -10px 30px rgba(0,0,0,.25)}
+.sheet::backdrop{background:rgba(0,0,0,.35)}
+@media(min-width:901px){.sheet{display:none}}
+@media(max-width:900px){
+ body.arr .side{display:none}body.arr #v-admin,body.arr #v-kontroll{margin-left:0}
+ body.arr .anav{display:grid}body.arr{padding-bottom:80px}
+ .steps{grid-template-columns:minmax(0,1fr)}.steps li:not(.now){display:none}
+ .atiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 /* ---- Slutt på prototypen ---- */
 
 /* ---- Bare i appen ---- */
@@ -382,7 +453,8 @@ h1,h2,p,li,td,th{overflow-wrap:break-word}
 #nLogin .stat,#nLogin .acts{margin:0}
 #nTabs{margin-top:12px}
 /* Segmenter med lenker: knappene i .seg i prototypen blir lenker der valget er en egen side (kategori, sal eller nett) */
-.seg a{flex:1;min-height:44px;border-radius:9px;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);padding:0 6px}
+/* 48 px, som .seg button i prototypen (trykkflater etter Material 3) */
+.seg a{flex:1;min-height:48px;border-radius:9px;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);padding:0 6px}
 .seg a.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 /* Stem (mobil): style-attributtene i prototypen. Meldingen etter en stemme står over kortene. */
 #vMode{margin-bottom:10px}
@@ -417,12 +489,13 @@ label[for=cW]{display:block;margin-top:8px}label[for=cN]{display:block}
 #cFasitN{margin:0 0 8px}
 #cManual input[data-kind=hall]{width:6em}#cManual input[data-kind=web]{width:7em}
 #cPrizes{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
-/* Admin: fanene som segmenter, og skjemaene i kortene */
-#v-admin .seg{margin:0}
-/* Sju faner: hver lenke er minst så bred som teksten og bryter til en ny rad på mobil. *{min-width:0} i prototypen lar
-   dem ellers krympe så teksten flyter over naboen. */
-#v-admin .seg a{flex:1 0 auto}
-#v-admin .panel>.stat:first-of-type{margin:0 0 12px}
+/* Arrangørsidene: prototypen har fanene mellom visningene over menyen (--navh). Appen har ikke fanene, så menyen
+   starter øverst. Bunnteksten med «Meld fra» flyttes forbi menyen, som sidene. */
+body.arr .side{top:0}
+@media(min-width:901px){body.arr .site-footer{margin-left:248px}}
+/* Admin: skjemaene i kortene */
+/* Ikke snarveiene i oversikten, som har avstandene fra prototypen */
+#v-admin .panel:not(.aov>.panel)>.stat:first-of-type{margin:0 0 12px}
 .gform{display:grid;gap:10px}
 .crit3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .it img{width:100%;height:100%;object-fit:cover;display:block}

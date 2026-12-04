@@ -24,6 +24,36 @@ async function settings(values) {
   say("cMsg", res.ok ? "" : body.error || `Feil ${res.status}`);
 }
 
+// Menyen ved «Neste» (delt knapp, som i prototypen): plasseres under pilen, lukkes etter et valg og styres med piltastene.
+// Plasseringen settes med CSSOM, som CSP-en tillater (ikke style-attributter i HTML).
+{
+  const menu = $("cMore");
+  const arrow = $("cMoreBtn");
+  menu.addEventListener("toggle", (e) => {
+    const open = e.newState === "open";
+    arrow.setAttribute("aria-expanded", String(open));
+    if (!open) return;
+    const r = arrow.getBoundingClientRect();
+    const w = menu.offsetWidth;
+    const h = menu.offsetHeight;
+    menu.style.left = `${Math.min(innerWidth - w - 8, Math.max(8, r.right - w))}px`;
+    let top = r.bottom + 6;
+    if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 6);
+    menu.style.top = `${top}px`;
+    [...menu.querySelectorAll("button")].find((b) => !b.disabled)?.focus();
+  });
+  menu.addEventListener("click", (e) => {
+    if (e.target.closest("button")) setTimeout(() => menu.hidePopover(), 0);
+  });
+  menu.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    const items = [...menu.querySelectorAll("button")].filter((b) => !b.disabled);
+    const i = items.indexOf(document.activeElement);
+    items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
+  });
+}
+
 // Knappene
 const bind = (id, action, args) => $(id).addEventListener("click", () => run(action, args));
 bind("cOpen", "open");
@@ -171,6 +201,8 @@ function render(v) {
   $("cPrev").disabled = !(!locked && (v.presentIndex >= 0 || v.presented));
   $("cRepeat").disabled = locked || !n;
   $("cSkip").disabled = locked || v.presented;
+  // Pilen ved «Neste» er av når ingen av valgene i menyen passer akkurat nå
+  $("cMoreBtn").disabled = ["cPrev", "cRepeat", "cSkip", "cAllJ"].every((id) => $(id).disabled);
   $("cWhy").checked = !!v.settings.whyFirst;
   $("cWebAll").checked = !!v.settings.webAll;
   if (document.activeElement !== $("cTop")) $("cTop").value = v.settings.topN ?? 5;

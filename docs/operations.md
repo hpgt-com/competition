@@ -216,7 +216,7 @@ senere, og `email-failed` med `RESEND_429` står i loggen.
 sak med etiketten `konkurranse` i det private repoet `hpgt-com/form-submissions`, sammen med innsendingene fra skjemaene
 på hpgt.com. Saken lukkes og slettes når den er behandlet. Sikkerhetsproblemer har «Sikkerhet» i tittelen.
 
-## Året
+## Sikkerhetskopi og nytt år
 
 `/admin/aar`:
 
