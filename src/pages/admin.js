@@ -1,5 +1,6 @@
 // Administratorenes sider bak Access. Godkjenning og avvisning med begrunnelse. Virker uten JavaScript.
 import { html } from "./html.js";
+import { arrTop, renderAdminOverview, renderAdminAccess } from "./arr.js";
 import { CATEGORIES } from "../settings.js";
 import { formatBytes } from "../file-rules.js";
 import { STATUS_TEXT } from "./participant.js";
@@ -7,19 +8,19 @@ import { STATUS_TEXT } from "./participant.js";
 const catName = (id) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
 const dims = (e) => [e.width && e.height ? `${e.width}×${e.height}` : "", typeof e.duration === "number" ? `${Math.round(e.duration)} s` : ""].filter(Boolean).join(", ");
 
-// Admin har fanene, og innholdet i hver fane ligger i kort som i visningen «Admin» i prototypen
-function adminPage(path, body, msg) {
+// Hver side i Admin har overskriften med fasen (arrTop) og kortene sine, som visningene #admin-… i prototypen. Menyen
+// står i layouten (page() med arr). info: { settings, phase } til fasen i overskriften.
+function adminPage(path, body, msg, info) {
   return html`<section class="view on" id="v-admin">
  <div class="ctl">
-  <div><div class="brand">Kun for administrator</div><h1>Admin</h1></div>
-  ${adminNav(path)}
+  ${arrTop(path, info)}
   ${msg ? html`<div class="banner${msg.kind === "error" ? " bad" : ""}" role="${msg.kind === "error" ? "alert" : "status"}">${msg.text}</div>` : ""}
   ${body}
  </div>
 </section>`;
 }
 
-export function renderAdminEntries(admin, entries, msg) {
+export function renderAdminEntries(admin, entries, msg, info) {
   const counts = Object.fromEntries(["pending", "approved", "rejected"].map((s) => [s, entries.filter((e) => e.status === s).length]));
   return adminPage("/admin/bidrag", html`
   <div class="panel">
@@ -42,25 +43,21 @@ export function renderAdminEntries(admin, entries, msg) {
      </form>
     </div></div>`) : html`<p class="n">Ingen bidrag ennå.</p>`}
   </div>`;
-  })}`, msg);
+  })}`, msg, info);
 }
 
 export { catName };
 
-export function adminNav(path) {
-  const links = [["/admin/bidrag", "Bidrag"], ["/admin/jury", "Jury"], ["/admin/innstillinger", "Innstillinger"], ["/admin/publiser", "Publiser"], ["/admin/aar", "Året"], ["/admin/logg", "Logg"], ["/kontroll", "Kåring"]];
-  return html`<nav class="seg" aria-label="Admin">${links.map(([href, label]) => html`<a href="${href}"${href === path ? html` class="on" aria-current="page"` : ""}>${label}</a>`)}</nav>`;
-}
 
 
 function groupFields(prefix, g = { name: "", email: "", members: [], share: { foto: 100, film: 100, reels: 100 } }) {
-  return html`<label class="f">Navn på jurygruppen<input id="${prefix}-name" name="name" maxlength="80" required value="${g.name}"></label>
+  return html`<label class="f">Navn på jurygruppen<input type="text" id="${prefix}-name" name="name" maxlength="80" required value="${g.name}"></label>
     <label class="f">E-post (gruppen logger inn med denne)<input id="${prefix}-email" name="email" type="email" maxlength="254" required value="${g.email}"></label>
-    <label class="f">Medlemmer, kommaseparert<input id="${prefix}-members" name="members" maxlength="500" value="${g.members.join(", ")}"></label>
+    <label class="f">Medlemmer, kommaseparert<input type="text" id="${prefix}-members" name="members" maxlength="500" value="${g.members.join(", ")}"></label>
     <div><span class="stat">Vekt per kategori (andel av juryens poeng, %)</span><div class="crit crit3">${CATEGORIES.map((c) => html`<label>${c.name}<input id="${prefix}-share-${c.id}" name="share_${c.id}" type="number" min="0" max="100" required value="${g.share[c.id]}"></label>`)}</div></div>`;
 }
 
-export function renderAdminJury({ groups, missing, totals, msg }) {
+export function renderAdminJury({ groups, missing, totals, msg, info }) {
   return adminPage("/admin/jury", html`
   <div class="panel">
    <h3 aria-level="2">Jurygrupper</h3>
@@ -78,12 +75,12 @@ export function renderAdminJury({ groups, missing, totals, msg }) {
   <div class="panel">
    <h3 aria-level="2">Stemmer på internett</h3>
    <p class="stat">Så langt: ${CATEGORIES.map((c) => `${c.name} ${totals[c.id] ?? 0}`).join(", ")}. Hvem som leder, vises ikke før kåringen.</p>
-  </div>`, msg);
+  </div>`, msg, info);
 }
 
 const field = (name, label, value, type = "text", extra = {}) => html`<label class="f${extra.full ? " full" : ""}">${label}<input id="s-${name}" name="${name}" type="${type}" value="${value}"${extra.min !== undefined ? html` min="${extra.min}"` : ""}${extra.max !== undefined ? html` max="${extra.max}"` : ""}${extra.step ? html` step="${extra.step}"` : ""}${extra.optional ? "" : html` required`}${extra.maxlength ? html` maxlength="${extra.maxlength}"` : ""}></label>`;
 
-export function renderAdminSettings({ settings: s, errors = [], msg }) {
+export function renderAdminSettings({ settings: s, errors = [], msg, info }) {
   return adminPage("/admin/innstillinger", html`
   ${errors.length ? html`<div class="banner bad" role="alert">Innstillingene ble ikke lagret: ${errors.join(" ")}</div>` : ""}
   <form method="post" action="/admin/innstillinger" class="settings">
@@ -132,13 +129,13 @@ export function renderAdminSettings({ settings: s, errors = [], msg }) {
    <div class="panel">
     <h3 aria-level="2">Premier</h3>
     <p class="stat">Vises under hver plass på pallen. La feltet stå tomt hvis premien ikke skal vises.</p>
-    <div class="scroll" tabindex="0" role="region" aria-label="Premier"><table><thead><tr><th>Kategori</th><th>1. plass</th><th>2. plass</th><th>3. plass</th></tr></thead><tbody>${CATEGORIES.map((c) => html`<tr><td>${c.name}</td>${[0, 1, 2].map((i) => html`<td><input id="p-${c.id}-${i}" name="prize_${c.id}_${i}" maxlength="80" value="${s.prizes[c.id][i]}" placeholder="F.eks. gavekort" aria-label="${c.name}, ${i + 1}. plass"></td>`)}</tr>`)}</tbody></table></div>
+    <div class="scroll" tabindex="0" role="region" aria-label="Premier"><table><thead><tr><th>Kategori</th><th>1. plass</th><th>2. plass</th><th>3. plass</th></tr></thead><tbody>${CATEGORIES.map((c) => html`<tr><td>${c.name}</td>${[0, 1, 2].map((i) => html`<td><input type="text" id="p-${c.id}-${i}" name="prize_${c.id}_${i}" maxlength="80" value="${s.prizes[c.id][i]}" placeholder="F.eks. gavekort" aria-label="${c.name}, ${i + 1}. plass"></td>`)}</tr>`)}</tbody></table></div>
    </div>
    <div class="acts"><button type="submit" class="btn main">Lagre innstillingene</button></div>
-  </form>`, msg);
+  </form>`, msg, info);
 }
 
-export function renderAdminLog(rows) {
+export function renderAdminLog(rows, info) {
   return adminPage("/admin/logg", html`
   <div class="panel">
    <h3 aria-level="2">Endringslogg</h3>
@@ -146,7 +143,7 @@ export function renderAdminLog(rows) {
    <div class="scroll" tabindex="0" role="region" aria-label="Logg"><table class="stack"><thead><tr><th>Tid (UTC)</th><th>Hvem</th><th>Hva</th><th>Detaljer</th></tr></thead>
     <tbody>${rows.map((r) => html`<tr><td data-l="Tid" class="nowrap">${r.at.slice(0, 16).replace("T", " ")}</td><td data-l="Hvem">${r.actor}</td><td data-l="Hva">${r.action}</td><td data-l="Detaljer">${r.details ?? ""}</td></tr>`)}</tbody>
    </table></div>
-  </div>`);
+  </div>`, null, info);
 }
 
 // Gjør skjemaet om til innstillinger med riktige typer. Kontrollen skjer i validateSettings.
@@ -181,7 +178,7 @@ export function settingsFromForm(form, current) {
   };
 }
 
-export function renderAdminPublish({ settings, githubReady, notDone }) {
+export function renderAdminPublish({ settings, githubReady, notDone, info }) {
   const options = [["winners", "Vinnere og premier"], ["scores", "Full poengtabell"], ["jury", "Juryene og medlemmene"], ["images", "Innsendte bilder"], ["videos", "Videoer"], ["rules", "Reglene"]];
   return adminPage("/admin/publiser", html`
   <div class="panel">
@@ -203,7 +200,7 @@ export function renderAdminPublish({ settings, githubReady, notDone }) {
     <pre id="publish-preview-text" class="preview" tabindex="0"></pre>
    </details>
   </div>
-  <script type="module" src="/assets/js/publish.js"></script>`);
+  <script type="module" src="/assets/js/publish.js"></script>`, null, info);
 }
 
 // Forhåndsvisningen i en egen fane, med stilene fra hpgt-web (public/assets/preview.css) i stedet for site.css
@@ -230,7 +227,7 @@ ${article}
 `.value;
 }
 
-export function renderAdminYear({ settings, wiped, due, deletionDate, msg }) {
+export function renderAdminYear({ settings, wiped, due, deletionDate, msg, info }) {
   return adminPage("/admin/aar", html`
   <div class="grid2">
    <div class="panel">
@@ -249,7 +246,7 @@ export function renderAdminYear({ settings, wiped, due, deletionDate, msg }) {
       ? html`<p class="stat">Slettet ${wiped.slice(0, 10)}.</p>`
       : html`<p class="stat">Slettes automatisk ${deletionDate} (${settings.deleteAfterDays} dager etter kåringen): e-postadresser, innlogginger, stemmelogg og originalfiler. Navn og resultater blir stående.${due ? " Fristen er passert." : ""}</p>
        <form method="post" action="/admin/slett">
-        <label class="f">Skriv SLETT for å slette nå<input id="confirm-delete" name="confirm" autocomplete="off" required pattern="SLETT"></label>
+        <label class="f">Skriv SLETT for å slette nå<input type="text" id="confirm-delete" name="confirm" autocomplete="off" required pattern="SLETT"></label>
         <div class="acts"><button type="submit" class="btn">Slett personopplysninger</button></div>
        </form>`}
    </div>
@@ -258,8 +255,16 @@ export function renderAdminYear({ settings, wiped, due, deletionDate, msg }) {
    <h3 aria-level="2">Nullstilling og ny sesong</h3>
    <p class="stat">Sletter bidrag, juryer, stemmer og kåringen, og flytter datoene ett år fram. Loggen blir stående. Krever at personopplysningene er slettet og at resultatene er publisert.</p>
    <form method="post" action="/admin/nullstill">
-    <label class="f">Skriv NULLSTILL for å fortsette<input id="confirm-reset" name="confirm" autocomplete="off" required pattern="NULLSTILL"${wiped ? "" : html` disabled`}></label>
+    <label class="f">Skriv NULLSTILL for å fortsette<input type="text" id="confirm-reset" name="confirm" autocomplete="off" required pattern="NULLSTILL"${wiped ? "" : html` disabled`}></label>
     <div class="acts"><button type="submit" class="btn main"${wiped ? "" : html` disabled`}>Nullstill til ${settings.year + 1}</button></div>
    </form>
-  </div>`, msg);
+  </div>`, msg, info);
+}
+
+// Oversikten (/admin) og «Brukere og tilgang» (/admin/tilgang), med innholdet fra src/pages/arr.js
+export function renderAdminHome(data, info) {
+  return adminPage("/admin", renderAdminOverview(data), null, info);
+}
+export function renderAdminTilgang({ groups }, info) {
+  return adminPage("/admin/tilgang", renderAdminAccess({ groups }), null, info);
 }

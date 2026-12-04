@@ -95,6 +95,12 @@ export class VoteRoom extends DurableObject {
     };
   }
 
+  // Fasen i kåringen per kategori, til oversikten for arrangøren
+  async phases() {
+    const st = this.state();
+    return Object.fromEntries(CATEGORY_IDS.map((id) => [id, st.cats[id].phase]));
+  }
+
   // Stemmesiden i salen: fasen per kategori, og om koden mobilen har, er riktig. Koden sendes aldri til mobilen.
   async hallInfo(code, now = Date.now()) {
     const st = this.state();

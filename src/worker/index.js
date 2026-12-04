@@ -10,7 +10,8 @@ import { page, html } from "../pages/html.js";
 import { renderRules, rulesTitle } from "../pages/rules.js";
 import { renderPrivacy, privacyTitle } from "../pages/privacy.js";
 import { renderLogin, renderLinkSent, renderConfirmLogin, renderLoginFailed, renderGoogleFailed, renderMine, renderLogout } from "../pages/participant.js";
-import { renderAdminEntries, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm, renderAdminPublish, renderPublishPreview, renderAdminYear } from "../pages/admin.js";
+import { arrPhase } from "../pages/arr.js";
+import { renderAdminHome, renderAdminTilgang, renderAdminEntries, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm, renderAdminPublish, renderPublishPreview, renderAdminYear } from "../pages/admin.js";
 import { buildPage, pagePath, mediaDir } from "../publish.js";
 import { renderPreview } from "../preview.js";
 import { publicationData, parseInclude } from "./publication.js";
@@ -69,7 +70,8 @@ const ROUTES = [
   [/^\/api\/entries\/([0-9a-f-]{36})\/parts$/, { GET: apiListParts }],
   [/^\/api\/entries\/([0-9a-f-]{36})\/parts\/(\d{1,5})$/, { PUT: apiUploadPart }],
   [/^\/api\/entries\/([0-9a-f-]{36})\/complete$/, { POST: apiComplete }],
-  ["/admin", { GET: (req, env) => redirect(env, "/admin/bidrag") }],
+  ["/admin", { GET: adminHome }],
+  ["/admin/tilgang", { GET: adminAccess }],
   ["/admin/bidrag", { GET: adminEntries }],
   [/^\/admin\/bidrag\/([0-9a-f-]{36})$/, { POST: adminDecide }],
   [/^\/admin\/bidrag\/([0-9a-f-]{36})\/fil$/, { GET: adminFile }],
@@ -142,7 +144,23 @@ export default {
 };
 
 const view = (env, request, title, body, opts = {}) =>
-  htmlPage(env, request, page({ title, body, path: opts.path ?? new URL(request.url).pathname, noindex: opts.noindex }), opts);
+  htmlPage(env, request, page({ title, body, path: opts.path ?? new URL(request.url).pathname, noindex: opts.noindex, arr: opts.arr }), opts);
+
+// Arrangørsidene (Admin og Kåring): antallene i menyen og fasen i overskriften
+async function arrInfo(env, request) {
+  const [{ settings }, phases, counts] = await Promise.all([
+    loadSettings(env),
+    room(env).phases(),
+    env.DB.prepare(
+      `SELECT (SELECT COUNT(*) FROM entries WHERE status = 'pending') AS pending,
+              (SELECT COUNT(*) FROM jury_groups) AS groups,
+              (SELECT COUNT(*) FROM jury_groups WHERE delivered_at IS NOT NULL) AS delivered`,
+    ).first(),
+  ]);
+  const now = clock(env, request);
+  return { settings, phases, now, phase: arrPhase(settings, phases, now), nav: { pending: counts.pending, groups: counts.groups, delivered: counts.delivered } };
+}
+const arrView = (env, request, title, body, info, opts = {}) => view(env, request, title, body, { noindex: true, ...opts, arr: info.nav });
 
 // ---- Drift ----
 
@@ -501,12 +519,32 @@ async function requireAdmin(request, env) {
   return { admin: id };
 }
 
+// Oversikten for arrangøren: fasene, det som venter, nøkkeltall og snarveier
+async function adminHome(request, env) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  const info = await arrInfo(env, request);
+  const { results: byStatus } = await env.DB.prepare("SELECT category, status, COUNT(*) AS n FROM entries GROUP BY category, status").all();
+  const count = (status) => Object.fromEntries(byStatus.filter((r) => r.status === status).map((r) => [r.category, r.n]));
+  const groups = (await listGroups(env)).map((g) => ({ name: g.name, delivered: !!g.deliveredAt }));
+  return arrView(env, request, "Oversikt", renderAdminHome({ settings: info.settings, phases: info.phases, phase: info.phase, now: info.now, pendingBy: count("pending"), approvedBy: count("approved"), groups }, info), info);
+}
+
+// Hvem som har tilgang til hva. Tilgangen styres i Cloudflare Access og under Jury, så siden bare forklarer.
+async function adminAccess(request, env) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  const info = await arrInfo(env, request);
+  return arrView(env, request, "Brukere og tilgang", renderAdminTilgang({ groups: await listGroups(env) }, info), info);
+}
+
 async function adminEntries(request, env) {
   const { admin, response } = await requireAdmin(request, env);
   if (response) return response;
   const p = new URL(request.url).searchParams;
   const msg = p.get("ok") ? { kind: "ok", text: "Lagret." } : p.get("feil") ? { kind: "error", text: p.get("feil").slice(0, 200) } : null;
-  return view(env, request, "Bidrag", renderAdminEntries(admin, await listAllEntries(env), msg), { noindex: true });
+  const info = await arrInfo(env, request);
+  return arrView(env, request, "Bidrag", renderAdminEntries(admin, await listAllEntries(env), msg, info), info);
 }
 
 async function adminDecide(request, env, id) {
@@ -550,7 +588,8 @@ async function adminJury(request, env) {
   const groups = await listGroups(env);
   const missing = {};
   for (const g of groups) missing[g.id] = await missingForGroup(env, g);
-  return view(env, request, "Jury", renderAdminJury({ groups, missing, totals: await webTotals(env), msg: adminMsg(request) }), { noindex: true });
+  const info = await arrInfo(env, request);
+  return arrView(env, request, "Jury", renderAdminJury({ groups, missing, totals: await webTotals(env), msg: adminMsg(request), info }), info);
 }
 
 async function adminForm(request, env) {
@@ -609,7 +648,8 @@ async function adminSettings(request, env) {
   const { response } = await requireAdmin(request, env);
   if (response) return response;
   const { settings } = await loadSettings(env);
-  return view(env, request, "Innstillinger", renderAdminSettings({ settings, msg: adminMsg(request) }), { noindex: true });
+  const info = await arrInfo(env, request);
+  return arrView(env, request, "Innstillinger", renderAdminSettings({ settings, msg: adminMsg(request), info }), info);
 }
 
 async function adminSettingsSave(request, env) {
@@ -618,7 +658,10 @@ async function adminSettingsSave(request, env) {
   const { settings } = await loadSettings(env);
   const next = settingsFromForm(form, settings);
   const r = await saveSettings(env, admin, next);
-  if (r.errors) return view(env, request, "Innstillinger", renderAdminSettings({ settings: next, errors: r.errors }), { status: 400, noindex: true });
+  if (r.errors) {
+    const info = await arrInfo(env, request);
+    return arrView(env, request, "Innstillinger", renderAdminSettings({ settings: next, errors: r.errors, info }), info, { status: 400 });
+  }
   return redirect(env, "/admin/innstillinger?ok=1");
 }
 
@@ -626,7 +669,8 @@ async function adminLog(request, env) {
   const { response } = await requireAdmin(request, env);
   if (response) return response;
   const { results } = await env.DB.prepare("SELECT at, actor, action, details FROM audit_log ORDER BY id DESC LIMIT 500").all();
-  return view(env, request, "Logg", renderAdminLog(results), { noindex: true });
+  const info = await arrInfo(env, request);
+  return arrView(env, request, "Logg", renderAdminLog(results, info), info);
 }
 
 // ---- Juryen ----
@@ -909,7 +953,8 @@ async function showResetTest(request, env) {
 async function controlPage(request, env) {
   const { response } = await requireAdmin(request, env);
   if (response) return response;
-  return view(env, request, "Kontroll", renderControl({ testReset: showResetAllowed(env, request) }), { noindex: true });
+  const info = await arrInfo(env, request);
+  return arrView(env, request, "Kåring", renderControl({ testReset: showResetAllowed(env, request) }), info);
 }
 
 async function remotePage(request, env) {
@@ -974,7 +1019,8 @@ async function adminPublishPage(request, env) {
   if (response) return response;
   const { settings } = await loadSettings(env);
   const { notDone } = await publicationData(env, room(env), settings, parseInclude(""));
-  return view(env, request, "Publiser", renderAdminPublish({ settings, githubReady: githubConfigured(env), notDone }), { noindex: true });
+  const info = await arrInfo(env, request);
+  return arrView(env, request, "Publiser", renderAdminPublish({ settings, githubReady: githubConfigured(env), notDone, info }), info);
 }
 
 // Siden slik den blir på hpgt.com. Bildene vises fra originalene her, i stedet for adressene på hpgt.com.
@@ -1048,13 +1094,15 @@ async function adminYear(request, env) {
   const { response } = await requireAdmin(request, env);
   if (response) return response;
   const { settings } = await loadSettings(env);
-  return view(env, request, "Året", renderAdminYear({
+  const info = await arrInfo(env, request);
+  return arrView(env, request, "Sikkerhetskopi og nytt år", renderAdminYear({
     settings,
     wiped: (await wipedAt(env)) ? JSON.parse(await wipedAt(env)) : null,
     due: deletionDue(settings),
     deletionDate: formatDate(addDays(settings.eventDate, settings.deleteAfterDays)),
     msg: adminMsg(request),
-  }), { noindex: true });
+    info,
+  }), info);
 }
 
 async function adminBackup(request, env) {

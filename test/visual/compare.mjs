@@ -50,6 +50,9 @@ export const VIEWS = [
       await page.locator("#dMain").waitFor();
     },
   },
+  // Oversikten for arrangøren (#admin i prototypen). De andre sidene i Admin har innhold som bare finnes i appen
+  // (Access, Google, GitHub), og sammenlignes ikke. Menyen til venstre er med i bildet.
+  { id: "admin", app: "/admin", as: "admin" },
   { id: "regler", app: "/regler" },
   { id: "personvern", app: "/personvern" },
 ];
@@ -85,6 +88,12 @@ export const TEXT_FROM_APP = {
     ["#dLogin .acts", "Innlogging med lenke på e-post, ikke passord (beslutning 0002 og 0006)"],
   ],
   "deltaker-innlogget": [["#dHello", "Appen lagrer ikke om deltakeren logget inn med Google eller lenke på e-post, så det står ikke i statusen"]],
+  admin: [
+    ["#oSteps", "Datoene og fasen regnes ut fra innstillingene og kåringen i appen"],
+    ["#oTodo", "Det som venter, regnes ut fra dataene i appen (kategorien kåringen står i, jurygruppene og premiene)"],
+    ["#oTiles", "Antallene regnes ut fra bidragene og jurygruppene i appen"],
+    ["#aPhase", "Fasen regnes ut på samme måte som i prototypen, fra dataene i appen"],
+  ],
   regler: [
     [".brand", "Offentlig side: klubben, ikke «Genereres fra innstillingene i Admin»"],
     ["#rgBody", "Tekster endret etter vedtak: «arrangøren» i stedet for «styret», og lenke til personvernerklæringen"],

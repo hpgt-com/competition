@@ -124,6 +124,7 @@ export function renderControl({ testReset = false } = {}) {
   const check = (id, text) => html`<label class="stat chkrow"><input type="checkbox" id="${id}"> ${text}</label>`;
   return html`<section class="view on" id="v-kontroll">
  <div class="ctl">
+  <div class="kmode"><b>Kåringsmodus</b><a class="btn" href="/skjerm" target="_blank" rel="noopener">Storskjerm ↗</a><a class="btn" href="/fjernkontroll" target="_blank" rel="noopener">Fjernkontroll ↗</a><a class="btn main" href="/admin">Ferdig, til oversikten</a></div>
   <div><div class="brand">For konferansier</div><h1>Kåring</h1></div>
   <div class="seg" id="cTabs"><button type="button" data-cat="foto">Foto</button><button type="button" data-cat="film">Film</button><button type="button" data-cat="reels">Reels</button></div>
   <div class="grid2">
@@ -132,26 +133,27 @@ export function renderControl({ testReset = false } = {}) {
     <div class="stat" id="cStat">Kobler til …</div>
     <p class="msg" id="cMsg" role="status"></p>
     <div class="acts">
-     <button type="button" class="btn" id="cOpen" hidden>Åpne stemmingen</button>
-     <span id="cCountWrap" hidden><button type="button" class="btn" id="cCount">Steng stemmingen om</button><select id="cCountS" aria-label="Sekunder"><option value="30">30 s</option><option value="60" selected>60 s</option><option value="120">2 min</option></select></span>
-     <button type="button" class="btn" id="cCountX" hidden>Avbryt nedtelling</button>
-     <button type="button" class="btn" id="cJoin">Vis QR-kode på skjermen</button>
-     <button type="button" class="btn" id="cHallNew" hidden>Ny kode for salen</button>
-     <button type="button" class="btn main" id="cNext" disabled>Neste</button>
-     <button type="button" class="btn" id="cAllJ" disabled>Vis hele juryen</button>
-     <button type="button" class="btn" id="cUndo">Angre siste steg</button>
+     <button type="button" class="btn tonal" id="cOpen" hidden>Åpne stemmingen</button>
+     <span id="cCountWrap" hidden><button type="button" class="btn tonal" id="cCount">Steng stemmingen om</button><select id="cCountS" aria-label="Sekunder"><option value="30">30 s</option><option value="60" selected>60 s</option><option value="120">2 min</option></select></span>
+     <button type="button" class="btn text" id="cCountX" hidden>Avbryt nedtelling</button>
+     <button type="button" class="btn tonal" id="cJoin">Vis QR-kode på skjermen</button>
+     <button type="button" class="btn text" id="cHallNew" hidden>Ny kode for salen</button>
+     <span class="split"><button type="button" class="btn main" id="cNext" disabled>Neste</button><button type="button" class="btn main sarrow" id="cMoreBtn" popovertarget="cMore" aria-haspopup="menu" aria-expanded="false" aria-label="Flere steg" disabled>▾</button></span>
+     <button type="button" class="btn text" id="cUndo">Angre siste steg</button>
     </div>
-    <div class="acts">
-     <button type="button" class="btn" id="cPrev" disabled>Forrige bidrag</button>
-     <button type="button" class="btn" id="cRepeat" disabled>Vis bidragene på nytt</button>
-     <button type="button" class="btn" id="cSkip" disabled>Hopp over presentasjonen</button>
+    <div id="cMore" popover class="pmenu" role="menu" aria-label="Flere steg">
+     <button type="button" role="menuitem" id="cPrev" disabled>Forrige bidrag</button>
+     <button type="button" role="menuitem" id="cRepeat" disabled>Vis bidragene på nytt</button>
+     <button type="button" role="menuitem" id="cSkip" disabled>Hopp over presentasjonen</button>
+     <hr>
+     <button type="button" role="menuitem" id="cAllJ" disabled>Vis hele juryen</button>
     </div>
     ${check("cWhy", "Vis bidraget og juryens begrunnelse før hvert jurypoeng")}
     ${check("cWebAll", "Vis poengene fra internett samlet i én runde")}
     <label class="stat chkrow"><input type="number" id="cTop" min="0" max="20" step="1" inputmode="numeric"> Bare topp så mange vises enkeltvis i hver runde. De andre får poengene samlet i ett klikk først, som i Eurovision (0: alle enkeltvis).</label>
     ${check("cSound", "Lydeffekter: fanfare når vinneren står på pallen (spilles på maskinen der det klikkes)")}
     <div class="acts">
-     <button type="button" class="btn" id="cClearV" disabled>Nullstill stemmene</button>
+     <button type="button" class="btn text danger" id="cClearV" disabled>Nullstill stemmene</button>
     </div>
     <p class="n">Tilkoblet teller telefoner som er inne på stemmesiden med koden fra salen. «Nullstill stemmene» sletter stemmene fra salen i kategorien, og bare før avsløringen. Når avsløringen har startet, er poengene og stemmene låst.</p>
    </div>
@@ -172,14 +174,14 @@ export function renderControl({ testReset = false } = {}) {
     <h3 aria-level="2">Klar for visning</h3>
     <p class="n">Storskjermen laster ned filene til bidragene i kategorien når den er klargjort, så presentasjonen tåler at nettet faller ut. Resten hentes fra nettet når de vises.</p>
     <ul class="chk" id="cReady"></ul>
-    <div class="acts"><button type="button" class="btn" id="cPrep">Klargjør for visning</button></div>
+    <div class="acts"><button type="button" class="btn tonal" id="cPrep">Klargjør for visning</button></div>
     <p class="msg" id="cPrepMsg" role="status"></p>
    </div>
    <form class="panel" id="cManualP">
     <h3 aria-level="2">Reserve: stemmer for hånd</h3>
     <p class="n">Hvis stemmingen på mobil svikter, tell håndsopprekning eller lapper og skriv inn tallene her. Erstatter stemmene i denne kategorien og logges.</p>
     <div class="scroll" tabindex="0" role="region" aria-label="Stemmer for hånd"><table><thead><tr><th>Bidrag</th><th class="n">Salen</th><th class="n">Internett</th></tr></thead><tbody id="cManual"></tbody></table></div>
-    <div class="acts"><button type="submit" class="btn" id="cManualGo" disabled>Bruk disse tallene</button></div>
+    <div class="acts"><button type="submit" class="btn tonal" id="cManualGo" disabled>Bruk disse tallene</button></div>
     <p class="msg" id="cManualMsg" role="status"></p>
    </form>
   </div>
@@ -196,7 +198,7 @@ export function renderControl({ testReset = false } = {}) {
   ${testReset ? html`<div class="panel" id="cTestReset">
    <h3 aria-level="2">Testmiljøet</h3>
    <p class="n">Starter kåringen på nytt i alle kategoriene, så den kan prøves flere ganger: stemmene og tallene fra salen, koden for salen, låste poeng og hvor langt visningen har kommet, slettes. Bidragene, juryens poeng og internettstemmene beholdes. Finnes bare i testmiljøet.</p>
-   <div class="acts"><button type="button" class="btn" id="cResetTest">Nullstill kåringen</button></div>
+   <div class="acts"><button type="button" class="btn text danger" id="cResetTest">Nullstill kåringen</button></div>
    <p class="msg" id="cResetMsg" role="status"></p>
   </div>` : ""}
  </div>
@@ -213,7 +215,7 @@ export function renderRemote() {
   <div class="rnow"><span class="k">På skjermen nå</span><span class="v" id="rNow">Kobler til …</span><span class="k">Neste trykk</span><span class="v" id="rNextTxt"></span></div>
   <div class="rbig"><button type="button" id="rPrev" disabled>Angre</button><button type="button" id="rNext" disabled>Neste</button></div>
   <div class="rquick"><button type="button" id="rQr">Stor QR</button><button type="button" id="rPause">Pause</button><button type="button" id="rAll">Alle vinnere</button></div>
-  <div class="acts"><button type="button" class="btn" id="rOpen" hidden>Åpne stemmingen</button><button type="button" class="btn" id="rCount" hidden>Steng stemmingen om 60 s</button></div>
+  <div class="acts"><button type="button" class="btn tonal" id="rOpen" hidden>Åpne stemmingen</button><button type="button" class="btn tonal" id="rCount" hidden>Steng stemmingen om 60 s</button></div>
   <p class="rstat" id="rStat"></p>
   <p class="msg" id="rMsg" role="status"></p>
   <p class="n">Telefonen styrer storskjermen over nettet. Presentasjonspekere virker på PC-en ved storskjermen: Page Down og → er Neste, Page Up og ← er Forrige/Angre, B eller punktum gir pauseskjerm.</p>

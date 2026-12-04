@@ -30,6 +30,8 @@ export function html(strings, ...values) {
   return new SafeHtml(out);
 }
 
+import { arrNav } from "./arr.js";
+
 // Lenkene i toppen av hver side. Siden man er på, får aria-current.
 const NAV = [
   ["/", "Konkurransen"],
@@ -40,7 +42,9 @@ const NAV = [
 ];
 
 // Hele siden, med samme oppbygging og stilark som de statiske sidene i public/
-export function page({ title, description = "", body, noindex = false, path = "", bare = false }) {
+// arr: arrangørsidene (Admin og Kåring) får menyen for arrangøren (src/pages/arr.js) i stedet for lenkene i toppen.
+// Verdien er antallene i menyen: { pending, groups, delivered }.
+export function page({ title, description = "", body, noindex = false, path = "", bare = false, arr = null }) {
   // bare: storskjermen, uten meny og bunntekst
   if (bare) {
     return html`<!doctype html>
@@ -75,11 +79,11 @@ ${body}
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/site.css">
 </head>
-<body>
+<body${arr ? html` class="arr"` : ""}>
   <a class="skip" href="#main">Gå til innholdet</a>
-  <nav class="nav" aria-label="Konkurransen"><a class="home" href="https://hpgt.com/">HPGT</a>${NAV.map(
+  ${arr ? arrNav(path, arr) : html`<nav class="nav" aria-label="Konkurransen"><a class="home" href="https://hpgt.com/">HPGT</a>${NAV.map(
     ([href, label]) => html`<a href="${href}"${href === path ? html` aria-current="page"` : ""}>${label}</a>`,
-  )}</nav>
+  )}</nav>`}
   <main id="main">
 ${body}
   </main>
