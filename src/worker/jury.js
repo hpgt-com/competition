@@ -65,8 +65,8 @@ const score = (v) => {
 };
 
 // Lagrer poengene for ett bidrag. form: URLSearchParams med c1–c4, reason, inhabil og member.
-export async function saveScore(env, group, entry, form, member, settings) {
-  if (locked(group, settings)) return { error: "Poengene er låst" };
+export async function saveScore(env, group, entry, form, member, settings, now = Date.now()) {
+  if (locked(group, settings, now)) return { error: "Poengene er låst" };
   if (!(group.share[entry.category] > 0)) return { error: "Gruppen vurderer ikke denne kategorien" };
   const inhabil = form.get("inhabil") === "1" ? 1 : 0;
   const values = ["c1", "c2", "c3", "c4"].map((k) => score(form.get(k)));
@@ -83,8 +83,8 @@ export async function saveScore(env, group, entry, form, member, settings) {
   return { ok: true };
 }
 
-export async function deliver(env, group, member, settings) {
-  if (locked(group, settings)) return { error: "Poengene er allerede låst" };
+export async function deliver(env, group, member, settings, now = Date.now()) {
+  if (locked(group, settings, now)) return { error: "Poengene er allerede låst" };
   const missing = await missingForGroup(env, group);
   if (missing > 0) return { error: `${missing} vurderinger mangler` };
   const row = await env.DB.prepare(

@@ -25,7 +25,7 @@ import { renderVote, renderScreen, renderControl, renderRemote } from "../pages/
 import { qrSvg } from "../qr.js";
 import { sha256, randomToken } from "./auth.js";
 export { VoteRoom } from "./room.js";
-import { loadSettings, saveSettings } from "./settings-store.js";
+import { loadSettings, saveSettings, saveTestPhase, testPhaseAllowed } from "./settings-store.js";
 import {
   groupsForEmail, approvedEntries, groupScores, missingForGroup, locked as juryLocked, saveScore, deliver, listGroups,
   parseGroupForm, createGroup, updateGroup, periodClosed,
@@ -34,7 +34,7 @@ import { myVotes, castVote, webTotals } from "./webvote.js";
 import { osloToUtc } from "../time.js";
 import { audit } from "./audit.js";
 import { CATEGORY_IDS, CATEGORIES } from "../settings.js";
-import { json, htmlPage, redirect, sameOrigin, readJson, readForm, sessionCookie, testMode, headers, getCookie, clientIp, clock } from "./http.js";
+import { json, htmlPage, redirect, sameOrigin, readJson, readForm, sessionCookie, testMode, headers, getCookie, clientIp, clock, appNow } from "./http.js";
 import {
   normalizeEmail, cleanName, verifyTurnstile, sendEmail, requestLoginLink, consumeLoginToken, createSession, currentUser, endSession,
   SESSION_TTL_S, TOKEN_RE, userForEmail,
@@ -79,6 +79,7 @@ const ROUTES = [
   [/^\/admin\/jury\/([0-9a-f-]{36})$/, { POST: adminJuryUpdate }],
   [/^\/admin\/jury\/([0-9a-f-]{36})\/inviter$/, { POST: adminJuryInvite }],
   ["/admin/innstillinger", { GET: adminSettings, POST: adminSettingsSave }],
+  ["/admin/testfase", { POST: adminTestPhase }],
   ["/admin/logg", { GET: adminLog }],
   ["/jury", { GET: juryPage }],
   [/^\/jury\/bidrag\/([0-9a-f-]{36})$/, { POST: juryScore }],
@@ -157,7 +158,7 @@ async function arrInfo(env, request) {
               (SELECT COUNT(*) FROM jury_groups WHERE delivered_at IS NOT NULL) AS delivered`,
     ).first(),
   ]);
-  const now = clock(env, request);
+  const now = appNow(env, request, settings);
   return { settings, phases, now, phase: arrPhase(settings, phases, now), nav: { pending: counts.pending, groups: counts.groups, delivered: counts.delivered } };
 }
 const arrView = (env, request, title, body, info, opts = {}) => view(env, request, title, body, { noindex: true, ...opts, arr: info.nav });
@@ -314,7 +315,7 @@ async function loginPage(request, env) {
     sitekey: env.TURNSTILE_SITEKEY ?? "",
     testToken: testMode(env, request) ? "test-pass" : null,
     next,
-    closed: deadlinePassed(settings),
+    closed: deadlinePassed(settings, appNow(env, request, settings)),
     google: googleEnabled(env, request),
   }), { turnstile: true, path: "/delta" });
 }
@@ -331,7 +332,7 @@ async function loginRequest(request, env) {
       testToken: testMode(env, request) ? "test-pass" : null,
       next: safeNext(f.get("neste")),
       msg: { kind: "error", text },
-      closed: deadlinePassed(settings),
+      closed: deadlinePassed(settings, appNow(env, request, settings)),
       google: googleEnabled(env, request),
     }), { status, turnstile: true, path: "/delta" });
   // Feltet «website» er skjult for mennesker. Er det fylt ut, er det en robot: svar som om alt gikk bra.
@@ -418,7 +419,7 @@ async function minePage(request, env) {
   for (const id of CATEGORY_IDS) counts[id] = await activeCount(env, user.id, id);
   const resume = p.get("fortsett");
   return view(env, request, "Send inn bidrag", renderMine(settings, user, await listOwnEntries(env, user), {
-    closed: deadlinePassed(settings),
+    closed: deadlinePassed(settings, appNow(env, request, settings)),
     msg,
     counts,
     resume: /^[0-9a-f-]{36}$/.test(resume ?? "") ? resume : null,
@@ -461,7 +462,7 @@ async function apiCreateEntry(request, env) {
   const body = await readJson(request, 8192);
   if (body.error) return json(env, body.error, { error: "Ugyldig forespørsel" });
   const { settings } = await loadSettings(env);
-  if (deadlinePassed(settings)) return json(env, 409, { error: "Fristen for innsending har gått ut" });
+  if (deadlinePassed(settings, appNow(env, request, settings))) return json(env, 409, { error: "Fristen for innsending har gått ut" });
   const checked = validateNewEntry(body.value, settings);
   if (checked.error) return json(env, 400, { error: checked.error });
   if ((await activeCount(env, user.id, checked.entry.category)) >= settings.maxPerCat) {
@@ -477,7 +478,7 @@ async function ownUploading(request, env, id) {
   if (!entry) return { response: json(env, 404, { error: "Fant ikke bidraget" }) };
   if (entry.status !== "uploading") return { response: json(env, 409, { error: "Bidraget er allerede lastet opp" }) };
   const { settings } = await loadSettings(env);
-  if (deadlinePassed(settings)) return { response: json(env, 409, { error: "Fristen for innsending har gått ut" }) };
+  if (deadlinePassed(settings, appNow(env, request, settings))) return { response: json(env, 409, { error: "Fristen for innsending har gått ut" }) };
   return { user, entry };
 }
 
@@ -647,9 +648,18 @@ async function adminJuryInvite(request, env, id) {
 async function adminSettings(request, env) {
   const { response } = await requireAdmin(request, env);
   if (response) return response;
-  const { settings } = await loadSettings(env);
+  const { settings, testPhase } = await loadSettings(env);
   const info = await arrInfo(env, request);
-  return arrView(env, request, "Innstillinger", renderAdminSettings({ settings, msg: adminMsg(request), info }), info);
+  return arrView(env, request, "Innstillinger", renderAdminSettings({ settings, msg: adminMsg(request), info, testPhase: testPhaseAllowed(env) ? testPhase : null }), info);
+}
+
+// Testfasen i testmiljøet (src/time.js): appen later som datoen er midt i fasen. Finnes ikke i drift.
+async function adminTestPhase(request, env) {
+  const { admin, form, response } = await adminForm(request, env);
+  if (response) return response;
+  const r = await saveTestPhase(env, admin, String(form.get("phase") ?? ""));
+  if (r.error) return json(env, testPhaseAllowed(env) ? 400 : 404, { error: r.error });
+  return redirect(env, "/admin/innstillinger?ok=1");
 }
 
 async function adminSettingsSave(request, env) {
@@ -660,7 +670,7 @@ async function adminSettingsSave(request, env) {
   const r = await saveSettings(env, admin, next);
   if (r.errors) {
     const info = await arrInfo(env, request);
-    return arrView(env, request, "Innstillinger", renderAdminSettings({ settings: next, errors: r.errors, info }), info, { status: 400 });
+    return arrView(env, request, "Innstillinger", renderAdminSettings({ settings: next, errors: r.errors, info, testPhase: testPhaseAllowed(env) ? settings.testPhase : null }), info, { status: 400 });
   }
   return redirect(env, "/admin/innstillinger?ok=1");
 }
@@ -710,7 +720,7 @@ async function juryPage(request, env) {
     entries: await approvedEntries(env, category),
     scores: await groupScores(env, group.id),
     missing: await missingForGroup(env, group),
-    locked: juryLocked(group, settings),
+    locked: juryLocked(group, settings, appNow(env, request, settings)),
     member: memberFrom(request),
     msg,
   }), { path: "/jury", noindex: true });
@@ -736,7 +746,7 @@ async function juryScore(request, env, id) {
   if (!member) return asJson ? json(env, 400, { error: "Velg navnet ditt" }) : back("feil=Velg%20navnet%20ditt");
   let r;
   try {
-    r = await saveScore(env, group, entry, form.value, member, settings);
+    r = await saveScore(env, group, entry, form.value, member, settings, appNow(env, request, settings));
   } catch {
     r = { error: "Poengene er låst" };
   }
@@ -756,7 +766,7 @@ async function juryDeliver(request, env) {
   if (form.error) return json(env, form.error, { error: "body" });
   const member = cleanMember(group, form.value.get("member"));
   if (!member) return redirect(env, `/jury?g=${group.id}&feil=Velg%20navnet%20ditt`);
-  const r = await deliver(env, group, member, settings);
+  const r = await deliver(env, group, member, settings, appNow(env, request, settings));
   return redirect(env, `/jury?g=${group.id}&${r.error ? `feil=${encodeURIComponent(r.error)}` : "ok=levert"}`);
 }
 
@@ -795,7 +805,7 @@ async function webVotePage(request, env) {
   const { settings } = await loadSettings(env);
   const p = new URL(request.url).searchParams;
   const category = CATEGORY_IDS.includes(p.get("k")) ? p.get("k") : "foto";
-  const phase = webPhase(settings, clock(env, request));
+  const phase = webPhase(settings, appNow(env, request, settings));
   const msg = p.get("ok") ? { kind: "ok", text: "Stemmen er registrert." } : p.get("feil") ? { kind: "error", text: p.get("feil").slice(0, 200) } : null;
   return view(env, request, "Stem på nett", renderWebVote({
     settings, user, category, phase, msg,
@@ -813,7 +823,7 @@ async function webVoteCast(request, env) {
   if (form.error) return json(env, form.error, { error: "body" });
   const { settings } = await loadSettings(env);
   const category = form.value.get("category");
-  const r = await castVote(env, user, category, form.value.get("entry"), settings);
+  const r = await castVote(env, user, category, form.value.get("entry"), settings, appNow(env, request, settings));
   const k = CATEGORY_IDS.includes(category) ? category : "foto";
   return redirect(env, `/stem-nett?k=${k}&${r.error ? `feil=${encodeURIComponent(r.error)}` : "ok=1"}`);
 }
@@ -822,7 +832,7 @@ async function webVoteCast(request, env) {
 // alle som logger inn, så bildene er ikke hemmelige lenger.
 async function webVoteImage(request, env, id) {
   const { settings } = await loadSettings(env);
-  if (webPhase(settings, clock(env, request)) === "before") return json(env, 404, { error: "not_found" });
+  if (webPhase(settings, appNow(env, request, settings)) === "before") return json(env, 404, { error: "not_found" });
   const entry = await env.DB.prepare("SELECT file_key, file_type, file_name FROM entries WHERE id = ? AND status = 'approved' AND file_type LIKE 'image/%'").bind(id).first();
   if (!entry) return json(env, 404, { error: "not_found" });
   return serveFile(env, request, entry, true);

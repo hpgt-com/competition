@@ -1,6 +1,7 @@
 // Felles hjelpere for svarene fra Workeren: hoder, JSON, HTML, omdirigering, informasjonskapsler og lesing av kroppen.
 import { securityHeaders } from "../headers.js";
 import { readLimited } from "./body.js";
+import { phaseInstant } from "../time.js";
 
 export function headers(env, extra = {}, opts = {}) {
   return { ...securityHeaders({ noindex: env.ENVIRONMENT !== "production", ...opts }), ...extra };
@@ -76,6 +77,12 @@ export function clientIp(request) {
 export function clock(env, request) {
   const t = testMode(env, request) ? Date.parse(request.headers.get("x-test-now") ?? "") : NaN;
   return Number.isFinite(t) ? t : Date.now();
+}
+
+// Tidspunktet fasene regnes fra: testfasen i testmiljøet (settings.testPhase, se loadSettings), ellers klokka
+export function appNow(env, request, settings) {
+  const t = phaseInstant(settings, settings?.testPhase);
+  return Number.isFinite(t) ? t : clock(env, request);
 }
 
 export function testMode(env, request) {

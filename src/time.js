@@ -30,3 +30,26 @@ export function osloToUtc(local) {
 export function osloEndOfDay(date) {
   return osloToUtc(`${date}T00:00`) + 24 * 3600 * 1000 - 1;
 }
+
+// Testfasene i testmiljøet: appen later som klokka står midt i fasen, regnet fra datoene i innstillingene, så hele
+// kjeden (innsending, jury og internettstemming, kåring) kan prøves uten å endre datoene. Rekkefølgen på datoene
+// kontrolleres når innstillingene lagres (validateSettings), så tidspunktene havner i riktig fase.
+export const TEST_PHASES = [
+  ["", "Ekte dato"],
+  ["innsending", "Innsendingen er åpen"],
+  ["jury", "Juryene vurderer, og internettstemmingen er åpen"],
+  ["kaaring", "Kåringen: innsending, jury og internettstemming er stengt"],
+];
+export function phaseInstant(settings, phase) {
+  if (phase === "innsending") return osloToUtc(settings.deadline) - 24 * 3600_000;
+  if (phase === "jury") return Math.round((osloToUtc(`${settings.webFrom}T00:00`) + osloToUtc(settings.webTo)) / 2);
+  if (phase === "kaaring") return osloToUtc(`${settings.eventDate}T18:00`);
+  return NaN;
+}
+
+// Et UTC-tidspunkt som norsk tid, «YYYY-MM-DDTHH:MM» (samme form som i innstillingene, til formatDate)
+export function utcToOslo(ms) {
+  const f = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Oslo", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const o = Object.fromEntries(f.formatToParts(new Date(ms)).map((p) => [p.type, p.value]));
+  return `${o.year}-${o.month}-${o.day}T${o.hour}:${o.minute}`;
+}

@@ -1,7 +1,8 @@
 // Administratorenes sider bak Access. Godkjenning og avvisning med begrunnelse. Virker uten JavaScript.
 import { html } from "./html.js";
 import { arrTop, renderAdminOverview, renderAdminAccess } from "./arr.js";
-import { CATEGORIES } from "../settings.js";
+import { CATEGORIES, formatDate } from "../settings.js";
+import { TEST_PHASES, phaseInstant, utcToOslo } from "../time.js";
 import { formatBytes } from "../file-rules.js";
 import { STATUS_TEXT } from "./participant.js";
 
@@ -80,9 +81,19 @@ export function renderAdminJury({ groups, missing, totals, msg, info }) {
 
 const field = (name, label, value, type = "text", extra = {}) => html`<label class="f${extra.full ? " full" : ""}">${label}<input id="s-${name}" name="${name}" type="${type}" value="${value}"${extra.min !== undefined ? html` min="${extra.min}"` : ""}${extra.max !== undefined ? html` max="${extra.max}"` : ""}${extra.step ? html` step="${extra.step}"` : ""}${extra.optional ? "" : html` required`}${extra.maxlength ? html` maxlength="${extra.maxlength}"` : ""}></label>`;
 
-export function renderAdminSettings({ settings: s, errors = [], msg, info }) {
+// testPhase: fasen i testmiljøet («» er ekte dato), eller null utenfor testmiljøet (da vises ikke skjemaet)
+export function renderAdminSettings({ settings: s, errors = [], msg, info, testPhase = null }) {
   return adminPage("/admin/innstillinger", html`
   ${errors.length ? html`<div class="banner bad" role="alert">Innstillingene ble ikke lagret: ${errors.join(" ")}</div>` : ""}
+  ${testPhase !== null ? html`<form method="post" action="/admin/testfase" class="panel" id="aTestPhase">
+   <h3 aria-level="2">Testmiljøet: testfase</h3>
+   <p class="n">Bare i testmiljøet. Appen later som datoen er midt i fasen, regnet fra datoene under, så hele kjeden kan prøves uten å endre dem: send inn, vurder og stem på nett, og kjør kåringen. Stemmingen i salen styres fra Kåring og avhenger ikke av datoen.</p>
+   <div class="form">
+    <label class="f" for="s-testPhase">Fase<select id="s-testPhase" name="phase">${TEST_PHASES.map(([id, label]) => html`<option value="${id}"${id === testPhase ? html` selected` : ""}>${label}</option>`)}</select></label>
+   </div>
+   <p class="stat">${testPhase ? `Appen later nå som det er ${formatDate(utcToOslo(phaseInstant(s, testPhase)))}.` : "Appen bruker dagens dato."}</p>
+   <div class="acts"><button type="submit" class="btn main">Bruk fasen</button></div>
+  </form>` : ""}
   <form method="post" action="/admin/innstillinger" class="settings">
    <div class="grid2">
     <div class="panel">
