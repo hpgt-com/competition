@@ -14,3 +14,6 @@ html:has(#screen.full){overflow:hidden}
 #screen.full .ov{height:calc(100svh - 24px - 66px)}
 #screen.full .spot,#screen.full .join,#screen.full .pause{min-height:calc(100svh - 24px - 66px)}
 #screen.full .hint{display:none}
+/* Storskjermen har ingen meny over seg (bare: true i page()), så den fyller hele vinduet. I prototypen trekkes høyden
+   på menyen (61 px) fra, og uten menyen ble det en lys stripe nederst. */
+#v-skjerm .screen{min-height:100vh;min-height:100svh}
