@@ -22,7 +22,7 @@ forhåndsvisningsadressene er av i begge. Testmiljøet har `X-Robots-Tag: noinde
 
 | Fil | Jobber | Hva |
 |---|---|---|
-| `.github/workflows/ci.yml` | `build`, `e2e` | Bygg med kontroller, enhetstester, migreringene på en tom database, `wrangler deploy --dry-run`, og ende-til-ende med axe. Påkrevd |
+| `.github/workflows/ci.yml` | `build`, `e2e`, `visual` | Bygg med kontroller, enhetstester, migreringene på en tom database, `wrangler deploy --dry-run`, ende-til-ende med axe, og sammenligningen med prototypen (grense 1 %). Påkrevd |
 | `.github/workflows/security.yml` | `dependency-review`, `workflow-security` | Sårbare avhengigheter og zizmor. Påkrevd |
 | `.github/workflows/code-scanning.yml` | `analyze` | CodeQL for JavaScript og arbeidsflytene. Høy alvorlighet stopper merge |
 | `.github/workflows/deploy.yml` | `build`, `publish` | Bygger uten nøkler, kjører D1-migreringene og publiserer, og sjekker `/api/health` og CSP-en etterpå |
@@ -70,7 +70,7 @@ sjekkene er grønne. Major-oppdateringer får en merknad om at de merges manuelt
 En eier gjør dette én gang. Rekkefølgen står også i `docs/build-plan.md` («Må gjøres av en eier»).
 
 1. **Repoet** lages fra `hpgt-com/repo-template` og legges til i `github.json` i operations med de påkrevde sjekkene
-   `build`, `e2e`, `dependency-review`, `workflow-security` og CodeQL. Miljøene `staging` og `production` (bare `main`)
+   `build`, `e2e`, `visual`, `dependency-review`, `workflow-security` og CodeQL. Miljøene `staging` og `production` (bare `main`)
    står der også.
 2. **D1-databasene** `competition-staging` og `competition` ligger i kontoen HPGT med `jurisdiction: eu`, så
    personopplysningene lagres og behandles i EU. Jurisdiksjonen kan ikke endres etter at databasen er laget. ID-ene står
