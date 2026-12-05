@@ -15,9 +15,11 @@ Rapporten kan skrives på norsk eller engelsk.
   blokkert.
 - Påkrevde sjekker: `dependency-review` (ingen avhengigheter med kjente sårbarheter) og `workflow-security` (zizmor),
   pluss kodeskanning med CodeQL (high eller høyere stopper merge).
-- Actions er låst til commit-SHA og oppdateres månedlig av Dependabot, med en ventetid på 7 dager (30 for hovedversjoner
-  der økosystemet støtter det). Patch- og minor-oppdateringer av Actions merges automatisk når alle påkrevde sjekker er
-  grønne (`dependabot-automerge.yml`). Andre oppdateringer merges for hånd.
+- Actions er låst til commit-SHA, og Actions og npm-pakkene oppdateres månedlig av Dependabot, med en ventetid på 7
+  dager (30 for hovedversjoner der økosystemet støtter det). Patch- og minor-oppdateringer av Actions og npm-pakker (også
+  Wrangler og sikkerhetsoppdateringer) merges automatisk når alle påkrevde sjekker er grønne
+  (`dependabot-automerge.yml`, med et token fra GitHub-appen «HPGT Competition Automation»). Hovedversjoner merges for
+  hånd.
 - Arbeidsflyter har bare lesetilgang som standard, og jobber ber om mer bare når de trenger det.
   `persist-credentials: false` på hver checkout.
 - Hemmeligheter ligger i GitHub-miljøer som bare tillater `main`, aldri i koden. `.gitignore` blokkerer `.env` og
