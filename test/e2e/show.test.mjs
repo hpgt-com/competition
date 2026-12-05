@@ -63,6 +63,8 @@ test("kåringen: presentasjon, stemmer i salen, avsløring, angre, pause og podi
   // Storskjerm og kontroll
   const screen = await (await env.newContext({ ...ADMIN, viewport: { width: 1600, height: 900 } })).newPage();
   const screenErrors = watchErrors(screen);
+  const fileRequests = [];
+  screen.on("request", (r) => r.url().includes("/skjerm/fil/") && fileRequests.push(r.url()));
   await screen.goto(`${env.origin}/skjerm`);
   const control = await (await env.newContext(ADMIN)).newPage();
   await control.goto(`${env.origin}/kontroll`);
@@ -107,6 +109,9 @@ test("kåringen: presentasjon, stemmer i salen, avsløring, angre, pause og podi
   await control.locator("#cReady li", { hasText: "Foto: 3 bidrag. Lastet ned på storskjermen." }).waitFor();
   await control.locator("#cReady li", { hasText: "Film: 1 bidrag. Lastet ned på storskjermen." }).waitFor();
   await control.locator("#cReady li", { hasText: "Reels: Ingen godkjente bidrag" }).waitFor();
+  // Filene hentes med versjonen (størrelse og endringstid), så en byttet fil ikke vises fra cachen
+  assert.ok(fileRequests.length >= 4, String(fileRequests.length));
+  for (const u of fileRequests) assert.match(u, /\/skjerm\/fil\/[0-9a-f-]{36}\?v=\d+-\d+$/);
   await next(); await next();
   await next(); // ferdig med presentasjonen
   await control.locator("#cNext", { hasText: "Steng stemmingen og start juryen" }).waitFor();
