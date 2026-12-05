@@ -137,6 +137,7 @@ export function renderAdminSettings({ settings: s, errors = [], msg, info, testP
       ${field("deleteAfterDays", "Slett personopplysninger antall dager etter kåringen", s.deleteAfterDays, "number", { min: 1, max: 365 })}
       ${field("maxVideoMB", "Maks størrelse på videofil (MB)", s.maxVideoMB, "number", { min: 100, max: 10000 })}
       ${field("maxImageMB", "Maks størrelse på bildefil (MB)", s.maxImageMB, "number", { min: 5, max: 200 })}
+      ${field("reelsMaxSec", "Maks lengde på reels (sekunder)", s.reelsMaxSec, "number", { min: 20, max: 90 })}
      </div>
      <p class="stat">Slettes: e-postadresser til deltakere og juryer, innlogginger og stemmelogg. Beholdes: bidrag, resultater og navn som er publisert.</p>
     </div>
@@ -194,6 +195,7 @@ export function settingsFromForm(form, current) {
     maxPerCat: num("maxPerCat"),
     maxVideoMB: num("maxVideoMB"),
     maxImageMB: num("maxImageMB"),
+    reelsMaxSec: num("reelsMaxSec"),
     deleteAfterDays: num("deleteAfterDays"),
     contact: str("contact"),
     mode: str("mode"),

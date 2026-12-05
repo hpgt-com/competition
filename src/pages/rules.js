@@ -1,7 +1,7 @@
 // Reglene for året, laget fra innstillingene og jurygruppene. Samme innhold og oppbygging som rulesHTML og visningen
 // «Regler» i reference/prototype.html (docPage i html.js).
 import { html, docPage } from "./html.js";
-import { CATEGORIES, formatDate, formatSize, groupShare } from "../settings.js";
+import { CATEGORIES, formatDate, formatSize, groupShare, categoryFormat } from "../settings.js";
 import { weights } from "../scoring.js";
 
 export function rulesTitle(s) {
@@ -38,7 +38,7 @@ function rulesBody(s, groups) {
     <div class="scroll" tabindex="0" role="region" aria-label="Kategorier"><table>
       <thead><tr><th scope="col">Kategori</th><th scope="col">Format</th><th scope="col">Publisering</th><th scope="col">Merk</th></tr></thead>
       <tbody>${CATEGORIES.map(
-        (k) => html`<tr><td>${k.name}</td><td>${k.format}</td><td>${k.publishing}</td><td>${k.id === "foto" ? `Tema: «${s.photoTheme}»` : k.note}</td></tr>`,
+        (k) => html`<tr><td>${k.name}</td><td>${categoryFormat(k, s)}</td><td>${k.publishing}</td><td>${k.id === "foto" ? `Tema: «${s.photoTheme}»` : k.note}</td></tr>`,
       )}</tbody>
     </table></div>
 

@@ -8,8 +8,10 @@ export const MB = 1_000_000;
 
 export const KIND = { foto: "image", film: "video", reels: "video" };
 export const DURATION = { film: [60, 180], reels: [15, 90] };
+// Grensene for lengden. Reels: maks fra innstillingen reelsMaxSec når den er med i limits.
+const durationFor = (category, limits) => (category === "reels" && Number.isInteger(limits.reelsMaxSec) ? [DURATION.reels[0], limits.reelsMaxSec] : DURATION[category]);
 
-// meta: { category, type, size, width?, height?, duration? }. limits: { maxImageMB, maxVideoMB }.
+// meta: { category, type, size, width?, height?, duration? }. limits: { maxImageMB, maxVideoMB, reelsMaxSec? }.
 // Gir { ok, items: [{ level: "ok" | "warn" | "bad", text }] }. ok er false når noe er «bad».
 export function checkFile(meta, limits) {
   const items = [];
@@ -28,11 +30,13 @@ export function checkFile(meta, limits) {
   const w = meta.width;
   const h = meta.height;
   if (kind === "video") {
-    const [lo, hi] = DURATION[meta.category];
+    const [lo, hi] = durationFor(meta.category, limits);
     const d = meta.duration;
     if (typeof d === "number" && d > 0) {
       const text = d >= 60 ? `${Math.floor(d / 60)}:${String(Math.round(d % 60)).padStart(2, "0")} min` : `${Math.round(d)} s`;
-      add(d >= lo && d <= hi ? "ok" : "bad", `Lengde ${text} (skal være ${meta.category === "reels" ? "15–90 sekunder" : "1–3 minutter"})`);
+      // Lengden vises avrundet til hele sekunder, så den sammenlignes også slik (45,4 s er 45 s)
+      const r = Math.round(d);
+      add(r >= lo && r <= hi ? "ok" : "bad", `Lengde ${text} (skal være ${meta.category === "reels" ? `${lo}–${hi} sekunder` : "1–3 minutter"})`);
     } else add("warn", "Lengden kunne ikke leses. Den sjekkes av arrangøren.");
     if (w && h) {
       const portrait = h > w;

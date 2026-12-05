@@ -9,7 +9,7 @@
 //  - Storskjerm, kontroll og mobiler får oppdateringer over WebSocket, maks fire ganger i sekundet.
 import { DurableObject } from "cloudflare:workers";
 import { score } from "../scoring.js";
-import { mergeSettings, SETTINGS_KEY, CATEGORIES, CATEGORY_IDS } from "../settings.js";
+import { mergeSettings, SETTINGS_KEY, CATEGORIES, CATEGORY_IDS, reelsLength } from "../settings.js";
 import { freshCategory, next, visible, pendingReason, podium, nextLabel, hallOpen, revealStarted, announcement, nowText, phaseText, categoryDone, followingCategory } from "../show.js";
 
 const MAX_VOTER_SOCKETS = 2000;
@@ -492,7 +492,7 @@ export class VoteRoom extends DurableObject {
       return !x || (!x.inh && x.sc.some((v) => v == null));
     }).length, 0);
     // Storskjermen: undertittel per kategori som i prototypen, overskriften over begrunnelsen, og pallen med poeng
-    const SUB = { foto: `Tema: «${settings.photoTheme}»`, film: "YouTube · 1–3 minutter", reels: "Instagram · 15–90 sekunder" };
+    const SUB = { foto: `Tema: «${settings.photoTheme}»`, film: "YouTube · 1–3 minutter", reels: `Instagram · ${reelsLength(settings)}` };
     const totals = Object.fromEntries((result?.rows ?? []).map((r) => [r.id, r.total]));
     let reasonKick = "";
     if (reason) {
