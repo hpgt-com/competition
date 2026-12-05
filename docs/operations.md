@@ -29,6 +29,12 @@ forhåndsvisningsadressene er av i begge. Testmiljøet har `X-Robots-Tag: noinde
 | `.github/workflows/scorecard.yml` | `analysis` | OpenSSF Scorecard hver mandag |
 | `.github/workflows/dependabot-automerge.yml` | `automerge` | Automatisk merge av patch og minor for GitHub Actions |
 
+Byggjobbene installerer med `npm ci --ignore-scripts` og kontrollerer signaturene og attestasjonene til pakkene med
+`scripts/audit-signatures.mjs` (`npm audit signatures`). npm-registeret svarer av og til feil i et par minutter
+(`FETCH_ERROR`, «OK» i stedet for JSON på attestasjonene). Da prøver skriptet igjen inntil fire ganger, med 15, 30, 60
+og 120 sekunders venting. En ugyldig eller manglende signatur stopper med en gang. Går den fortsatt ikke gjennom, kjør
+de feilede jobbene på nytt (`gh run rerun <id> --failed`).
+
 `deploy.yml` kjører bare når repovariabelen `DEPLOY_ENABLED` er `true`. Byggjobben pakker Workeren med avhengighetene.
 Jobben `publish` installerer bare Wrangler fra `deploy/package-lock.json` og publiserer den ferdige pakken
 (`--no-bundle`), så den kjører ingen annen kode fra repoet.
