@@ -31,6 +31,10 @@ const PARTICIPANT = { email: "kari@example.com", name: "Kari Testesen" };
 export const VIEWS = [
   { id: "stem", app: "/stem" },
   { id: "nett", app: "/stem-nett" },
+  // Avvik på tavla: når juryene gir poeng gruppe for gruppe, har appen én kolonne per jurygruppe (maks 3) med navnet over
+  // og gruppen som gir poeng markert, der prototypen legger poengene sammen i én Jury-kolonne. Arrangøren ville se hvem
+  // som ga hvilke poeng. I bildet her vises begrunnelsen over tavla, så kolonnene er ikke med. Testen i
+  // test/show.test.js sjekker at summen av kolonnene er juryens poeng i prototypen, steg for steg.
   { id: "skjerm", app: "/skjerm", as: "admin" },
   { id: "jury", app: "/jury", as: "jury" },
   { id: "kontroll", app: "/kontroll", as: "admin" },

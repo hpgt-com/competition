@@ -287,7 +287,29 @@ function chip(node, val) {
   node.dataset.v = now;
 }
 
+// Overskriften over kolonnene: én kolonne per jurygruppe når de gir poeng gruppe for gruppe (juryCols), med gruppen som
+// gir poeng nå markert, ellers én Jury-kolonne som i prototypen. Antallet juryer styrer kolonnene i screen.css (--jc).
+let colsKey = null;
+function renderCols(v) {
+  const jc = v.juryCols ?? [];
+  const key = jc.map((g) => `${g.id}:${g.name}:${g.on ? 1 : 0}`).join("|");
+  if (key === colsKey) return;
+  colsKey = key;
+  const b = $("board");
+  for (const cols of colsRow.querySelectorAll(".cols")) {
+    const head = jc.length ? jc.map((g) => el("span", { class: g.on ? "cj-h on" : "cj-h", text: g.name, title: g.name })) : [el("span", { text: "Jury" })];
+    cols.replaceChildren(el("span", { text: "Plass" }), el("span"), el("span", { text: "Bidrag" }), ...head, el("span", { text: "Internett" }), el("span", { text: "Salen" }), el("span", { text: "Sum" }));
+  }
+  for (const node of [colsRow, b]) {
+    node.classList.toggle("jcols", jc.length > 1);
+    if (jc.length > 1) node.style.setProperty("--jc", String(jc.length));
+    else node.style.removeProperty("--jc");
+  }
+}
+
 function renderBoard(v) {
+  renderCols(v);
+  const jc = v.juryCols ?? [];
   const L = v.last;
   const ann = v.ann;
   const a = $("sAnn");
@@ -296,7 +318,7 @@ function renderBoard(v) {
   if (Array.isArray(ann.why)) w.replaceChildren(...ann.why.map((x) => el("span", { class: "gl" }, el("b", { text: `${x.group}:` }), ` ${x.text}`)));
   else w.textContent = ann.why ?? "";
   const b = $("board");
-  const key = `${v.cat}|${v.rows.map((r) => r.id).join(",")}`;
+  const key = `${v.cat}|${jc.map((g) => g.id).join(",")}|${v.rows.map((r) => r.id).join(",")}`;
   if (boardKey !== key) {
     b.replaceChildren();
     for (const id in nodes) delete nodes[id];
@@ -310,7 +332,8 @@ function renderBoard(v) {
       n = el("div", { class: "row" },
         el("div", { class: "bar" }), el("span", { class: "rk d" }), el("span", { class: "th" }, thumb(entry[r.id])),
         el("span", { class: "tt" }, el("b"), el("small")),
-        el("span", { class: "chip cj empty" }), el("span", { class: "chip cw empty" }), el("span", { class: "chip cp empty" }), el("span", { class: "tot d" }));
+        ...(jc.length ? jc.map((g) => el("span", { class: "chip cj empty", "data-g": g.id })) : [el("span", { class: "chip cj empty" })]),
+        el("span", { class: "chip cw empty" }), el("span", { class: "chip cp empty" }), el("span", { class: "tot d" }));
       b.append(n);
       nodes[r.id] = n;
     }
@@ -318,7 +341,14 @@ function renderBoard(v) {
     n.querySelector("small").textContent = r.by;
     n.style.setProperty("--i", i);
     n.querySelector(".rk").textContent = i + 1;
-    chip(n.querySelector(".cj"), r.jury);
+    if (jc.length) {
+      // Juryene som ikke gir poeng nå, dempes mens juryen gir poeng
+      const active = jc.find((g) => g.on)?.id;
+      for (const node of n.querySelectorAll(".cj[data-g]")) {
+        chip(node, r.juryBy?.[node.dataset.g] ?? null);
+        node.classList.toggle("dim", !!active && node.dataset.g !== active);
+      }
+    } else chip(n.querySelector(".cj"), r.jury);
     chip(n.querySelector(".cw"), r.web);
     chip(n.querySelector(".cp"), r.hall);
     n.querySelector(".tot").textContent = ptxt(r.total);

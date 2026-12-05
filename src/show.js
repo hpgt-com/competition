@@ -125,10 +125,19 @@ export function next(c, result, opts) {
   return { c, last };
 }
 
+// Juryenes kolonner på tavla når de gir poeng gruppe for gruppe: gruppe-ID-ene i rekkefølgen de gir poeng. null når
+// juryen vises samlet, eller det bare er én gruppe (én Jury-kolonne, som i prototypen).
+// Flere enn tre grupper får ikke plass ved siden av hverandre, og vises da samlet.
+export const MAX_JURY_COLUMNS = 3;
+export const juryColumns = (opts, result) => (result && groupMode(opts, result) && result.activeGroups.length <= MAX_JURY_COLUMNS ? [...result.activeGroups] : null);
+
 // Hva som er synlig nå: poeng per bidrag fra juryen, internett og salen, og summen. Bare det som er avslørt.
+// juryBy: poengene fra hver jurygruppe for seg (gruppe-ID → poeng) når juryColumns ikke er null, ellers null.
 export function visible(c, result, opts) {
   const ids = c.entries;
   const jury = {};
+  const by = {};
+  const cols = juryColumns(opts, result);
   const web = {};
   const hall = {};
   if (result) {
@@ -139,10 +148,16 @@ export function visible(c, result, opts) {
         result.activeGroups.forEach((gid, gi) => {
           const list = result.order.groupReveal[gid];
           const shown = gi < c.jg ? list : gi === c.jg ? list.slice(0, c.jStep) : [];
-          for (const id of shown) jury[id] = (jury[id] ?? 0) + result.groupPoints[gid][id];
+          for (const id of shown) {
+            jury[id] = (jury[id] ?? 0) + result.groupPoints[gid][id];
+            (by[id] ??= {})[gid] = result.groupPoints[gid][id];
+          }
         });
       } else for (const id of result.order.juryReveal.slice(0, c.jStep)) jury[id] = r[id].jury;
-    } else if (after) for (const id of ids) jury[id] = r[id].jury;
+    } else if (after) {
+      for (const id of ids) jury[id] = r[id].jury;
+      if (cols) for (const gid of cols) for (const id of ids) (by[id] ??= {})[gid] = result.groupPoints[gid][id];
+    }
     const webShown = c.phase === "web" ? (opts.webAll && c.wStep >= 1 ? ids : result.order.webReveal.slice(0, c.wStep)) : ["pub", "done"].includes(c.phase) ? ids : [];
     for (const id of webShown) web[id] = r[id].web;
     const hallShown = c.phase === "pub" ? result.order.hallReveal.slice(0, c.pStep) : c.phase === "done" ? ids : [];
@@ -152,6 +167,7 @@ export function visible(c, result, opts) {
   const rows = ids.map((id, idx) => ({
     id,
     jury: jury[id] ?? null,
+    juryBy: cols ? Object.fromEntries(cols.map((gid) => [gid, by[id]?.[gid] ?? null])) : null,
     web: web[id] ?? null,
     hall: hall[id] ?? null,
     total: (jury[id] ?? 0) + (web[id] ?? 0) + (hall[id] ?? 0),
