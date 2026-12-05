@@ -4,5 +4,8 @@
   "description": "Bare Wrangler, låst med package-lock.json. Brukes av publiseringen (.github/workflows/deploy.yml), som har Cloudflare-tokenet.",
   "dependencies": {
     "wrangler": "4.167.0"
+  },
+  "overrides": {
+    "ws": "8.23.1"
   }
 }
