@@ -2,7 +2,7 @@
 // oversikten på /admin. Samme elementer og klasser som i reference/prototype.html (#aSide, #aNav, #aMore, .atop, .aov).
 import { html } from "./html.js";
 import { CATEGORIES, formatDate } from "../settings.js";
-import { osloToUtc } from "../time.js";
+import { osloToUtc, TEST_PHASES, utcToOslo } from "../time.js";
 
 const icon = (d) => html`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 // Lages første gang de brukes: arr.js og html.js importerer hverandre, så html`` kan ikke kalles når modulen lastes
@@ -99,7 +99,9 @@ export function phaseChip(settings, phase) {
 // Overskriften på arrangørsidene: «Arrangør» (eller «Arrangør · Side»), tittelen og fasen
 export function arrTop(path, info) {
   const title = ARR_PAGES[path]?.title ?? "";
-  return html`<div class="atop"><div><div class="brand" id="aCrumb">${path === "/admin" ? "Arrangør" : `Arrangør · ${title}`}</div><h1 id="aTitle">${title}</h1></div>${info ? phaseChip(info.settings, info.phase) : ""}</div>`;
+  const test = info?.settings?.testPhase ? TEST_PHASES.find(([id]) => id === info.settings.testPhase)?.[1] : null;
+  return html`<div class="atop"><div><div class="brand" id="aCrumb">${path === "/admin" ? "Arrangør" : `Arrangør · ${title}`}</div><h1 id="aTitle">${title}</h1></div>${info ? phaseChip(info.settings, info.phase) : ""}</div>${test ? html`
+  <div class="banner" role="status" id="aTestBanner">Testfase: ${test}. Appen later som det er ${formatDate(utcToOslo(info.now))}. <a href="/admin/innstillinger#aTestPhase">Endre testfasen</a></div>` : ""}`;
 }
 
 const PHASES = [["inn", "Innsending"], ["jury", "Jury og nettstemming"], ["kaaring", "Kåring"], ["pub", "Publisering"]];

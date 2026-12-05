@@ -149,6 +149,24 @@ konkurransen. Planen sier minst to, så en administrator kan ta over. En ny admi
 Trust → Access → Access groups), og gjelder da både i drift og i testmiljøet. Lages appen på nytt, endres AUD-taggen,
 og den settes i `wrangler.jsonc` i en pull request.
 
+## Teste hele kjeden i testmiljøet
+
+Datoene i innstillingene ligger fram i tid, så i testmiljøet kan appen settes i en **testfase** under Admin →
+Innstillinger → «Testmiljøet: testfase». Appen later da som klokka står midt i fasen, regnet fra datoene i
+innstillingene, uten at datoene endres:
+
+| Testfase | Hva som virker |
+|---|---|
+| Ekte dato | Dagens dato, som i drift |
+| Innsendingen er åpen | Dagen før fristen: send inn bidrag og godkjenn dem |
+| Juryene vurderer, og internettstemmingen er åpen | Midt mellom «Internettstemmingen åpner» og «stenger»: juryene vurderer og leverer, og stem på nett (også på mobil) |
+| Kåringen | Kl. 18 på kåringsdatoen: innsending, juryer og internettstemming er stengt, og bildene vises på `/stem` |
+
+Arrangørsidene viser testfasen øverst så lenge den er på, og endringen logges. Stemmingen i salen styres fra Kåring og
+avhenger ikke av datoen. Testfasen finnes ikke i drift: der leses den aldri, og skjemaet vises ikke. Rekkefølgen for en
+generalprøve: «Innsendingen er åpen» → send inn og godkjenn, «Juryene vurderer» → jury og stem på nett, «Kåringen» →
+«Nullstill kåringen», «Klargjør for visning» og kåringen med mobilene i salen, og til slutt «Ekte dato».
+
 ## Teste innsending mot testmiljøet
 
 Ende-til-ende-testene laster opp en fil i tre deler med et brudd. Ferdig-kriteriet i fase 3 er en video på 2 GB fra mobil
@@ -165,7 +183,7 @@ nytt når som helst.
 
 | Når | Hva |
 |---|---|
-| Uka før | Generalprøve og lasttest mot testmiljøet: `npm run test:load` lokalt, og med ekte mobiler mot konkurranse-test.hpgt.com gjennom alle tre kategoriene. «Nullstill kåringen» nederst i Kåring (bare i testmiljøet) starter kåringen på nytt, så generalprøven kan kjøres flere ganger. `test/load/staging.mjs` simulerer salen mot testmiljøet med koden fra storskjermen og et midlertidig secret `LOAD_TEST_TOKEN` på `competition-staging` (forbi Turnstile, bare i testmiljøet), som slettes etterpå |
+| Uka før | Generalprøve og lasttest mot testmiljøet (testfasene under «Teste hele kjeden i testmiljøet» setter datoen uten å endre innstillingene): `npm run test:load` lokalt, og med ekte mobiler mot konkurranse-test.hpgt.com gjennom alle tre kategoriene. «Nullstill kåringen» nederst i Kåring (bare i testmiljøet) starter kåringen på nytt, så generalprøven kan kjøres flere ganger. `test/load/staging.mjs` simulerer salen mot testmiljøet med koden fra storskjermen og et midlertidig secret `LOAD_TEST_TOKEN` på `competition-staging` (forbi Turnstile, bare i testmiljøet), som slettes etterpå |
 | Samme dag | Åpne `/skjerm` på PC-en ved storskjermen. Kryss av for kategoriene som er med i kåringen under «Klar for visning» i Kåring (`/kontroll`, alle tre som standard) og trykk «Klargjør for visning». Det klargjør alle kategoriene i kåringen som ikke har startet avsløringen, og storskjermen laster ned filene i alle. Vent til «Klar for visning» viser filene lastet ned. Filene ligger i nettleseren på storskjermen med versjonen (størrelse og endringstid), så en fil som er byttet, hentes på nytt når kategorien klargjøres |
 | Per kategori | «Åpne stemmingen» lager koden for salen første gang (én kode hele kvelden) og viser QR-koden. «Neste» viser bidragene ett og ett («Forrige bidrag», «Vis bidragene på nytt» og «Hopp over presentasjonen» før avsløringen). «Steng stemmingen om» starter nedtellingen, og «Avbryt nedtelling» stopper den. «Steng stemmingen og start juryen» låser poengene. Så juryen gruppe for gruppe («Vis hele juryen» hopper fram), internett og salen fra lavest til høyest, og pallen. Med mange bidrag: i hver runde får alle utenfor topp 5 poengene samlet i ett klikk først, som i Eurovision, og så kommer topp 5 én og én med begrunnelse. Tallet endres i Kåring eller under Admin → Innstillinger (0 viser alle enkeltvis). Når pallen er ferdig, blir Neste «Videre til neste kategori» i kåringen (foto, film, reels, og så fra starten), på kontrollen, fjernkontrollen og storskjermen. En kategori uten godkjente bidrag hoppes over, og en som ikke er klargjort, klargjøres da. Fanene i Kåring velger hva storskjermen viser, så de trengs bare for å gå tilbake |
 | Mange bidrag | Storskjermen krymper rutene på startsiden og legger tavla i to kolonner (fra 10 bidrag), og skalerer den ned, så alt får plass i vinduet. Det gjelder også på iPad. Får alt plass, er visningen som i prototypen |

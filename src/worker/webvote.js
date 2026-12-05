@@ -9,8 +9,8 @@ export async function myVotes(env, user) {
   return Object.fromEntries(results.map((r) => [r.category, r.entry_id]));
 }
 
-export async function castVote(env, user, category, entryId, settings) {
-  if (!webVotingOpen(settings)) return { error: "Internettstemmingen er stengt" };
+export async function castVote(env, user, category, entryId, settings, now = Date.now()) {
+  if (!webVotingOpen(settings, now)) return { error: "Internettstemmingen er stengt" };
   if (!CATEGORY_IDS.includes(category)) return { error: "Ukjent kategori" };
   if (!/^[0-9a-f-]{36}$/.test(entryId ?? "")) return { error: "Ukjent bidrag" };
   const entry = await env.DB.prepare("SELECT user_id FROM entries WHERE id = ? AND category = ? AND status = 'approved'").bind(entryId, category).first();
