@@ -33,7 +33,7 @@ npm run dev
 | `src/pages/` | Reglene og personvernerklæringen, laget på serveren |
 | `src/worker/` | Workeren (`/api/*`) |
 | `migrations/` | D1-migreringene |
-| `scripts/` | Bygget (`build.mjs`) og kontrollene i det (`lib/checks.mjs`) |
+| `scripts/` | Bygget (`build.mjs`) og kontrollene i det (`lib/checks.mjs`), og kontrollen av signaturene til pakkene (`audit-signatures.mjs`) |
 | `test/` | Enhetstester, og ende-til-ende og tilgjengelighet i `test/e2e/` |
 | `deploy/` | Bare Wrangler, for publiseringen |
 | `reference/` | Prototypen og spiken. Fasit for oppførsel, ikke produksjonskode |

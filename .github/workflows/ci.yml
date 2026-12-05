@@ -23,7 +23,8 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Inntil 2 × 4 minutter når npm-registeret svarer feil (scripts/audit-signatures.mjs)
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,16 +37,9 @@ jobs:
 
       # --ignore-scripts: ingen pakke får kjøre installasjonsskript. Signaturene til pakkene kontrolleres.
       - run: npm ci --ignore-scripts
-      - name: Signaturene til pakkene (opptil 3 forsøk)
-        shell: bash
-        # npm-registeret svarer av og til «OK» i stedet for JSON på attestasjonene (FETCH_ERROR), et forbigående
-        # problem hos npm. Da prøves det igjen. En ekte feil (manglende eller ugyldig signatur) stopper fortsatt.
-        run: |
-          for i in 1 2 3; do
-            npm audit signatures && exit 0
-            if [ "$i" -lt 3 ]; then echo "::warning::npm audit signatures feilet (forsøk $i av 3), prøver igjen om $((i * 20)) s"; sleep $((i * 20)); fi
-          done
-          exit 1
+      - name: Signaturene til pakkene
+        # Prøver igjen når npm-registeret svarer feil. En ugyldig eller manglende signatur stopper med en gang.
+        run: node scripts/audit-signatures.mjs
 
       # Statisk kontroll og bygg-kontroller (scripts/build.mjs): ingen innebygd kode, ingen HTML fra strenger,
       # gyldig security.txt. Begge miljøene bygges.
@@ -62,17 +56,10 @@ jobs:
       # En Wrangler-versjon som ikke virker, eller en feil i wrangler.jsonc, stopper her og ikke etter merge.
       - run: npm ci --ignore-scripts
         working-directory: deploy
-      - name: Signaturene til pakkene (opptil 3 forsøk)
-        shell: bash
+      - name: Signaturene til pakkene
         working-directory: deploy
-        # npm-registeret svarer av og til «OK» i stedet for JSON på attestasjonene (FETCH_ERROR), et forbigående
-        # problem hos npm. Da prøves det igjen. En ekte feil (manglende eller ugyldig signatur) stopper fortsatt.
-        run: |
-          for i in 1 2 3; do
-            npm audit signatures && exit 0
-            if [ "$i" -lt 3 ]; then echo "::warning::npm audit signatures feilet (forsøk $i av 3), prøver igjen om $((i * 20)) s"; sleep $((i * 20)); fi
-          done
-          exit 1
+        # Prøver igjen når npm-registeret svarer feil. En ugyldig eller manglende signatur stopper med en gang.
+        run: node ../scripts/audit-signatures.mjs
       - name: Workeren pakkes av Wrangler (begge miljøene)
         run: |
           deploy/node_modules/.bin/wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker"
