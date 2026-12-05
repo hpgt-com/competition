@@ -99,3 +99,8 @@ test("«Brukere og tilgang»: bare eierne får skjemaet, og adressene escapes", 
   assert.doesNotMatch(asAdmin, /aAddAdmin|\/admin\/tilgang\/fjern/);
   assert.match(text(asAdmin), /Du er administrator/);
 });
+
+test("reglene viser lengden på reels fra innstillingene", () => {
+  assert.match(text(renderRules(DEFAULT_SETTINGS)), /Reel, 9:16, 15–45 sekunder/);
+  assert.match(text(renderRules(mergeSettings({ reelsMaxSec: 30 }))), /Reel, 9:16, 15–30 sekunder/);
+});

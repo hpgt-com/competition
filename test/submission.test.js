@@ -99,3 +99,15 @@ test("Access-JWT: signatur, utsteder, målgruppe og utløp", async () => {
   await assert.rejects(verifyJwt(`${h}.${b}.`, opts(ok.jwks)), /signature/);
   await assert.rejects(verifyJwt("a.b", opts(ok.jwks)), /format/);
 });
+
+test("reels: maks lengde fra innstillingen reelsMaxSec", () => {
+  const reel = (duration) => ({ category: "reels", type: "video/mp4", size: 5e8, duration, width: 1080, height: 1920 });
+  const withMax = { ...limits, reelsMaxSec: 45 };
+  assert.equal(checkFile(reel(45), withMax).ok, true);
+  assert.equal(checkFile(reel(46), withMax).ok, false, "over maks");
+  assert.equal(checkFile(reel(14), withMax).ok, false, "under 15 sekunder");
+  assert.match(checkFile(reel(60), withMax).items.map((i) => i.text).join(" "), /skal være 15–45 sekunder/);
+  assert.equal(checkFile(reel(45.4), withMax).ok, true, "sammenlignes avrundet, som lengden vises");
+  assert.equal(checkFile(reel(60), limits).ok, true, "filreglene alene (uten reelsMaxSec) har grensen fra prototypen, 90 sekunder");
+  assert.equal(DEFAULT_SETTINGS.reelsMaxSec, 45);
+});

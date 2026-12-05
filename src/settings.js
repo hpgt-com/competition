@@ -25,13 +25,19 @@ export const CATEGORIES = [
   {
     id: "reels",
     name: "Reels",
-    format: "Reel, 9:16, 15–90 sekunder",
+    format: "Reel, 9:16",
     publishing: "Publiseres på Instagram som samarbeidsinnlegg med @harstadparagliding, originalfil lastes opp",
     note: "Lyd og musikk må være lov å bruke",
     criteria: ["Åpning", "Tempo", "Kreativitet", "Bruk av formatet"],
   },
 ];
 export const CATEGORY_IDS = CATEGORIES.map((c) => c.id);
+
+// Lengden på reels er en innstilling (reelsMaxSec), fordi en reel skal vises i salen under kåringen. Minst 15 sekunder.
+export const REELS_MIN_SEC = 15;
+export const reelsLength = (s) => `${REELS_MIN_SEC}–${s.reelsMaxSec ?? DEFAULT_SETTINGS.reelsMaxSec} sekunder`;
+// Formatet slik reglene viser det
+export const categoryFormat = (c, s) => (c.id === "reels" ? `${c.format}, ${reelsLength(s)}` : c.format);
 
 export const DEFAULT_SETTINGS = {
   year: 2027,
@@ -46,6 +52,8 @@ export const DEFAULT_SETTINGS = {
   maxPerCat: 1,
   maxVideoMB: 4000,
   maxImageMB: 50,
+  // Maks lengde på reels i sekunder (prototypen hadde 90). Vises i reglene, skjemaet og på storskjermen.
+  reelsMaxSec: 45,
   deleteAfterDays: 90,
   contact: "",
   mode: "rank",
@@ -109,6 +117,7 @@ export function validateSettings(s) {
   int("maxPerCat", 1, 5, "Maks bidrag per kategori");
   int("maxVideoMB", 100, 10_000, "Maks størrelse på video (MB)");
   int("maxImageMB", 5, 200, "Maks størrelse på bilder (MB)");
+  int("reelsMaxSec", 20, 90, "Maks lengde på reels (sekunder)");
   int("deleteAfterDays", 1, 365, "Sletting etter antall dager");
   int("wJ", 0, 100, "Vekten for juryen");
   int("wN", 0, 100, "Vekten for internett");

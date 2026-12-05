@@ -2,7 +2,7 @@
 // Innsendingen trenger JavaScript
 // for opplasting i deler (public/assets/js/submit.js). Innloggingen med lenke trenger JavaScript for Turnstile.
 import { html } from "./html.js";
-import { CATEGORIES, formatDate } from "../settings.js";
+import { CATEGORIES, formatDate, reelsLength } from "../settings.js";
 import { formatBytes } from "../file-rules.js";
 
 export const STATUS_TEXT = {
@@ -78,7 +78,7 @@ export function renderLoginFailed() {
 export const SECTIONS = {
   foto: { help: "Bildet i full oppløsning. Lenke er valgfritt.", link: "Lenke til bildet (valgfritt)", file: "Bildet", accept: "image/*" },
   film: { help: "Liggende 16:9, minst 1080p, 1–3 minutter. Publisert på YouTube, og originalfilen lastes opp.", link: "Lenke til YouTube (https://)", file: "Originalfilen", accept: "video/*" },
-  reels: { help: "Stående 9:16, minst 1080p, 15–90 sekunder. Publisert på Instagram som samarbeid med @harstadparagliding, og originalfilen lastes opp.", link: "Lenke til Instagram (https://)", file: "Originalfilen", accept: "video/*" },
+  reels: { help: "Stående 9:16, minst 1080p, {lengde}. Publisert på Instagram som samarbeid med @harstadparagliding, og originalfilen lastes opp.", link: "Lenke til Instagram (https://)", file: "Originalfilen", accept: "video/*" },
 };
 
 export const fullText = (s, c) => `Du har sendt inn ${s.maxPerCat > 1 ? `${s.maxPerCat} bidrag` : "et bidrag"} i ${c.name.toLowerCase()}. Trekk tilbake et som venter for å sende inn et nytt.`;
@@ -93,7 +93,7 @@ export function renderMine(s, user, entries, { closed, msg, counts = {}, resume 
     ? "Fristen for innsending har gått ut."
     : html`Frist for innsending: <b>${formatDate(s.deadline)}</b>. Maks ${s.maxPerCat} bidrag per kategori.`}</div>
   ${closed ? (msg ? html`<p class="msg" role="${msg.kind === "error" ? "alert" : "status"}">${msg.text}</p>` : "") : html`<noscript><div class="banner bad">Innsendingen trenger JavaScript for å laste opp store filer i deler.</div></noscript>
-  <form class="panel" id="dForm" autocomplete="off" data-max-image-mb="${s.maxImageMB}" data-max-video-mb="${s.maxVideoMB}" data-max-per-cat="${s.maxPerCat}"${resuming ? html` data-resume="${resuming.id}" data-resume-size="${resuming.file_size}"` : ""}>
+  <form class="panel" id="dForm" autocomplete="off" data-max-image-mb="${s.maxImageMB}" data-max-video-mb="${s.maxVideoMB}" data-reels-max-sec="${s.reelsMaxSec}" data-max-per-cat="${s.maxPerCat}"${resuming ? html` data-resume="${resuming.id}" data-resume-size="${resuming.file_size}"` : ""}>
    <p class="stat">${resuming
      ? html`Velg den samme filen igjen for å fortsette opplastingen av «${resuming.title}». Delene som er lastet opp, er lagret.`
      : "Fyll ut én, to eller alle tre kategoriene og send inn samtidig. Tomme kategorier hoppes over."}</p>
@@ -101,7 +101,7 @@ export function renderMine(s, user, entries, { closed, msg, counts = {}, resume 
      const t = SECTIONS[c.id];
      const isFull = !resuming && full(c.id);
      return html`<fieldset class="dsec" data-dsec="${c.id}"${isFull ? html` disabled` : ""}><legend>${c.name}</legend>
-    <p class="stat">${t.help}</p>
+    <p class="stat">${t.help.replace("{lengde}", reelsLength(s))}</p>
     <p class="stat dfull"${isFull ? "" : html` hidden`}>${isFull ? fullText(s, c) : ""}</p>
     ${resuming ? "" : html`<label class="f">Tittel<input type="text" id="dT-${c.id}" maxlength="80"></label>
     <label class="f">${t.link}<input type="url" id="dUrl-${c.id}" inputmode="url" maxlength="300"></label>`}

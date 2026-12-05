@@ -89,7 +89,10 @@ export const TEXT_FROM_APP = {
     ["#dLogin .stat", "Fristen står i teksten, og prototypens merknad om simulert innlogging er tatt bort"],
     ["#dLogin .acts", "Innlogging med lenke på e-post, ikke passord (beslutning 0002 og 0006)"],
   ],
-  "deltaker-innlogget": [["#dHello", "Appen lagrer ikke om deltakeren logget inn med Google eller lenke på e-post, så det står ikke i statusen"]],
+  "deltaker-innlogget": [
+    ["#dHello", "Appen lagrer ikke om deltakeren logget inn med Google eller lenke på e-post, så det står ikke i statusen"],
+    ["fieldset[data-dsec=reels] > p.stat", "Maks lengde på reels er en innstilling (reelsMaxSec, standard 45 sekunder, prototypen har 90), fordi reelsene vises i salen"],
+  ],
   admin: [
     ["#oSteps", "Datoene og fasen regnes ut fra innstillingene og kåringen i appen"],
     ["#oTodo", "Det som venter, regnes ut fra dataene i appen (kategorien kåringen står i, jurygruppene og premiene)"],
