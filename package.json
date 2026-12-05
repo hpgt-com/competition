@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node scripts/build.mjs && wrangler d1 migrations apply DB --local --env staging && wrangler dev --env staging",
     "build": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs",
     "test": "node --import ./test/setup.mjs --test \"test/*.test.js\"",
     "test:e2e": "node --test --test-concurrency=1 \"test/e2e/*.test.mjs\"",
     "test:load": "npm run build && node test/load/hall.mjs",
