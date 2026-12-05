@@ -25,5 +25,8 @@
   },
   "dependencies": {
     "qrcode-generator": "2.0.4"
+  },
+  "overrides": {
+    "ws": "8.23.1"
   }
 }
