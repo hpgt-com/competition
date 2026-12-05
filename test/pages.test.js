@@ -68,3 +68,21 @@ test("«Nullstill kåringen» vises bare når testmiljøet ber om det", async ()
   assert.doesNotMatch(String(renderControl()), /cResetTest/);
   assert.match(String(renderControl({ testReset: true })), /id="cResetTest">Nullstill kåringen</);
 });
+
+test("admin ser fremdriften til juryen, men ikke poeng eller begrunnelser", async () => {
+  const { renderAdminJury } = await import("../src/pages/admin.js");
+  const group = { id: "g1", name: "Fotoklubben", email: "jury@example.com", members: ["Anne"], share: { foto: 100, film: 0, reels: 0 }, deliveredAt: null };
+  const progress = { g1: [{ category: "foto", entries: [{ id: "e1", title: "Nordlys", status: "done" }, { id: "e2", title: "<Midnattsol>", status: "inhabil" }, { id: "e3", title: "Fjell", status: "missing" }] }] };
+  const activity = { g1: { invitedAt: "2027-10-22T08:00:00Z", savedAt: "2027-10-25T18:40:00Z", loginAt: null, remindedAt: null } };
+  const info = { settings: DEFAULT_SETTINGS, nav: {} };
+  const out = String(renderAdminJury({ groups: [group], missing: { g1: 1 }, progress, activity, totals: {}, info }));
+  const t = text(out);
+  assert.match(t, /Fremdrift: Foto 2\/3/);
+  assert.match(t, /Nordlys Foto Vurdert/);
+  assert.match(t, /&lt;Midnattsol&gt; Foto Inhabil/);
+  assert.match(t, /Fjell Foto Mangler/);
+  assert.match(t, /Invitasjon: 22\.10\. kl\. 10:00/);
+  assert.match(t, /Sist lagret: 25\.10\. kl\. 20:40/);
+  assert.match(out, /action="\/admin\/jury\/g1\/paaminn"/);
+  assert.doesNotMatch(String(renderAdminJury({ groups: [group], missing: { g1: 1 }, progress, activity, closed: true, totals: {}, info })), /paaminn/, "ingen påminnelse etter at perioden har stengt");
+});

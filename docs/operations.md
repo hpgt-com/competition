@@ -167,6 +167,14 @@ avhenger ikke av datoen. Testfasen finnes ikke i drift: der leses den aldri, og 
 generalprøve: «Innsendingen er åpen» → send inn og godkjenn, «Juryene vurderer» → jury og stem på nett, «Kåringen» →
 «Nullstill kåringen», «Klargjør for visning» og kåringen med mobilene i salen, og til slutt «Ekte dato».
 
+## Følge opp juryen
+
+Under Admin → Jury viser hver gruppe når invitasjonen og påminnelsen sist ble sendt, når gruppen sist lagret en
+vurdering og sist logget inn, og fremdriften per bidrag (vurdert, mangler eller inhabil). Poeng og begrunnelser vises
+ikke for admin før kåringen, fordi en administrator kan delta selv. «Send påminnelse» sender gruppen antallet som
+gjenstår og fristen, og finnes til gruppen har levert eller perioden har stengt. Både invitasjonen og påminnelsen står
+i loggen.
+
 ## Teste innsending mot testmiljøet
 
 Ende-til-ende-testene laster opp en fil i tre deler med et brudd. Ferdig-kriteriet i fase 3 er en video på 2 GB fra mobil

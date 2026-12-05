@@ -56,6 +56,49 @@ export async function missingForGroup(env, group) {
   return missing;
 }
 
+// Fremdriften per bidrag for administratorene: bare om bidraget er vurdert, mangler eller er meldt inhabil, aldri poeng
+// eller begrunnelse. Arrangøren kan delta selv, så juryens vurderinger holdes skjult for admin fram til kåringen.
+export const progressStatus = (s) => (s?.inhabil === 1 ? "inhabil" : isComplete(s) ? "done" : "missing");
+
+export async function groupProgress(env, group) {
+  const scores = await groupScores(env, group.id);
+  const out = [];
+  for (const cat of CATEGORY_IDS) {
+    if (!(group.share[cat] > 0)) continue;
+    const entries = (await approvedEntries(env, cat)).map((e) => ({ id: e.id, title: e.title, status: progressStatus(scores[e.id]) }));
+    out.push({ category: cat, entries });
+  }
+  return out;
+}
+
+export const AUDIT_INVITE = "Sendte invitasjon til jurygruppe";
+export const AUDIT_REMIND = "Sendte påminnelse til jurygruppe";
+
+// Når gruppen sist lagret en vurdering, sist logget inn (økter som finnes), og når invitasjon og påminnelse sist ble sendt
+export async function groupActivity(env, group) {
+  const [saved, login, sent] = await Promise.all([
+    env.DB.prepare("SELECT MAX(updated_at) AS at FROM jury_scores WHERE group_id = ?").bind(group.id).first(),
+    env.DB.prepare("SELECT MAX(s.created_at) AS at FROM sessions s JOIN users u ON u.id = s.user_id WHERE lower(u.email) = ?").bind(group.email.toLowerCase()).first(),
+    env.DB.prepare("SELECT action, MAX(at) AS at FROM audit_log WHERE subject = ? AND action IN (?, ?) GROUP BY action").bind(group.id, AUDIT_INVITE, AUDIT_REMIND).all(),
+  ]);
+  const by = Object.fromEntries((sent.results ?? []).map((r) => [r.action, r.at]));
+  return { savedAt: saved?.at ?? null, loginAt: login?.at ?? null, invitedAt: by[AUDIT_INVITE] ?? null, remindedAt: by[AUDIT_REMIND] ?? null };
+}
+
+// Teksten i påminnelsen: hvor mange vurderinger som gjenstår, og fristen
+export function reminderText({ group, settings, missing, origin }) {
+  return [
+    `Hei, ${group.name}!`,
+    "",
+    `Dette er en påminnelse om juryvurderingen i foto- og videokonkurransen til Harstad Hang- og Paragliderklubb ${settings.year}.`,
+    `Det gjenstår ${missing} ${missing === 1 ? "vurdering" : "vurderinger"}, og fristen er ${settings.webTo.replace("T", " kl. ")}.`,
+    "Når alle bidragene er vurdert, trykker dere «Lever endelig vurdering». Les gjerne gjennom begrunnelsene først, de vises på storskjermen under kåringen.",
+    "",
+    "Logg inn med e-postadressen til gruppen her:",
+    `${origin}/jury`,
+  ].join("\n");
+}
+
 export const locked = (group, settings, now = Date.now()) => !!group.deliveredAt || periodClosed(settings, now);
 
 const score = (v) => {
