@@ -5,6 +5,7 @@ import { CATEGORIES, formatDate } from "../settings.js";
 import { TEST_PHASES, phaseInstant, utcToOslo } from "../time.js";
 import { formatBytes } from "../file-rules.js";
 import { STATUS_TEXT } from "./participant.js";
+import { shortDate } from "./jury.js";
 
 const catName = (id) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
 const dims = (e) => [e.width && e.height ? `${e.width}×${e.height}` : "", typeof e.duration === "number" ? `${Math.round(e.duration)} s` : ""].filter(Boolean).join(", ");
@@ -58,17 +59,34 @@ function groupFields(prefix, g = { name: "", email: "", members: [], share: { fo
     <div><span class="stat">Vekt per kategori (andel av juryens poeng, %)</span><div class="crit crit3">${CATEGORIES.map((c) => html`<label>${c.name}<input id="${prefix}-share-${c.id}" name="share_${c.id}" type="number" min="0" max="100" required value="${g.share[c.id]}"></label>`)}</div></div>`;
 }
 
-export function renderAdminJury({ groups, missing, totals, msg, info }) {
+const PROGRESS_TEXT = { done: "Vurdert", missing: "Mangler", inhabil: "Inhabil" };
+const when = (iso, none) => (iso ? shortDate(iso) : none);
+
+// Hva admin ser om en gruppe: når den sist var aktiv, og fremdriften per bidrag uten poeng og begrunnelse
+function groupStatus(g, progress, activity) {
+  const done = (c) => c.entries.filter((e) => e.status !== "missing").length;
+  return html`<p class="stat">Invitasjon: ${when(activity.invitedAt, "ikke sendt")}${activity.remindedAt ? ` · Påminnelse: ${shortDate(activity.remindedAt)}` : ""}</p>
+     <p class="stat">Sist lagret: ${when(activity.savedAt, "ingen vurderinger ennå")}${activity.loginAt ? ` · Sist innlogget: ${shortDate(activity.loginAt)}` : ""}</p>
+     ${progress.length ? html`<details>
+      <summary class="stat">Fremdrift: ${progress.map((c) => `${CATEGORIES.find((k) => k.id === c.category).name} ${done(c)}/${c.entries.length}`).join(", ")}</summary>
+      <div class="scroll" tabindex="0" role="region" aria-label="Fremdrift for ${g.name}"><table><thead><tr><th>Bidrag</th><th>Kategori</th><th>Status</th></tr></thead><tbody>${progress.flatMap((c) => c.entries.map((e) => html`<tr><td>${e.title}</td><td>${CATEGORIES.find((k) => k.id === c.category).name}</td><td>${PROGRESS_TEXT[e.status]}</td></tr>`))}</tbody></table></div>
+      <p class="n">Poeng og begrunnelser vises ikke for admin før kåringen.</p>
+     </details>` : ""}`;
+}
+
+export function renderAdminJury({ groups, missing, progress = {}, activity = {}, closed = false, totals, msg, info }) {
   return adminPage("/admin/jury", html`
   <div class="panel">
    <h3 aria-level="2">Jurygrupper</h3>
    <p class="stat">Hver jurygruppe logger inn med e-postadressen sin og leverer vurderingen samlet. Medlemmene velger navnet sitt når de åpner juryvisningen. Har dere flere grupper, regnes hver gruppes poeng om for seg, slik at alle teller like mye.</p>
+   <p class="n">Admin ser om bidragene er vurdert, men ikke poengene eller begrunnelsene. De vises først under kåringen.</p>
    <div class="jgrid">${groups.map((g) => html`<div class="gcard">
      <b>${g.name}</b>
      <p class="stat">${g.email} · ${g.deliveredAt ? html`<b>Levert</b> ${g.deliveredAt.slice(0, 10)} av ${g.deliveredBy}` : html`${missing[g.id]} vurderinger mangler`}</p>
+     ${groupStatus(g, progress[g.id] ?? [], activity[g.id] ?? {})}
      ${g.deliveredAt ? html`<p class="stat">Andel: ${CATEGORIES.map((c) => `${c.name} ${g.share[c.id]} %`).join(", ")}</p>` : html`
      <form method="post" action="/admin/jury/${g.id}" class="gform">${groupFields(`g-${g.id}`, g)}<div class="acts"><button type="submit" class="btn sm main">Lagre</button></div></form>
-     <form method="post" action="/admin/jury/${g.id}/inviter" class="acts"><button type="submit" class="btn sm">Send invitasjon på e-post</button></form>`}
+     <div class="acts"><form method="post" action="/admin/jury/${g.id}/inviter"><button type="submit" class="btn sm">Send invitasjon på e-post</button></form>${closed ? "" : html`<form method="post" action="/admin/jury/${g.id}/paaminn"><button type="submit" class="btn sm">Send påminnelse</button></form>`}</div>`}
     </div>`)}
     <form method="post" action="/admin/jury" class="gcard gform"><b>Ny gruppe</b>${groupFields("new")}<div class="acts"><button type="submit" class="btn sm main">Legg til gruppen</button></div></form>
    </div>

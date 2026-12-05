@@ -2,7 +2,7 @@
 // internettstemmene låses automatisk når perioden stenger. Datoene settes av en administrator i /admin/innstillinger.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { setup, loginAs, cspViolations, axe, submitSections } from "./helpers.mjs";
+import { setup, loginAs, cspViolations, axe, submitSections, sentEmails } from "./helpers.mjs";
 
 let env;
 let admin;
@@ -136,6 +136,23 @@ test("jury og internettstemming fra start til låsing", async () => {
   await admin.goto(`${env.origin}/admin/jury`);
   assert.match(await text(admin), /Fotoklubben[\s\S]*Levert[\s\S]*Avisa[\s\S]*Levert[\s\S]*Reserve[\s\S]*1 vurderinger mangler/);
   assert.match(await text(admin), /Foto 1/, "administratorene ser bare totalen");
+  // Admin ser fremdriften per bidrag og når gruppen sist lagret, men ikke poengene eller begrunnelsene
+  const reserve = admin.locator(".gcard", { hasText: "Reserve" });
+  assert.match(await reserve.textContent(), /Sist lagret: \d+\.\d+\. kl\. \d\d:\d\d/);
+  assert.match(await reserve.textContent(), /Fremdrift: Foto 1\/2/);
+  await reserve.locator("summary").click();
+  assert.match(await reserve.locator("tbody").textContent(), /Nordlys\s*Foto\s*Vurdert[\s\S]*Midnattsol\s*Foto\s*Mangler/);
+  assert.doesNotMatch(await text(admin), /Godt\.|Sterkt lys|Fin stemning/, "begrunnelsene vises ikke for admin");
+  assert.match(await admin.locator(".gcard", { hasText: "Avisa" }).textContent(), /Midnattsol\s*Foto\s*Inhabil/);
+  assert.deepEqual(await axe(env, "/admin/jury", { extraHTTPHeaders: { "x-test-admin": "admin@example.com" } }), []);
+  // Påminnelse til gruppen som ikke har levert
+  await reserve.getByRole("button", { name: "Send påminnelse" }).click();
+  await admin.waitForURL(/ok=1/);
+  const reminder = sentEmails(env).filter((e) => e.to === "reserve-jury@example.com" && /påminnelse/.test(e.text)).at(-1);
+  assert.ok(reminder, "påminnelsen er sendt");
+  assert.match(reminder.text, /Det gjenstår 1 vurdering, og fristen er 2099-12-30 kl\. 23:59/);
+  assert.match(await admin.locator(".gcard", { hasText: "Reserve" }).textContent(), /Påminnelse: \d+\.\d+\./);
+  assert.equal(await admin.locator(".gcard", { hasText: "Fotoklubben" }).getByRole("button", { name: "Send påminnelse" }).count(), 0, "ikke for grupper som har levert");
 
   // Perioden stenger: juryen og internettstemmene låses av seg selv
   await setSettings({ webTo: "2026-01-05T00:00" });
@@ -154,6 +171,7 @@ test("jury og internettstemming fra start til låsing", async () => {
   // Loggen viser leveringene og endringene
   await admin.goto(`${env.origin}/admin/logg`);
   assert.match(await text(admin), /Ole \(Fotoklubben\)\s*Leverte endelig vurdering/);
+  assert.match(await text(admin), /Sendte påminnelse til jurygruppe/);
   assert.match(await text(admin), /Endret innstillingene/);
 });
 

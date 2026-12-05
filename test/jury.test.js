@@ -1,7 +1,7 @@
 // Juryen og internettstemmingen uten nettleser: perioden, lås, ferdige vurderinger og skjemaet for grupper
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { periodClosed, webVotingOpen, isComplete, locked, parseGroupForm } from "../src/worker/jury.js";
+import { periodClosed, webVotingOpen, isComplete, locked, parseGroupForm, progressStatus, reminderText } from "../src/worker/jury.js";
 import { normalizeEmail } from "../src/worker/auth.js";
 import { DEFAULT_SETTINGS } from "../src/settings.js";
 
@@ -39,4 +39,20 @@ test("skjemaet for jurygrupper", () => {
   assert.ok(parseGroupForm(form({ email: "x" }), normalizeEmail).error);
   assert.ok(parseGroupForm(form({ share_film: "101" }), normalizeEmail).error);
   assert.ok(parseGroupForm(form({ share_film: "1.5" }), normalizeEmail).error);
+});
+
+test("fremdriften for admin: vurdert, mangler eller inhabil, uten poeng", () => {
+  assert.equal(progressStatus({ c1: 1, c2: 2, c3: 3, c4: 4, inhabil: 0, reason: "Hemmelig" }), "done");
+  assert.equal(progressStatus({ c1: 1, c2: null, c3: 3, c4: 4, inhabil: 0 }), "missing");
+  assert.equal(progressStatus({ inhabil: 1 }), "inhabil");
+  assert.equal(progressStatus(undefined), "missing");
+});
+
+test("påminnelsen har antallet som gjenstår, fristen og lenken", () => {
+  const group = { name: "Fotoklubben" };
+  const t = reminderText({ group, settings: DEFAULT_SETTINGS, missing: 3, origin: "https://konkurranse.hpgt.com" });
+  assert.match(t, /Hei, Fotoklubben!/);
+  assert.match(t, /Det gjenstår 3 vurderinger, og fristen er 2027-11-20 kl\. 23:59\./);
+  assert.match(t, /https:\/\/konkurranse\.hpgt\.com\/jury$/);
+  assert.match(reminderText({ group, settings: DEFAULT_SETTINGS, missing: 1, origin: "x" }), /gjenstår 1 vurdering,/);
 });

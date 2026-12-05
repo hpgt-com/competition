@@ -28,7 +28,7 @@ export { VoteRoom } from "./room.js";
 import { loadSettings, saveSettings, saveTestPhase, testPhaseAllowed } from "./settings-store.js";
 import {
   groupsForEmail, approvedEntries, groupScores, missingForGroup, locked as juryLocked, saveScore, deliver, listGroups,
-  parseGroupForm, createGroup, updateGroup, periodClosed,
+  parseGroupForm, createGroup, updateGroup, periodClosed, groupProgress, groupActivity, reminderText, AUDIT_INVITE, AUDIT_REMIND,
 } from "./jury.js";
 import { myVotes, castVote, webTotals } from "./webvote.js";
 import { osloToUtc } from "../time.js";
@@ -78,6 +78,7 @@ const ROUTES = [
   ["/admin/jury", { GET: adminJury, POST: adminJuryCreate }],
   [/^\/admin\/jury\/([0-9a-f-]{36})$/, { POST: adminJuryUpdate }],
   [/^\/admin\/jury\/([0-9a-f-]{36})\/inviter$/, { POST: adminJuryInvite }],
+  [/^\/admin\/jury\/([0-9a-f-]{36})\/paaminn$/, { POST: adminJuryRemind }],
   ["/admin/innstillinger", { GET: adminSettings, POST: adminSettingsSave }],
   ["/admin/testfase", { POST: adminTestPhase }],
   ["/admin/logg", { GET: adminLog }],
@@ -588,9 +589,16 @@ async function adminJury(request, env) {
   if (response) return response;
   const groups = await listGroups(env);
   const missing = {};
-  for (const g of groups) missing[g.id] = await missingForGroup(env, g);
+  const progress = {};
+  const activity = {};
+  for (const g of groups) {
+    progress[g.id] = await groupProgress(env, g);
+    missing[g.id] = progress[g.id].reduce((n, c) => n + c.entries.filter((e) => e.status === "missing").length, 0);
+    activity[g.id] = await groupActivity(env, g);
+  }
   const info = await arrInfo(env, request);
-  return arrView(env, request, "Jury", renderAdminJury({ groups, missing, totals: await webTotals(env), msg: adminMsg(request), info }), info);
+  const closed = periodClosed(info.settings, info.now);
+  return arrView(env, request, "Jury", renderAdminJury({ groups, missing, progress, activity, closed, totals: await webTotals(env), msg: adminMsg(request), info }), info);
 }
 
 async function adminForm(request, env) {
@@ -641,7 +649,30 @@ async function adminJuryInvite(request, env, id) {
       "Dere får en innloggingslenke på e-post hver gang. Reglene står på " + `${origin}/regler`,
     ].join("\n"),
   });
-  await audit(env, admin.email, "Sendte invitasjon til jurygruppe", id, group.name);
+  await audit(env, admin.email, AUDIT_INVITE, id, group.name);
+  return redirect(env, "/admin/jury?ok=1");
+}
+
+// Påminnelse til en gruppe som ikke har levert, med antallet som gjenstår og fristen. Logges som invitasjonen.
+async function adminJuryRemind(request, env, id) {
+  const { admin, response } = await adminForm(request, env);
+  if (response) return response;
+  const group = (await listGroups(env)).find((g) => g.id === id);
+  if (!group) return redirect(env, "/admin/jury?feil=Fant%20ikke%20gruppen");
+  const { settings } = await loadSettings(env);
+  if (group.deliveredAt) return redirect(env, "/admin/jury?feil=Gruppen%20har%20allerede%20levert");
+  if (periodClosed(settings, appNow(env, request, settings))) return redirect(env, "/admin/jury?feil=Perioden%20har%20stengt");
+  const missing = await missingForGroup(env, group);
+  try {
+    await sendEmail(env, request, {
+      to: group.email,
+      subject: `Påminnelse: juryvurderingen i foto- og videokonkurransen ${settings.year}`,
+      text: reminderText({ group, settings, missing, origin: new URL(request.url).origin }),
+    });
+  } catch {
+    return redirect(env, "/admin/jury?feil=E-posten%20kunne%20ikke%20sendes");
+  }
+  await audit(env, admin.email, AUDIT_REMIND, id, `${group.name}: ${missing} gjenstår`);
   return redirect(env, "/admin/jury?ok=1");
 }
 
