@@ -19,7 +19,8 @@ annet `innerHTML` og innebygd skript. Bygg på nytt etter retningslinjene, og br
 |---|---|
 | `npm ci` | Etter kloning og etter endringer i låsefilen |
 | `npm run dev` | Lokal utvikling (`wrangler dev`) |
-| `npm run build` | Før hver pull request: statisk kontroll og bygg-kontroller |
+| `npm run check` | Før hver pull request: bygget for begge miljøene, enhetstestene, ende-til-ende og den visuelle sammenligningen i én kommando, med oppsummering (`-- --quick`: bare bygg og enhetstester) |
+| `npm run build` | Statisk kontroll og bygg-kontroller |
 | `npm test` | Etter endringer i koden: enhetstester |
 | `npm run test:e2e` | Etter bygget: Playwright med samme hoder som i drift, med axe, og hele innsendingen |
 | `npm run test:load` | Før kåringen og etter endringer i stemmingen: lasttestene for salen, etter spiken |
@@ -28,6 +29,19 @@ annet `innerHTML` og innebygd skript. Bygg på nytt etter retningslinjene, og br
 | `node scripts/seed-sample.mjs --local` | Fyller den lokale databasen med eksempeldataene fra prototypen (`--staging --yes` for testmiljøet) |
 
 `npm run test:e2e` bruker `CHROMIUM_PATH` hvis den er satt. Oppdater tabellen når kommandoene endres.
+
+## Levering
+
+Slik går en endring fra gren til testmiljøet, uten at noen må følge med på hvert steg:
+
+1. `npm run check` er grønn lokalt.
+2. Pull request med beskrivelse av endringen og hvordan den er kontrollert. Avvik fra prototypen begrunnes (se Regler).
+3. Slå på automatisk merge (`gh pr merge --auto --squash`). Regelsettet på `main` merger når de påkrevde sjekkene er
+   grønne, og `main` publiseres bare til testmiljøet. Driftsmiljøet publiseres for hånd (`docs/operations.md`).
+4. Feiler en sjekk med `FETCH_ERROR` fra npm-registeret, er det en forbigående feil hos npm: kjør jobben på nytt
+   (`gh run rerun <id> --failed`). Andre feil rettes i grenen.
+5. Etter merge: se at «Publiser» gikk gjennom (den sjekker `/api/health` og CSP-en i testmiljøet). Endringer som vises
+   på storskjermen, i Kåring eller for deltakerne, prøves i testmiljøet før kåringen.
 
 ## Regler
 
