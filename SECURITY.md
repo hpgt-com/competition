@@ -18,7 +18,7 @@ Rapporten kan skrives på norsk eller engelsk.
 - Actions er låst til commit-SHA, og Actions og npm-pakkene oppdateres månedlig av Dependabot, med en ventetid på 7
   dager (30 for hovedversjoner der økosystemet støtter det). Patch- og minor-oppdateringer av Actions og npm-pakker (også
   Wrangler og sikkerhetsoppdateringer) merges automatisk når alle påkrevde sjekker er grønne
-  (`dependabot-automerge.yml`, med et token fra GitHub-appen «HPGT Competition Automation»). Hovedversjoner merges for
+  (`dependabot-automerge.yml`, med et token fra GitHub-appen «HPGT Automation»). Hovedversjoner merges for
   hånd.
 - Arbeidsflyter har bare lesetilgang som standard, og jobber ber om mer bare når de trenger det.
   `persist-credentials: false` på hver checkout.
