@@ -10,7 +10,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { score } from "../scoring.js";
 import { mergeSettings, SETTINGS_KEY, CATEGORIES, CATEGORY_IDS } from "../settings.js";
-import { freshCategory, next, visible, pendingReason, podium, nextLabel, hallOpen, revealStarted, announcement, nowText, phaseText } from "../show.js";
+import { freshCategory, next, visible, pendingReason, podium, nextLabel, hallOpen, revealStarted, announcement, nowText, phaseText, categoryDone, followingCategory } from "../show.js";
 
 const MAX_VOTER_SOCKETS = 2000;
 const MAX_SOCKETS_PER_IP = 600; // hele salen deler ofte én IP bak wifi
@@ -21,6 +21,9 @@ const LIMITS = {
 };
 const BROADCAST_MS = 250;
 const HISTORY = 40;
+
+// Kategoriene som er med i kåringen (velges i Kåring). Tilstand fra før valget fantes, har alle med.
+const included = (st) => (st.include?.length ? CATEGORY_IDS.filter((id) => st.include.includes(id)) : CATEGORY_IDS);
 
 export class VoteRoom extends DurableObject {
   constructor(ctx, env) {
@@ -172,6 +175,16 @@ export class VoteRoom extends DurableObject {
     };
   }
 
+  // Henter bidragene, jurypoengene og nettstemmene i kategorien fra D1 og starter presentasjonen på nytt. Fasen (åpen
+  // stemming) og nedtellingen beholdes. Bare før avsløringen har startet.
+  async prepareCategory(st, cat, actor) {
+    const data = await this.loadCategory(cat);
+    this.put(`data:${cat}`, data);
+    const c = st.cats[cat];
+    st.cats[cat] = { ...freshCategory(data.entries.map((e) => e.id)), phase: c.phase, closeAt: c.closeAt, prepared: true };
+    await this.audit(actor, `Klargjorde ${catName(cat)} med ${data.entries.length} bidrag`, cat);
+  }
+
   // ---- Kommandoer fra kontrollen og fjernkontrollen ----
 
   async command(action, args, actor) {
@@ -189,12 +202,19 @@ export class VoteRoom extends DurableObject {
 
     switch (action) {
       case "prepare": {
-        // Henter bidragene på nytt. Bare før avsløringen har startet, ellers kunne poengene endres.
-        if (revealStarted(c)) return { error: "Avsløringen har startet. Kategorien kan ikke lastes på nytt." };
-        const data = await this.loadCategory(cat);
-        this.put(`data:${cat}`, data);
-        st.cats[cat] = { ...freshCategory(data.entries.map((e) => e.id)), phase: c.phase, closeAt: c.closeAt };
-        await log(`Klargjorde ${catName(cat)} med ${data.entries.length} bidrag`);
+        // Klargjør alle kategoriene som ikke har startet avsløringen, så kåringen kan gå gjennom alle etter hverandre.
+        // Henter bidragene på nytt. Ikke etter at avsløringen har startet, ellers kunne poengene endres.
+        const todo = included(st).filter((id) => !revealStarted(st.cats[id]));
+        if (!todo.length) return { error: "Avsløringen har startet i alle kategoriene i kåringen. De kan ikke lastes på nytt." };
+        for (const id of todo) await this.prepareCategory(st, id, actor);
+        break;
+      }
+      case "include": {
+        // Hvilke kategorier som er med i kåringen: Neste går bare gjennom disse, og bare disse klargjøres
+        const list = CATEGORY_IDS.filter((id) => Array.isArray(args.cats) && args.cats.includes(id));
+        if (!list.length) return { error: "Minst én kategori må være med i kåringen" };
+        st.include = list;
+        await log(`Kategoriene i kåringen: ${list.map(catName).join(", ")}`);
         break;
       }
       case "category": {
@@ -301,6 +321,22 @@ export class VoteRoom extends DurableObject {
           st.pause = false;
           st.showJoin = false;
           st.showAll = false;
+          break;
+        }
+        // Pallen er ferdig: videre til neste kategori, som klargjøres hvis det ikke er gjort
+        if (categoryDone(c)) {
+          let to = followingCategory(included(st), st.cats, cat);
+          while (to && !st.cats[to].prepared && !revealStarted(st.cats[to])) {
+            await this.prepareCategory(st, to, actor);
+            if (st.cats[to].entries.length) break;
+            to = followingCategory(included(st), st.cats, to);
+          }
+          if (!to) return { error: "Alle kategoriene i kåringen er kåret" };
+          st.cat = to;
+          st.last = null;
+          st.pause = false;
+          st.showJoin = false;
+          await this.audit(actor, `Gikk videre til ${catName(to)}`, to);
           break;
         }
         let r = next(c, this.get(`result:${cat}`, null), opts);
@@ -463,7 +499,7 @@ export class VoteRoom extends DurableObject {
       reasonKick = reason.gid ? `${groupName(reason.gid)} · ${c.jStep + 1} av ${len}` : `Juryens vurdering · ${c.jStep + 1} av ${len}`;
     }
     // Alle vinnere: de tre beste i hver kategori som er ferdig kåret
-    const winners = CATEGORIES.map((k) => {
+    const winners = CATEGORIES.filter((k) => included(st).includes(k.id) || st.cats[k.id].phase === "done").map((k) => {
       const kc = st.cats[k.id];
       const kr = this.get(`result:${k.id}`, null);
       const kd = this.get(`data:${k.id}`, { entries: [] });
@@ -513,13 +549,16 @@ export class VoteRoom extends DurableObject {
       last: st.last,
       reason: reason ? { id: reason.id, fileType: byId[reason.id]?.fileType ?? "", url: byId[reason.id]?.url ?? "", title: byId[reason.id]?.title ?? "", by: byId[reason.id]?.by ?? "", texts: reasonText } : null,
       podium: podium(c, result).map((p) => ({ ...p, title: byId[p.id]?.title ?? "", by: byId[p.id]?.by ?? "", total: totals[p.id] ?? 0, fileType: byId[p.id]?.fileType ?? "" })),
-      label: nextLabel(c, result, opts, Object.fromEntries(data.groups.map((g) => [g.id, g.name]))),
+      label: categoryDone(c) && followingCategory(included(st), st.cats, st.cat)
+        ? `Videre til neste kategori: ${catName(followingCategory(included(st), st.cats, st.cat))}`
+        : nextLabel(c, result, opts, Object.fromEntries(data.groups.map((g) => [g.id, g.name]))),
       prepared: c.entries.length > 0,
       manual: !!this.get(`manual:${st.cat}`, null),
       ready: this.ready,
       voteUrl: this.env.VOTE_URL || "",
-      categories: CATEGORIES.map((k) => ({ id: k.id, name: k.name, phase: st.cats[k.id].phase, count: st.cats[k.id].entries.length })),
-      files: data.entries.map((e) => ({ id: e.id, fileType: e.fileType })),
+      categories: CATEGORIES.map((k) => ({ id: k.id, name: k.name, phase: st.cats[k.id].phase, count: st.cats[k.id].entries.length, prepared: !!st.cats[k.id].prepared, included: included(st).includes(k.id) })),
+      // Storskjermen laster ned filene i alle klargjorte kategorier, den som vises først, så hele kvelden tåler at nettet faller ut
+      files: [st.cat, ...included(st).filter((id) => id !== st.cat)].flatMap((id) => (id === st.cat ? data : this.get(`data:${id}`, { entries: [] })).entries.map((e) => ({ id: e.id, fileType: e.fileType }))),
     };
   }
 

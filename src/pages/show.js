@@ -172,7 +172,13 @@ export function renderControl({ testReset = false } = {}) {
   <div class="grid2">
    <div class="panel">
     <h3 aria-level="2">Klar for visning</h3>
-    <p class="n">Storskjermen laster ned filene til bidragene i kategorien når den er klargjort, så presentasjonen tåler at nettet faller ut. Resten hentes fra nettet når de vises.</p>
+    <p class="n">Storskjermen laster ned filene til bidragene i alle kategoriene i kåringen når de er klargjort, så presentasjonen tåler at nettet faller ut. Resten hentes fra nettet når de vises.</p>
+    <fieldset class="incl" id="cInclude">
+     <legend class="stat">Med i kåringen: Neste går gjennom dem etter hverandre, og bare de klargjøres</legend>
+     <label class="stat chkrow"><input type="checkbox" data-cat="foto"> Foto</label>
+     <label class="stat chkrow"><input type="checkbox" data-cat="film"> Film</label>
+     <label class="stat chkrow"><input type="checkbox" data-cat="reels"> Reels</label>
+    </fieldset>
     <ul class="chk" id="cReady"></ul>
     <div class="acts"><button type="button" class="btn tonal" id="cPrep">Klargjør for visning</button></div>
     <p class="msg" id="cPrepMsg" role="status"></p>
