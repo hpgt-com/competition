@@ -111,7 +111,8 @@ test("kåringen: presentasjon, stemmer i salen, avsløring, angre, pause og podi
   // Avsløringen låser salen
   await next();
   await control.locator("#cStat", { hasText: "Juryens poeng" }).waitFor();
-  await phones[0].goto(`${env.origin}/stem`);
+  // Mobilen laster siden på nytt selv når stemmingen stenger (public/assets/js/vote.js). En egen goto her kunne bli
+  // avbrutt av den omlastingen og gjorde testen ustabil.
   await phones[0].getByText("Stemmingen er stengt").waitFor();
 
   // Begrunnelse først, så poengene for svakeste bidrag (Fjell)
