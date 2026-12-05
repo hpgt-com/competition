@@ -64,10 +64,12 @@ function thumb(e) {
 }
 
 // ---- Effekter: konfetti og fyrverkeri på pallen, som i prototypen ----
+// Som i prototypen vises effektene også når maskinen har «Reduser bevegelse» eller animasjonseffektene av (vanlig på
+// Windows-PC-er og skjermer som lånes): storskjermen er en forestilling for salen, ikke for den som har maskinen.
+// Animasjonene i CSS følger fortsatt innstillingen, også det som i prototypen.
 
 const FX = { P: [], amb: false, fw: false, run: false, cv: null, g: null, W: 0, H: 0 };
 const FXC = ["#ffd678", "#f1f3f7", "#e0a675", "#3fe0c5", "#ff8a6e", "#c9b6ff"];
-const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function fxInit() {
   let cv = $("confetti");
   if (!cv) {
@@ -168,7 +170,6 @@ function fxLoop() {
   requestAnimationFrame(step);
 }
 function burst(n = 170) {
-  if (reduced()) return;
   fxInit();
   for (let i = 0; i < n; i++) {
     const left = i % 2 === 0;
@@ -182,12 +183,10 @@ function rocket(x, ty, c) {
   fxLoop();
 }
 function firework(x, top, c) {
-  if (reduced()) return;
   fxInit();
   rocket(x, Math.max(FX.H * 0.12, (top || FX.H * 0.3) - 40), c || "#ffd678");
 }
 function celebrate(x) {
-  if (reduced()) return;
   fxInit();
   rocket(x, FX.H * 0.18, "#ffd678");
   setTimeout(() => {
@@ -201,7 +200,6 @@ function celebrate(x) {
   burst(140);
 }
 function setLoop(key, on) {
-  if (reduced()) on = false;
   if (on === FX[key]) return;
   FX[key] = on;
   if (on) {
@@ -383,7 +381,7 @@ function render(v) {
   $("sCat").textContent = v.catName;
   $("sSub").textContent = v.sub;
   $("sPhase").textContent = v.phaseText;
-  const rest = v.categories.some((k) => k.phase === "ready" || k.phase === "open");
+  const rest = v.categories.some((k) => k.included && (k.phase === "ready" || k.phase === "open"));
   $("sJoinLine").replaceChildren(...(v.locked && rest && v.hallCode ? [`Neste kategori: ${voteHost()} · kode `, el("b", { text: fmtHall(v.hallCode) })] : []));
   $("sOffline").textContent = online ? "" : "Frakoblet nett: presentasjonen fortsetter, stemming på mobil virker ikke";
   const closeLeft = v.phase === "open" && v.closeAt ? Math.max(0, v.closeAt - Date.now()) : null;
@@ -420,7 +418,7 @@ function render(v) {
   // Pause og stor QR-kode
   scr.classList.toggle("pausing", !!v.pause);
   $("pBrand").textContent = `HPGT · ${title}`;
-  const nx = v.phase !== "done" ? v.catName : v.categories.find((k) => k.phase === "ready" || k.phase === "open")?.name;
+  const nx = v.phase !== "done" ? v.catName : v.categories.find((k) => k.included && (k.phase === "ready" || k.phase === "open"))?.name;
   $("pSub").textContent = nx ? `${v.phase !== "done" && v.locked ? "Vi fortsetter med" : "Neste"}: ${nx}` : "";
   const joining = !!v.showJoin && !!v.hallCode;
   scr.classList.toggle("joining", joining);
@@ -450,8 +448,77 @@ function render(v) {
     }
     $("sMosaic").replaceChildren(...v.entries.map((e) => el("div", { class: "tile" }, el("div", { class: "a" }, thumb(e)), el("div", { class: "t" }, e.title, el("span", { text: e.by })))));
   } else renderBoard(v);
+  requestAnimationFrame(fit);
   preload(v.files);
 }
+
+// ---- Mange bidrag: tavla og rutene krympes så alt får plass i vinduet ----
+// Prototypen er laget for rundt ti bidrag på en stor skjerm. Med flere bidrag, eller på en mindre skjerm (iPad), ville
+// tavla og rutene gått under kanten. Da skaleres de ned (zoom) til alt får plass over knappene. Får alt plass, er
+// visningen som i prototypen.
+const MIN_ZOOM = 0.35;
+function fitHeight(node) {
+  node.style.zoom = "";
+  if (!node.offsetParent) return;
+  const tools = document.querySelector(".stools");
+  const reserve = (tools ? tools.offsetHeight + 18 : 0) + 32;
+  const avail = innerHeight - reserve - node.getBoundingClientRect().top;
+  // Er det nesten ikke plass igjen (smal skjerm der rutene ligger under QR-koden), rulles siden i stedet
+  if (avail < 160) return;
+  let z = 1;
+  for (let i = 0; i < 6; i++) {
+    const h = node.getBoundingClientRect().height;
+    if (h <= avail + 1 || z <= MIN_ZOOM) break;
+    z = Math.max(MIN_ZOOM, z * Math.max(0.6, avail / h));
+    node.style.zoom = String(z);
+  }
+}
+// Tavla: med mange bidrag i to kolonner (rangert nedover venstre kolonne, så høyre), og skalert ned (zoom) hvis det
+// fortsatt ikke får plass. Overskriften over kolonnene dobles i to kolonner.
+const colsRow = (() => {
+  const cols = document.querySelector("#sBoard .cols");
+  const row = el("div", { class: "colsrow" });
+  cols.replaceWith(row);
+  row.append(cols, cols.cloneNode(true));
+  return row;
+})();
+const MIN_BOARD_ZOOM = 0.45;
+function fitBoard() {
+  const box = $("sBoard");
+  const b = $("board");
+  box.style.zoom = "";
+  box.classList.remove("zoomed");
+  b.classList.remove("two");
+  colsRow.classList.remove("two");
+  if (!b.offsetParent || !view?.rows?.length) return;
+  const n = view.rows.length;
+  const tools = document.querySelector(".stools");
+  const avail = innerHeight - (tools ? tools.offsetHeight + 18 : 0) - 32 - box.getBoundingClientRect().top;
+  if (avail < 160 || box.getBoundingClientRect().height <= avail + 1) return;
+  if (n >= 10) {
+    const half = Math.ceil(n / 2);
+    b.classList.add("two");
+    colsRow.classList.add("two");
+    for (const row of b.children) {
+      const i = Number(row.style.getPropertyValue("--i"));
+      row.style.setProperty("--c", String(Math.floor(i / half)));
+      row.style.setProperty("--r", String(i % half));
+    }
+    b.style.height = `${half * 76 - 8}px`;
+  }
+  const h = box.getBoundingClientRect().height;
+  if (h <= avail + 1) return;
+  const z = Math.max(MIN_BOARD_ZOOM, avail / h);
+  box.classList.add("zoomed");
+  box.style.setProperty("--z", String(z));
+  box.style.zoom = String(z);
+}
+function fit() {
+  fitHeight($("sMosaic"));
+  fitBoard();
+}
+addEventListener("resize", () => requestAnimationFrame(fit));
+document.addEventListener("fullscreenchange", () => requestAnimationFrame(fit));
 
 function countdown() {
   clearInterval(tick);

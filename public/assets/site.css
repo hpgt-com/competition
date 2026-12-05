@@ -523,3 +523,15 @@ ul.finfo{list-style:none;margin:0}
 .dform .cats legend{padding:0;margin-bottom:4px}
 /* Tabeller som rulles for seg: fokus synlig for tastatur */
 .scroll:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+/* Kåring: hvilke kategorier som er med i kåringen (finnes bare i appen, prototypen kjører alltid alle tre) */
+.incl{border:0;padding:0;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:0 18px}
+.incl legend{padding:0;margin-bottom:2px}
+/* Storskjermen med mange bidrag (finnes bare i appen, prototypen har rundt ti): screen.js krymper rutene (zoom), og
+   legger tavla i to kolonner og skalerer den ned, så alt får plass i vinduet. Får alt plass, gjelder ikke reglene. */
+.colsrow:not(.two) .cols+.cols{display:none}
+.colsrow.two{display:flex;gap:14px;max-width:1240px;margin:0 auto}
+.colsrow.two .cols{flex:1 1 0;min-width:0;margin:0;padding:0 10px 6px;gap:8px;grid-template-columns:40px 72px minmax(0,1fr) 52px 52px 52px 72px}
+.board.two .row{right:auto;width:calc(50% - 7px);padding:0 10px;gap:8px;grid-template-columns:40px 72px minmax(0,1fr) 52px 52px 52px 72px;transform:translate(calc(var(--c) * (100% + 14px)),calc(var(--r) * 76px))}
+.board.two .row .tot{font-size:30px}
+#sBoard.zoomed .board,#sBoard.zoomed .colsrow.two,#sBoard.zoomed .ann,#sBoard.zoomed .why{max-width:calc(1240px / var(--z))}
+#sBoard.zoomed .colsrow:not(.two) .cols{max-width:calc(1240px / var(--z))}

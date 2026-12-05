@@ -963,7 +963,7 @@ async function remotePage(request, env) {
   return view(env, request, "Fjernkontroll", renderRemote(), { noindex: true });
 }
 
-const SHOW_ACTIONS = ["prepare", "category", "open", "countdown", "uncount", "newcode", "manual", "next", "undo", "prev", "repeat", "skip", "alljury", "clearvotes", "pause", "join", "all"];
+const SHOW_ACTIONS = ["prepare", "include", "category", "open", "countdown", "uncount", "newcode", "manual", "next", "undo", "prev", "repeat", "skip", "alljury", "clearvotes", "pause", "join", "all"];
 
 async function showCommand(request, env) {
   if (!sameOrigin(request)) return json(env, 403, { error: "origin" });

@@ -67,6 +67,10 @@ bind("cRepeat", "repeat");
 bind("cSkip", "skip");
 $("cCount").addEventListener("click", () => run("countdown", { seconds: Number($("cCountS").value) || 60 }));
 $("cPrep").addEventListener("click", () => run("prepare", {}, "cPrepMsg"));
+// Kategoriene som er med i kåringen. Minst én må være med (Workeren avviser ellers, og avkryssingen settes tilbake).
+for (const b of $("cInclude").querySelectorAll("input")) {
+  b.addEventListener("change", () => run("include", { cats: [...$("cInclude").querySelectorAll("input:checked")].map((x) => x.dataset.cat) }, "cPrepMsg"));
+}
 for (const b of $("cTabs").querySelectorAll("button")) b.addEventListener("click", () => run("category", { cat: b.dataset.cat }));
 for (const b of $("cMode").querySelectorAll("button")) b.addEventListener("click", () => settings({ mode: b.dataset.mode }));
 $("cW").addEventListener("change", (e) => settings({ wJ: Number(e.target.value) }));
@@ -213,13 +217,15 @@ function render(v) {
   $("cN").value = v.settings.wN;
   formula(v);
 
-  // Klar for visning: fremdriften storskjermen melder (bare kategorien som er klargjort)
+  // Klar for visning: kategoriene som er klargjort, og fremdriften storskjermen melder for filene i alle sammen
   const r = v.ready;
-  $("cReady").replaceChildren(...v.categories.map((k) => {
-    const mine = k.id === v.cat && r;
-    const ok = mine && r.done === r.total && !r.failed;
-    const text = mine ? `${r.done} av ${r.total} lastet ned på storskjermen${r.failed ? `, ${r.failed} feilet` : ""}` : k.count ? `${k.count} bidrag. Lastes ned når kategorien klargjøres.` : "Ikke klargjort ennå.";
-    return el("li", {}, el("span", { class: ok ? "ok" : "no", text: ok ? "✓" : "!" }), el("span", {}, el("b", { text: `${k.name}:` }), ` ${text}`));
+  const loaded = !!r && r.done === r.total && !r.failed;
+  const status = !r ? "Storskjermen er ikke koblet til." : loaded ? "Lastet ned på storskjermen." : `Storskjermen laster ned filene: ${r.done} av ${r.total}${r.failed ? `, ${r.failed} feilet` : ""}.`;
+  for (const b of $("cInclude").querySelectorAll("input")) b.checked = !!v.categories.find((k) => k.id === b.dataset.cat)?.included;
+  $("cReady").replaceChildren(...v.categories.filter((k) => k.included).map((k) => {
+    const ok = k.prepared && loaded;
+    const text = !k.prepared ? "Ikke klargjort ennå." : !k.count ? "Ingen godkjente bidrag. Hoppes over." : `${k.count} bidrag. ${status}`;
+    return el("li", {}, el("span", { class: ok || (k.prepared && !k.count) ? "ok" : "no", text: ok || (k.prepared && !k.count) ? "✓" : "!" }), el("span", {}, el("b", { text: `${k.name}:` }), ` ${text}`));
   }));
 
   // Stemmer for hånd

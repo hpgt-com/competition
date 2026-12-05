@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { score } from "../src/scoring.js";
-import { freshCategory, next, visible, podium, pendingReason, nextLabel, announcement } from "../src/show.js";
+import { freshCategory, next, visible, podium, pendingReason, nextLabel, announcement, categoryDone, followingCategory } from "../src/show.js";
 
 const proto = readFileSync(new URL("../reference/prototype.html", import.meta.url), "utf8");
 const cut = (from, to) => proto.slice(proto.indexOf(from), proto.indexOf(to));
@@ -156,4 +156,28 @@ test("topp N: de andre får poengene samlet i ett steg, så topp N én og én, i
   let d = { ...freshCategory(ids), phase: "jury" };
   d = next(d, result, { ...opts, topN: 0 }).c;
   assert.equal(d.sub, 1, "begrunnelsen for det svakeste først");
+});
+
+// Alle kategoriene etter hverandre: hvor Neste går når pallen er ferdig
+test("categoryDone: ferdig når hele pallen er vist", () => {
+  const c = (n, phase, pod) => ({ ...freshCategory(Array.from({ length: n }, (_, i) => `e${i}`)), phase, pod });
+  assert.equal(categoryDone(c(5, "done", 3)), true);
+  assert.equal(categoryDone(c(5, "done", 2)), false);
+  assert.equal(categoryDone(c(2, "done", 2)), true, "to bidrag gir to plasser på pallen");
+  assert.equal(categoryDone(c(5, "pub", 0)), false);
+  assert.equal(categoryDone(c(0, "done", 0)), false);
+});
+
+test("followingCategory: neste som ikke er ferdig, så fra starten, og hopper over klargjorte uten bidrag", () => {
+  const order = ["foto", "film", "reels"];
+  const done = { ...freshCategory(["a", "b", "c"]), phase: "done", pod: 3, prepared: true };
+  const ready = { ...freshCategory(["x"]), prepared: true };
+  const empty = { ...freshCategory([]), prepared: true };
+  const unprepared = freshCategory([]);
+  assert.equal(followingCategory(order, { foto: done, film: ready, reels: ready }, "foto"), "film");
+  assert.equal(followingCategory(order, { foto: done, film: empty, reels: ready }, "foto"), "reels");
+  assert.equal(followingCategory(order, { foto: done, film: unprepared, reels: ready }, "foto"), "film", "klargjøres når kåringen går dit");
+  assert.equal(followingCategory(order, { foto: ready, film: done, reels: done }, "reels"), "foto", "fra starten");
+  assert.equal(followingCategory(order, { foto: done, film: done, reels: empty }, "film"), null);
+  assert.equal(followingCategory(order, { foto: done, film: done, reels: done }, "reels"), null);
 });

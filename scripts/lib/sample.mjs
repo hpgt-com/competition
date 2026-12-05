@@ -45,13 +45,16 @@ export function sampleData() {
       const id = uuid(`entry:${e.id}`);
       ids[e.id] = id;
       const uid = user(e.by, `${slug(e.by)}@eksempel.invalid`);
-      const svg = `<?xml version="1.0" encoding="UTF-8"?>\n${p.art(e.seed, kind).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ')}`;
+      // Med width og height får bildet egen størrelse og oppfører seg som et ekte bilde: helt bilde (contain) i
+      // presentasjonen, beskåret (cover) i rutene. Uten dem fyller SVG-en boksen (slice) og ser innzoomet ut.
+      const [w, h] = kind === "reels" ? [180, 320] : [320, 200];
+      const svg = `<?xml version="1.0" encoding="UTF-8"?>\n${p.art(e.seed, kind).replace("<svg ", `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" `)}`;
       const key = `sample/${cat}/${id}.svg`;
       files.push({ key, type: "image/svg+xml", body: svg });
       const at = new Date(Date.UTC(2027, 8, 1, 12, minute++)).toISOString();
       lines.push(
         `INSERT INTO entries (id, user_id, category, title, url, status, file_key, file_name, file_type, file_size, width, height, part_size, consent_at, created_at, updated_at, decided_by, decided_at) VALUES (` +
-          [id, uid, cat, e.title, e.url || "", "approved", key, `${slug(e.title)}.svg`, "image/svg+xml", Buffer.byteLength(svg), kind === "reels" ? 180 : 320, kind === "reels" ? 320 : 200, 5242880, at, at, at, "eksempeldata", at].map(q).join(", ") +
+          [id, uid, cat, e.title, e.url || "", "approved", key, `${slug(e.title)}.svg`, "image/svg+xml", Buffer.byteLength(svg), w, h, 5242880, at, at, at, "eksempeldata", at].map(q).join(", ") +
           ");",
       );
     }

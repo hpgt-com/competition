@@ -103,7 +103,10 @@ test("kåringen: presentasjon, stemmer i salen, avsløring, angre, pause og podi
   const next = () => control.locator("#cNext").click();
   await next();
   await screen.locator(".screen.presenting #ovMedia img").waitFor();
-  await control.locator("#cReady", { hasText: "3 av 3 lastet ned" }).waitFor();
+  // Storskjermen har lastet ned filene i alle klargjorte kategoriene (3 foto og 1 film)
+  await control.locator("#cReady li", { hasText: "Foto: 3 bidrag. Lastet ned på storskjermen." }).waitFor();
+  await control.locator("#cReady li", { hasText: "Film: 1 bidrag. Lastet ned på storskjermen." }).waitFor();
+  await control.locator("#cReady li", { hasText: "Reels: Ingen godkjente bidrag" }).waitFor();
   await next(); await next();
   await next(); // ferdig med presentasjonen
   await control.locator("#cNext", { hasText: "Steng stemmingen og start juryen" }).waitFor();
@@ -136,7 +139,7 @@ test("kåringen: presentasjon, stemmer i salen, avsløring, angre, pause og podi
   const ids = ["cNext", "cStat", "cTable"];
   const fingerprint = () => control.evaluate((x) => x.map((id) => document.getElementById(id).textContent).join("|"), ids);
   for (let i = 0; i < 30; i++) {
-    if ((await control.textContent("#cNext")) === "Kåringen er ferdig") break;
+    if (/^(Kåringen er ferdig|Videre til neste kategori)/.test(await control.textContent("#cNext"))) break;
     const before = await fingerprint();
     await next();
     await control.waitForFunction(([b, x]) => x.map((id) => document.getElementById(id).textContent).join("|") !== b, [before, ids]);
@@ -150,10 +153,18 @@ test("kåringen: presentasjon, stemmer i salen, avsløring, angre, pause og podi
   assert.deepEqual(await cspViolations(screen), []);
   assert.deepEqual(screenErrors, []);
 
+  // Neste-knappen går videre til neste kategori (reels har ingen bidrag og kommer etter film), uten fanene i Kåring.
+  // Film ble klargjort sammen med foto.
+  assert.equal(await control.textContent("#cNext"), "Videre til neste kategori: Film");
+  assert.equal(await screen.textContent("#sNext"), "Videre til neste kategori: Film");
+  await next();
+  await control.locator("#cTabs button.on", { hasText: "Film" }).waitFor();
+  await screen.locator("#sCat", { hasText: "Film" }).waitFor();
+  await screen.locator(".screen:not(.podiuming)").waitFor();
+  await control.locator("#cNext", { hasText: "Vis bidrag 1 av 1" }).waitFor();
+
   // Stemmer for hånd i film (to trykk, som i prototypen)
-  await control.locator("#cTabs button", { hasText: "Film" }).click();
   await control.locator("#cStat", { hasText: "Stemmingen i salen er ikke åpnet" }).waitFor();
-  await control.getByRole("button", { name: "Klargjør for visning" }).click();
   await control.locator("#cManual input[data-kind=hall]").first().waitFor();
   await control.locator("#cManual input[data-kind=hall]").first().fill("17");
   await control.getByRole("button", { name: "Bruk disse tallene" }).click();

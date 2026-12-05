@@ -178,6 +178,23 @@ export function podium(c, result) {
   return top.map((row, place) => ({ id: row.id, place: place + 1, shown: place >= top.length - c.pod }));
 }
 
+// Kategorien er ferdig kåret: hele pallen er vist
+export const categoryDone = (c) => c.phase === "done" && c.entries.length > 0 && (c.pod ?? 0) >= Math.min(3, c.entries.length);
+
+// Kategorien kåringen går videre til når pallen er ferdig, så alle kategoriene kan kjøres etter hverandre: den neste i
+// rekkefølgen (og så fra starten) som ikke er ferdig kåret. En kategori som er klargjort uten bidrag, hoppes over. En som
+// ikke er klargjort ennå, tas med og klargjøres når kåringen går dit. Gir null når alle er ferdige.
+export function followingCategory(order, cats, current) {
+  const i = order.indexOf(current);
+  for (const id of [...order.slice(i + 1), ...order.slice(0, Math.max(0, i))]) {
+    const k = cats[id];
+    if (!k || categoryDone(k)) continue;
+    if (k.prepared && !k.entries.length) continue;
+    return id;
+  }
+  return null;
+}
+
 // Teksten på Neste-knappen, som nextLabel i prototypen. names: navnene på jurygruppene (ID → navn).
 export function nextLabel(c, result, opts, names = {}, now = Date.now()) {
   const n = c.entries.length;
