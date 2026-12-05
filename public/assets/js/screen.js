@@ -23,22 +23,29 @@ const voteHost = () => (view?.voteUrl || `${location.origin}/stem`).replace(/^ht
 
 // ---- Filene ----
 
+// Adressen til filen, med versjonen fra VoteRoom (filstørrelse og når bidraget ble endret). Byttes filen, får den ny
+// adresse, så verken Cache Storage eller nettleserens cache gir den gamle.
+const versions = new Map(); // id → versjon
+const fileUrl = (id) => `/skjerm/fil/${id}?v=${encodeURIComponent(versions.get(id) ?? "")}`;
+
 async function blobUrl(id) {
-  if (urls.has(id)) return urls.get(id);
+  const src = fileUrl(id);
+  if (urls.has(src)) return urls.get(src);
   const cache = await caches.open(CACHE);
-  let res = await cache.match(`/skjerm/fil/${id}`);
+  let res = await cache.match(src);
   if (!res) {
-    res = await fetch(`/skjerm/fil/${id}`, { credentials: "same-origin" });
+    res = await fetch(src, { credentials: "same-origin" });
     if (!res.ok) throw new Error(`Fil ${id}: ${res.status}`);
-    await cache.put(`/skjerm/fil/${id}`, res.clone());
+    await cache.put(src, res.clone());
   }
   const url = URL.createObjectURL(await res.blob());
-  urls.set(id, url);
+  urls.set(src, url);
   return url;
 }
 
 async function preload(files) {
-  const key = files.map((f) => f.id).join(",");
+  for (const f of files) versions.set(f.id, f.v ?? "");
+  const key = files.map((f) => `${f.id}:${f.v ?? ""}`).join(",");
   if (key === preloadKey) return;
   preloadKey = key;
   let done = 0;
@@ -54,12 +61,23 @@ async function preload(files) {
     }
     report();
   }
+  // Gamle versjoner og filer som ikke er med lenger, tas ut av cachen
+  try {
+    const wanted = new Set(files.map((f) => fileUrl(f.id)));
+    const cache = await caches.open(CACHE);
+    for (const req of await cache.keys()) {
+      const u = new URL(req.url);
+      if (!wanted.has(u.pathname + u.search)) await cache.delete(req);
+    }
+  } catch {
+    // Cache Storage er ikke tilgjengelig: filene hentes fra nettet
+  }
 }
 
 // Miniatyr: bildet fra cachen, eller filen direkte til den er lastet ned. Video får ingen miniatyr.
 function thumb(e) {
   if (!e || !String(e.fileType).startsWith("image/")) return el("span");
-  const img = el("img", { alt: "", src: urls.get(e.id) ?? `/skjerm/fil/${e.id}` });
+  const img = el("img", { alt: "", src: urls.get(fileUrl(e.id)) ?? fileUrl(e.id) });
   return img;
 }
 
@@ -375,6 +393,7 @@ function renderAll(v) {
 
 function render(v) {
   view = v;
+  for (const f of v.files) versions.set(f.id, f.v ?? "");
   const scr = $("screen");
   const title = `Foto- og videokonkurransen ${v.year}`;
   $("sBrand").textContent = `HPGT · ${title}`;

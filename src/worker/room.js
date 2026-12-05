@@ -153,7 +153,7 @@ export class VoteRoom extends DurableObject {
   async loadCategory(cat) {
     const db = this.env.DB;
     const { results: entries } = await db.prepare(
-      `SELECT e.id, e.title, e.url, e.file_type, u.name AS by FROM entries e JOIN users u ON u.id = e.user_id
+      `SELECT e.id, e.title, e.url, e.file_type, e.file_size, e.updated_at, u.name AS by FROM entries e JOIN users u ON u.id = e.user_id
        WHERE e.status = 'approved' AND e.category = ? ORDER BY e.created_at`,
     ).bind(cat).all();
     const { results: groups } = await db.prepare(`SELECT id, name, share_${cat} AS share, delivered_at FROM jury_groups ORDER BY created_at`).all();
@@ -168,7 +168,8 @@ export class VoteRoom extends DurableObject {
       if (!s.inhabil && s.reason) (reasons[s.entry_id] ??= {})[s.group_id] = s.reason;
     }
     return {
-      entries: entries.map((e) => ({ id: e.id, title: e.title, by: e.by, url: e.url, fileType: e.file_type, reasons: reasons[e.id] ?? {} })),
+      // v: versjonen av filen, så storskjermen henter den på nytt når den er byttet (adressen og cachen har v med)
+      entries: entries.map((e) => ({ id: e.id, title: e.title, by: e.by, url: e.url, fileType: e.file_type, v: `${e.file_size ?? 0}-${Date.parse(e.updated_at) || 0}`, reasons: reasons[e.id] ?? {} })),
       groups: groups.map((g) => ({ id: g.id, name: g.name, share: g.share, delivered: !!g.delivered_at })),
       scores,
       web: Object.fromEntries(webRows.map((r) => [r.entry_id, r.n])),
@@ -558,7 +559,7 @@ export class VoteRoom extends DurableObject {
       voteUrl: this.env.VOTE_URL || "",
       categories: CATEGORIES.map((k) => ({ id: k.id, name: k.name, phase: st.cats[k.id].phase, count: st.cats[k.id].entries.length, prepared: !!st.cats[k.id].prepared, included: included(st).includes(k.id) })),
       // Storskjermen laster ned filene i alle klargjorte kategorier, den som vises først, så hele kvelden tåler at nettet faller ut
-      files: [st.cat, ...included(st).filter((id) => id !== st.cat)].flatMap((id) => (id === st.cat ? data : this.get(`data:${id}`, { entries: [] })).entries.map((e) => ({ id: e.id, fileType: e.fileType }))),
+      files: [st.cat, ...included(st).filter((id) => id !== st.cat)].flatMap((id) => (id === st.cat ? data : this.get(`data:${id}`, { entries: [] })).entries.map((e) => ({ id: e.id, fileType: e.fileType, v: e.v ?? "" }))),
     };
   }
 
