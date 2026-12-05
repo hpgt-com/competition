@@ -1,6 +1,6 @@
 # 0002: Access for administratorene og innloggingslenke på e-post for deltakere
 
-- **Status:** Foreslått, utvidet av 0006 (Google og Resend)
+- **Status:** Foreslått, utvidet av 0006 (Google og Resend), og endret av 0008 for administratorene
 - **Dato:** 2026-11-28
 
 ## Bakgrunn

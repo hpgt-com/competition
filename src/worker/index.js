@@ -31,6 +31,7 @@ import {
   parseGroupForm, createGroup, updateGroup, periodClosed, groupProgress, groupActivity, reminderText, AUDIT_INVITE, AUDIT_REMIND,
 } from "./jury.js";
 import { myVotes, castVote, webTotals } from "./webvote.js";
+import { adminRole, listAdmins, adminCandidates, addAdmin, removeAdmin } from "./admins.js";
 import { osloToUtc } from "../time.js";
 import { audit } from "./audit.js";
 import { CATEGORY_IDS, CATEGORIES } from "../settings.js";
@@ -71,7 +72,8 @@ const ROUTES = [
   [/^\/api\/entries\/([0-9a-f-]{36})\/parts\/(\d{1,5})$/, { PUT: apiUploadPart }],
   [/^\/api\/entries\/([0-9a-f-]{36})\/complete$/, { POST: apiComplete }],
   ["/admin", { GET: adminHome }],
-  ["/admin/tilgang", { GET: adminAccess }],
+  ["/admin/tilgang", { GET: adminAccess, POST: adminAccessAdd }],
+  ["/admin/tilgang/fjern", { POST: adminAccessRemove }],
   ["/admin/bidrag", { GET: adminEntries }],
   [/^\/admin\/bidrag\/([0-9a-f-]{36})$/, { POST: adminDecide }],
   [/^\/admin\/bidrag\/([0-9a-f-]{36})\/fil$/, { GET: adminFile }],
@@ -514,11 +516,19 @@ async function apiComplete(request, env, id) {
 
 // ---- Administratorene ----
 
+// Access bekrefter e-postadressen, og appen avgjør om den er administrator (beslutning 0008)
 async function requireAdmin(request, env) {
   const id = await accessIdentity(env, request, { testMode: testMode(env, request) });
   if (id.error === 503) return { response: view(env, request, "Admin", html`<h1>Admin er ikke satt opp</h1><p>Cloudflare Access mangler for denne adressen.</p>`, { status: 503 }) };
   if (id.error) return { response: json(env, 403, { error: "forbidden" }) };
-  return { admin: id };
+  const { role, error } = await adminRole(env, id.email);
+  if (error === 503) return { response: view(env, request, "Admin", html`<h1>Admin er ikke satt opp</h1><p>Eierne av admin (ADMIN_OWNERS) mangler på Workeren.</p>`, { status: 503 }) };
+  if (!role) {
+    const path = new URL(request.url).pathname;
+    if (path.startsWith("/api/") || path.startsWith("/ws/") || request.method !== "GET") return { response: json(env, 403, { error: "forbidden" }) };
+    return { response: view(env, request, "Admin", html`<h1>Ingen tilgang til admin</h1><p>${id.email} er ikke administrator i konkurransen. Be en av eierne om tilgang.</p>`, { status: 403, noindex: true }) };
+  }
+  return { admin: { ...id, role } };
 }
 
 // Oversikten for arrangøren: fasene, det som venter, nøkkeltall og snarveier
@@ -534,10 +544,30 @@ async function adminHome(request, env) {
 
 // Hvem som har tilgang til hva. Tilgangen styres i Cloudflare Access og under Jury, så siden bare forklarer.
 async function adminAccess(request, env) {
-  const { response } = await requireAdmin(request, env);
+  const { admin, response } = await requireAdmin(request, env);
   if (response) return response;
   const info = await arrInfo(env, request);
-  return arrView(env, request, "Brukere og tilgang", renderAdminTilgang({ groups: await listGroups(env) }, info), info);
+  const { owners, admins } = await listAdmins(env);
+  const candidates = admin.role === "owner" ? await adminCandidates(env) : [];
+  return arrView(env, request, "Brukere og tilgang", renderAdminTilgang({ groups: await listGroups(env), owners, admins, candidates, me: admin, msg: adminMsg(request) }, info), info);
+}
+
+// Bare eierne legger til og fjerner administratorer. Skjemaet har en valgliste over registrerte brukere og et
+// felt for en annen adresse. Feltet brukes hvis det er fylt ut.
+async function adminAccessAdd(request, env) {
+  const { admin, form, response } = await adminForm(request, env);
+  if (response) return response;
+  if (admin.role !== "owner") return redirect(env, "/admin/tilgang?feil=Bare%20eierne%20kan%20endre%20administratorene");
+  const r = await addAdmin(env, admin, String(form.get("email") ?? "").trim() || form.get("user"));
+  return redirect(env, r.error ? `/admin/tilgang?feil=${encodeURIComponent(r.error)}` : "/admin/tilgang?ok=1");
+}
+
+async function adminAccessRemove(request, env) {
+  const { admin, form, response } = await adminForm(request, env);
+  if (response) return response;
+  if (admin.role !== "owner") return redirect(env, "/admin/tilgang?feil=Bare%20eierne%20kan%20endre%20administratorene");
+  const r = await removeAdmin(env, admin, form.get("email"));
+  return redirect(env, r.error ? `/admin/tilgang?feil=${encodeURIComponent(r.error)}` : "/admin/tilgang?ok=1");
 }
 
 async function adminEntries(request, env) {

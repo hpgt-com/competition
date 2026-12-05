@@ -37,9 +37,10 @@ export async function startServer({ seedSql, sample = false } = {}) {
   const port = await freePort();
   // E2E_TEST_MODE: Turnstile godtar «test-pass» og admin godtar X-Test-Admin, bare på 127.0.0.1 (src/worker/http.js).
   // UPLOAD_PART_MB: små deler, så testene kan laste opp flere deler uten store filer.
+  // ADMIN_OWNERS: eierne av admin i testene (beslutning 0008). Andre adresser i X-Test-Admin må legges til i admin.
   // GOOGLE_CLIENT_ID: viser «Logg inn med Google». Svaret fra Google lages av testen (src/worker/oauth.js).
   const args = ["dev", "--ip", "127.0.0.1", "--port", String(port), "--persist-to", persist, "--show-interactive-dev-session=false",
-    "--var", "E2E_TEST_MODE:1", "--var", "UPLOAD_PART_MB:5", "--var", "GOOGLE_CLIENT_ID:test-client.apps.googleusercontent.com"];
+    "--var", "E2E_TEST_MODE:1", "--var", "ADMIN_OWNERS:admin@example.com,last@example.com", "--var", "UPLOAD_PART_MB:5", "--var", "GOOGLE_CLIENT_ID:test-client.apps.googleusercontent.com"];
   const child = spawn(wrangler, args, {
     cwd: root,
     env,
