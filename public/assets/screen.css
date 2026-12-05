@@ -17,3 +17,15 @@ html:has(#screen.full){overflow:hidden}
 /* Storskjermen har ingen meny over seg (bare: true i page()), så den fyller hele vinduet. I prototypen trekkes høyden
    på menyen (61 px) fra, og uten menyen ble det en lys stripe nederst. */
 #v-skjerm .screen{min-height:100vh;min-height:100svh}
+/* Juryene gir poeng gruppe for gruppe: én kolonne per jurygruppe på tavla (--jc settes av screen.js, maks 3), med navnet over.
+   I to kolonner (mange bidrag) og på smal skjerm er jurykolonnene like brede som de andre poengkolonnene.
+   Gruppen som gir poeng nå, er markert i overskriften, og de andre juryenes poeng dempes til den er ferdig. Med én
+   gruppe, eller når juryen vises samlet, er tavla som i prototypen. */
+.colsrow.jcols .cols,.board.jcols .row{grid-template-columns:52px 104px minmax(0,1fr) repeat(var(--jc),104px) 64px 64px 96px}
+.colsrow.two.jcols .cols,.board.two.jcols .row{grid-template-columns:40px 72px minmax(0,1fr) repeat(var(--jc),52px) 52px 52px 72px}
+@media(max-width:760px){
+  .colsrow.jcols .cols,.board.jcols .row{grid-template-columns:28px minmax(0,1fr) repeat(var(--jc),40px) 40px 40px 54px}
+}
+.colsrow.jcols .cols .cj-h{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.colsrow.jcols .cols .cj-h.on{color:var(--j);font-weight:800}
+.row .chip.cj.dim{opacity:.45}

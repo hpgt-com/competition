@@ -10,7 +10,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { score } from "../scoring.js";
 import { mergeSettings, SETTINGS_KEY, CATEGORIES, CATEGORY_IDS, reelsLength } from "../settings.js";
-import { freshCategory, next, visible, pendingReason, podium, nextLabel, hallOpen, revealStarted, announcement, nowText, phaseText, categoryDone, followingCategory } from "../show.js";
+import { freshCategory, next, visible, juryColumns, pendingReason, podium, nextLabel, hallOpen, revealStarted, announcement, nowText, phaseText, categoryDone, followingCategory } from "../show.js";
 
 const MAX_VOTER_SOCKETS = 2000;
 const MAX_SOCKETS_PER_IP = 600; // hele salen deler ofte én IP bak wifi
@@ -547,6 +547,8 @@ export class VoteRoom extends DurableObject {
       count: c.entries.length,
       group: c.phase === "jury" && result && opts.juryReveal === "group" && result.activeGroups.length > 1 ? groupName(result.activeGroups[c.jg]) : null,
       rows: visible(c, result, opts).map((r) => ({ ...r, title: byId[r.id]?.title ?? "", by: byId[r.id]?.by ?? "" })),
+      // Én kolonne per jurygruppe på tavla når de gir poeng gruppe for gruppe, med gruppen som gir poeng nå markert
+      juryCols: juryColumns(opts, result)?.map((gid, i) => ({ id: gid, name: groupName(gid), on: c.phase === "jury" && i === c.jg })) ?? null,
       last: st.last,
       reason: reason ? { id: reason.id, fileType: byId[reason.id]?.fileType ?? "", url: byId[reason.id]?.url ?? "", title: byId[reason.id]?.title ?? "", by: byId[reason.id]?.by ?? "", texts: reasonText } : null,
       podium: podium(c, result).map((p) => ({ ...p, title: byId[p.id]?.title ?? "", by: byId[p.id]?.by ?? "", total: totals[p.id] ?? 0, fileType: byId[p.id]?.fileType ?? "" })),

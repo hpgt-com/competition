@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { score } from "../src/scoring.js";
-import { freshCategory, next, visible, podium, pendingReason, nextLabel, announcement, categoryDone, followingCategory } from "../src/show.js";
+import { freshCategory, next, visible, juryColumns, podium, pendingReason, nextLabel, announcement, categoryDone, followingCategory } from "../src/show.js";
 
 const proto = readFileSync(new URL("../reference/prototype.html", import.meta.url), "utf8");
 const cut = (from, to) => proto.slice(proto.indexOf(from), proto.indexOf(to));
@@ -82,6 +82,13 @@ test("hvert steg i kåringen viser det samme som prototypen, 200 tilfeldige kate
         assert.equal(mine[row.id].jury ?? null, row.j, `jury ${row.id}, ${where}`);
         assert.equal(mine[row.id].web ?? null, row.w, `internett ${row.id}, ${where}`);
         assert.equal(mine[row.id].hall ?? null, row.p, `salen ${row.id}, ${where}`);
+        // Kolonnene per jurygruppe (gruppe for gruppe): summen er juryens poeng, og ingen gruppe har poeng før juryen
+        const by = mine[row.id].juryBy;
+        if (by) {
+          const shown = Object.values(by).filter((v) => v != null);
+          assert.equal(shown.reduce((a, v) => a + v, 0), row.j ?? 0, `kolonnene ${row.id}, ${where}`);
+          if (row.j == null) assert.equal(shown.length, 0, `ingen jurypoeng før de er avslørt, ${row.id}, ${where}`);
+        }
       }
       if (r.last) assert.deepEqual({ ...r.last }, { ...ps.last }, `siste, ${where}`);
       const names = Object.fromEntries(x.groups.map((g) => [g.id, g.id]));
@@ -180,4 +187,37 @@ test("followingCategory: neste som ikke er ferdig, så fra starten, og hopper ov
   assert.equal(followingCategory(order, { foto: ready, film: done, reels: done }, "reels"), "foto", "fra starten");
   assert.equal(followingCategory(order, { foto: done, film: done, reels: empty }, "film"), null);
   assert.equal(followingCategory(order, { foto: done, film: done, reels: done }, "reels"), null);
+});
+
+test("tavla: én kolonne per jury når de gir poeng gruppe for gruppe, og summen er den samme", () => {
+  const ids = ["a", "b", "c"];
+  const entries = ids.map((id) => ({ id }));
+  const scores = {
+    a: { f: { sc: [9, 9, 9, 9] }, p: { sc: [5, 5, 5, 5] } },
+    b: { f: { sc: [5, 5, 5, 5] }, p: { sc: [9, 9, 9, 9] } },
+    c: { f: { sc: [7, 7, 7, 7] }, p: { inh: true, sc: [null, null, null, null] } },
+  };
+  const groups = [{ id: "f", share: 50 }, { id: "p", share: 50 }];
+  const result = score({ entries, groups, scores, hall: {}, web: {}, settings: { mode: "rank", wJ: 60, wN: 0 } });
+  const opts = { whyFirst: false, juryReveal: "group", webWeight: 0 };
+  assert.deepEqual(juryColumns(opts, result), ["f", "p"]);
+  assert.equal(juryColumns({ ...opts, juryReveal: "all" }, result), null, "samlet: én Jury-kolonne");
+  assert.equal(visible({ ...freshCategory(ids), phase: "jury" }, result, { ...opts, juryReveal: "all" })[0].juryBy, null);
+  let c = { ...freshCategory(ids), phase: "jury" };
+  const step = () => (c = next(c, result, opts).c);
+  const check = () => {
+    for (const r of visible(c, result, opts)) {
+      const sum = Object.values(r.juryBy).reduce((a, v) => a + (v ?? 0), 0);
+      assert.equal(sum, r.jury ?? 0, `summen av kolonnene er juryens poeng for ${r.id}`);
+    }
+  };
+  step();
+  check();
+  const first = visible(c, result, opts).find((r) => r.juryBy.f != null);
+  assert.ok(first, "den første juryen har gitt poeng");
+  assert.equal(first.juryBy.p, null, "den andre juryen har ikke gitt poeng ennå");
+  while (c.phase === "jury") { step(); check(); }
+  const after = Object.fromEntries(visible(c, result, opts).map((r) => [r.id, r.juryBy]));
+  assert.equal(after.c.p, null, "inhabil gir ingen poeng i kolonnen");
+  assert.ok(after.a.f > 0 && after.a.p > 0 && after.b.f > 0 && after.b.p > 0);
 });
