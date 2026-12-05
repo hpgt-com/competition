@@ -13,8 +13,8 @@ Rapporten kan skrives på norsk eller engelsk.
 
 - Alle endringer på `main` går via pull request (regelsettet «Main protection»). Force push og sletting av `main` er
   blokkert.
-- Påkrevde sjekker: `dependency-review` (ingen avhengigheter med kjente sårbarheter) og `workflow-security` (zizmor),
-  pluss kodeskanning med CodeQL (high eller høyere stopper merge).
+- Påkrevde sjekker: `build`, `e2e`, `visual` (designet som i prototypen), `dependency-review` (ingen avhengigheter med
+  kjente sårbarheter) og `workflow-security` (zizmor), pluss kodeskanning med CodeQL (high eller høyere stopper merge).
 - Actions er låst til commit-SHA, og Actions og npm-pakkene oppdateres månedlig av Dependabot, med en ventetid på 7
   dager (30 for hovedversjoner der økosystemet støtter det). Patch- og minor-oppdateringer av Actions og npm-pakker (også
   Wrangler og sikkerhetsoppdateringer) merges automatisk når alle påkrevde sjekker er grønne
