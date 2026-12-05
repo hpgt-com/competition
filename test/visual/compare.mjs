@@ -62,6 +62,8 @@ const THEMES = ["light", "dark"];
 // Skjules i begge før skjermbildet:
 //  - .nav i prototypen er fanene mellom visningene (finnes bare i prototypen). Menyen og bunnteksten i appen er
 //    navigasjonen mellom sidene, og sammenlignes ikke med fanene.
+//  - Storskjermen fyller vinduet i begge, som i appen der den står uten meny (screen.css). Prototypen trekker fra
+//    høyden på fanene, som er skjult her.
 //  - Bevegelse slås av, så bildet ikke avhenger av når det tas.
 // Velgerne gjelder inne i visningen (#v-id), i både appen og prototypen.
 // Tekst som er bestemt for appen etter prototypen (beslutninger og vedtatte tekster), og ikke er design. Testen kopierer
@@ -172,6 +174,7 @@ const writeTexts = ([sel, texts]) => {
 };
 
 const HIDE = `.nav,.site-header,.site-footer,.skip{display:none!important}
+#v-skjerm .screen{min-height:100vh!important}
 *,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}`;
 
 const fonts = {
