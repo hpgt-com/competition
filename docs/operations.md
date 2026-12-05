@@ -135,7 +135,7 @@ npx wrangler secret put TURNSTILE_SECRET
 ### Access for admin
 
 Access står foran `/admin`, `/skjerm`, `/kontroll`, `/fjernkontroll`, `/ws/skjerm`, `/api/show` og `/api/admin` på begge
-adressene, med engangskode på e-post («Engangskode på e-post») til administratorene. Workeren kontrollerer i tillegg
+adressene, med engangskode på e-post («Engangskode på e-post»). Workeren kontrollerer i tillegg
 JWT-en mot teamet `hpgt.cloudflareaccess.com` og AUD-taggen i `ACCESS_AUD` i `wrangler.jsonc`.
 
 | App i Zero Trust | Adresse | AUD i `wrangler.jsonc` |
@@ -143,11 +143,23 @@ JWT-en mot teamet `hpgt.cloudflareaccess.com` og AUD-taggen i `ACCESS_AUD` i `wr
 | «Konkurranse: admin» | konkurranse.hpgt.com | Øverst |
 | «Konkurranse: admin (test)» | konkurranse-test.hpgt.com | Under `env.staging` |
 
-Begge appene bruker den gjenbrukbare policyen «Administratorer», som tillater Access-gruppen «HPGT: administratorer».
-Gruppen er felles for HPGT i Cloudflare, og har e-postadressene til dem som administrerer klubbens tjenester, også
-konkurransen. Planen sier minst to, så en administrator kan ta over. En ny administrator legges til i gruppen (Zero
-Trust → Access → Access groups), og gjelder da både i drift og i testmiljøet. Lages appen på nytt, endres AUD-taggen,
-og den settes i `wrangler.jsonc` i en pull request.
+Access bekrefter bare e-postadressen. Hvem som er administrator, avgjør appen (beslutning 0008):
+
+- **Eierne** står i hemmeligheten `ADMIN_OWNERS` på hver Worker, kommaseparert. De kan ikke fjernes i admin. Planen
+  sier minst to, så en eier kan ta over. Mangler hemmeligheten, svarer admin 503.
+- **Administratorene** legges til og fjernes av eierne under Admin → Brukere og tilgang, og gjelder bare i miljøet de
+  legges til i.
+
+```bash
+npx wrangler secret put ADMIN_OWNERS --env staging   # f.eks. eier1@example.com,eier2@example.com
+npx wrangler secret put ADMIN_OWNERS
+```
+
+Rekkefølgen er viktig: sett `ADMIN_OWNERS` først, og bytt policyen i Access etterpå. Hver av appene i tabellen har sin
+egen policy «Alle med engangskode» (Allow, Include: Everyone) i stedet for den gjenbrukbare policyen «Administratorer»,
+og innloggingsmetoden er fortsatt bare «Engangskode på e-post». Den felles Access-gruppen «HPGT: administratorer»
+brukes ikke lenger av konkurransen, og endres ikke fra appen. Lages appen på nytt, endres AUD-taggen, og den settes i
+`wrangler.jsonc` i en pull request.
 
 ## Teste hele kjeden i testmiljøet
 

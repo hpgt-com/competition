@@ -86,3 +86,16 @@ test("admin ser fremdriften til juryen, men ikke poeng eller begrunnelser", asyn
   assert.match(out, /action="\/admin\/jury\/g1\/paaminn"/);
   assert.doesNotMatch(String(renderAdminJury({ groups: [group], missing: { g1: 1 }, progress, activity, closed: true, totals: {}, info })), /paaminn/, "ingen påminnelse etter at perioden har stengt");
 });
+
+test("«Brukere og tilgang»: bare eierne får skjemaet, og adressene escapes", async () => {
+  const { renderAdminAccess } = await import("../src/pages/arr.js");
+  const data = { groups: [], owners: ["eier@example.com"], admins: [{ email: "<ola>@example.com", added_at: "2026-12-05T10:00:00Z", added_by: "eier@example.com" }], candidates: [{ email: "kari@example.com", name: "Kari" }] };
+  const asOwner = String(renderAdminAccess({ ...data, me: { role: "owner" } }));
+  assert.match(asOwner, /id="aAddAdmin"/);
+  assert.match(asOwner, /<option value="kari@example.com">Kari \(kari@example.com\)<\/option>/);
+  assert.match(asOwner, /&lt;ola&gt;@example.com/);
+  assert.match(asOwner, /action="\/admin\/tilgang\/fjern"/);
+  const asAdmin = String(renderAdminAccess({ ...data, me: { role: "admin" } }));
+  assert.doesNotMatch(asAdmin, /aAddAdmin|\/admin\/tilgang\/fjern/);
+  assert.match(text(asAdmin), /Du er administrator/);
+});

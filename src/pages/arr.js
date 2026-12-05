@@ -143,9 +143,10 @@ export function renderAdminOverview(data) {
   </div>`;
 }
 
-// «Brukere og tilgang»: hvem som kommer inn hvor, og hva hver rolle kan gjøre. Tilgangen styres utenfor appen
-// (Cloudflare Access for administratorene, jurygruppene under Jury), så siden forklarer bare.
-export function renderAdminAccess({ groups }) {
+// «Brukere og tilgang»: hvem som er administrator (beslutning 0008), og hva hver rolle kan gjøre. Eierne står i
+// oppsettet til Workeren (ADMIN_OWNERS), og bare de kan legge til og fjerne administratorer her.
+export function renderAdminAccess({ groups, owners = [], admins = [], candidates = [], me = { role: "admin" } }) {
+  const isOwner = me.role === "owner";
   const rows = [
     ["Sende inn og endre egne bidrag", "–", "–", "Ja, til fristen"],
     ["Godkjenne og avvise bidrag", "Ja", "–", "–"],
@@ -156,10 +157,24 @@ export function renderAdminAccess({ groups }) {
     ["Styre presentasjon og avsløring", "Ja", "–", "–"],
     ["Se fasit før avsløringen", "Ja", "–", "–"],
     ["Sikkerhetskopi, sletting og nytt år", "Ja", "–", "–"],
+    ["Legge til og fjerne administratorer", "Bare eierne", "–", "–"],
   ];
   return html`<div class="panel" data-asec="tilgang">
-   <h3 aria-level="2">Brukere og tilgang</h3>
-   <p class="stat">Administratorene (også konferansier) kommer inn gjennom Cloudflare Access og må være med i Access-gruppen «HPGT: administratorer». Gruppen endres i Cloudflare, ikke her.</p>
+   <h3 aria-level="2">Administratorer</h3>
+   <p class="stat">Administratorene (også konferansier) logger inn med engangskode på e-post gjennom Cloudflare Access, og appen slipper bare inn adressene under. Eierne står i oppsettet til appen og kan ikke fjernes her. Bare eierne kan legge til og fjerne administratorer, og alle endringer logges.</p>
+   <div class="scroll" tabindex="0" role="region" aria-label="Administratorer"><table><thead><tr><th>E-post</th><th>Rolle</th><th>Lagt til</th><th>Handling</th></tr></thead><tbody>
+    ${owners.map((e) => html`<tr><td>${e}</td><td>Eier</td><td>I oppsettet</td><td></td></tr>`)}
+    ${admins.map((a) => html`<tr><td>${a.email}</td><td>Administrator</td><td>${a.added_at.slice(0, 10)} av ${a.added_by}</td><td>${isOwner ? html`<form method="post" action="/admin/tilgang/fjern"><input type="hidden" name="email" value="${a.email}"><button type="submit" class="btn sm" aria-label="Fjern ${a.email} som administrator">Fjern</button></form>` : ""}</td></tr>`)}
+   </tbody></table></div>
+   ${isOwner ? html`<form method="post" action="/admin/tilgang" class="form" id="aAddAdmin">
+    <label class="f">Registrert bruker<select name="user"><option value="">Velg en deltaker eller et jurymedlem</option>${candidates.map((u) => html`<option value="${u.email}">${u.name ? `${u.name} (${u.email})` : u.email}</option>`)}</select></label>
+    <label class="f">Eller en annen e-postadresse<input type="email" name="email" maxlength="254" autocomplete="off"></label>
+    <div class="acts"><button type="submit" class="btn main">Gjør til administrator</button></div>
+   </form>
+   <p class="n">Den nye administratoren logger inn på /admin med engangskode til adressen. Fjernes noen, mister de tilgangen ved neste forespørsel.</p>` : html`<p class="n">Du er administrator. Be en av eierne om å legge til eller fjerne administratorer.</p>`}
+  </div>
+  <div class="panel" data-asec="tilgang">
+   <h3 aria-level="2">Jury og deltakere</h3>
    <p class="stat">Juryen logger inn med Google eller lenke på e-post, med e-postadressen som er registrert for jurygruppen under Jury${groups.length ? html` (${groups.map((g) => g.name).join(", ")})` : ""}. Deltakere og de som stemmer på nett, logger inn på samme måte med sin egen e-postadresse.</p>
   </div>
   <div class="panel" data-asec="tilgang">

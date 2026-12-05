@@ -294,6 +294,6 @@ export function renderAdminYear({ settings, wiped, due, deletionDate, msg, info 
 export function renderAdminHome(data, info) {
   return adminPage("/admin", renderAdminOverview(data), null, info);
 }
-export function renderAdminTilgang({ groups }, info) {
-  return adminPage("/admin/tilgang", renderAdminAccess({ groups }), null, info);
+export function renderAdminTilgang({ groups, owners, admins, candidates, me, msg = null }, info) {
+  return adminPage("/admin/tilgang", renderAdminAccess({ groups, owners, admins, candidates, me }), msg, info);
 }

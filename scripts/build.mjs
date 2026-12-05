@@ -49,6 +49,12 @@ if (/E2E_TEST_MODE/.test(await readFile(join(root, "wrangler.jsonc"), "utf8"))) 
   process.exit(1);
 }
 
+// Eierne av admin (ADMIN_OWNERS, beslutning 0008) er e-postadresser og settes som hemmelighet på Workeren, aldri i repoet
+if (/ADMIN_OWNERS/.test(await readFile(join(root, "wrangler.jsonc"), "utf8"))) {
+  console.error("wrangler.jsonc kan ikke inneholde ADMIN_OWNERS: sett den med `wrangler secret put ADMIN_OWNERS`");
+  process.exit(1);
+}
+
 // security.txt (RFC 9116): Expires ett år fram ved hver publisering, så filen ikke går ut så lenge appen publiseres
 const expires = new Date(Date.now() + 365 * 86_400_000).toISOString();
 const securityTxt = [
