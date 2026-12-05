@@ -27,7 +27,7 @@ forhåndsvisningsadressene er av i begge. Testmiljøet har `X-Robots-Tag: noinde
 | `.github/workflows/code-scanning.yml` | `analyze` | CodeQL for JavaScript og arbeidsflytene. Høy alvorlighet stopper merge |
 | `.github/workflows/deploy.yml` | `build`, `publish` | Bygger uten nøkler, kjører D1-migreringene og publiserer, og sjekker `/api/health` og CSP-en etterpå |
 | `.github/workflows/scorecard.yml` | `analysis` | OpenSSF Scorecard hver mandag |
-| `.github/workflows/dependabot-automerge.yml` | `automerge` | Automatisk merge av patch og minor for GitHub Actions |
+| `.github/workflows/dependabot-automerge.yml` | `automerge` | Automatisk merge av patch og minor for npm-pakker og GitHub Actions, med et token fra GitHub-appen «HPGT Competition Automation» |
 
 Byggjobbene installerer med `npm ci --ignore-scripts` og kontrollerer signaturene og attestasjonene til pakkene med
 `scripts/audit-signatures.mjs` (`npm audit signatures`). npm-registeret svarer av og til feil i et par minutter
@@ -39,10 +39,31 @@ de feilede jobbene på nytt (`gh run rerun <id> --failed`).
 Jobben `publish` installerer bare Wrangler fra `deploy/package-lock.json` og publiserer den ferdige pakken
 (`--no-bundle`), så den kjører ingen annen kode fra repoet.
 
-Oppdateringer av npm-pakker (også Wrangler) merges for hånd i fase 1. Ende-til-ende-testene og
-`wrangler deploy --dry-run` dekker det som publiseres, så automatisk merge av patch og minor for npm kan slås på i
-`dependabot-automerge.yml`. Repoet publiserer ved push til `main`, så det krever et token fra en GitHub-app
-(github-security.md, «Automatisk merge»).
+Dependabot-oppdateringer (patch og minor av npm-pakker og Actions, også Wrangler og sikkerhetsoppdateringer) merges
+automatisk når alle påkrevde sjekker er grønne, etter kriteriene i github-security.md («Automatisk merge»): bygget med
+signaturkontrollen og `wrangler deploy --dry-run`, enhetstestene, ende-til-ende med axe, `dependency-review` og zizmor.
+Hovedversjoner merges for hånd. Repoet publiserer ved push til `main`, og en merge med `GITHUB_TOKEN` starter ikke
+publiseringen, så automatisk merge slås på med et token fra en egen GitHub-app. Til appen er satt opp, kjører ikke
+jobben, og PR-ene merges for hånd.
+
+### GitHub-appen «HPGT Competition Automation» (manuelt, én gang)
+
+Egen app for automatiseringen i GitHub Actions, adskilt fra «HPGT Competition» (som Workeren bruker mot hpgt-web og
+form-submissions og ikke skal kunne skrive til dette repoet). En med admin-tilgang til hpgt-com:
+
+1. hpgt-com → Settings → Developer settings → GitHub Apps → New GitHub App. Navn «HPGT Competition Automation»,
+   hjemmeside `https://konkurranse.hpgt.com`, Webhook «Active» av, «Only on this account». Repository permissions:
+   Contents = Read and write, Pull requests = Read and write (Metadata = Read legges til automatisk). Ingenting annet.
+2. På appsiden: noter **Client ID**, og «Generate a private key» (laster ned en `.pem`-fil).
+3. «Install App» → hpgt-com → «Only select repositories» → competition.
+4. competition → Settings → Environments → New environment `automation`, med «Deployment branches and tags» satt til
+   bare `main`. Hemmeligheten `APP_PRIVATE_KEY` (hele innholdet i `.pem`-filen) i miljøet. Slett så `.pem`-filen.
+5. Variabelen `APP_CLIENT_ID` (Client ID) under competition → Settings → Secrets and variables → Actions → Variables.
+   Jobben kjører først når variabelen finnes.
+6. Appen legges i `github.json` i operations (`org.apps`).
+
+Neste PR fra Dependabot viser om det virker: jobben `automerge` slår på automatisk merge, og PR-en merges når
+sjekkene er grønne. Major-oppdateringer får en merknad om at de merges manuelt.
 
 ## Første oppsett
 
