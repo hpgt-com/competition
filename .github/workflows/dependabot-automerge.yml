@@ -8,7 +8,7 @@ name: Automatisk merge av Dependabot
 # sjekken «build» pakker Workeren med `wrangler deploy --dry-run` uten å publisere. Major-oppdateringer merges manuelt.
 # Hvor gamle versjonene må være (cooldown), står i .github/dependabot.yml.
 #
-# Automatisk merge slås på med et token fra GitHub-appen «HPGT Competition Automation». En merge med GITHUB_TOKEN
+# Automatisk merge slås på med et token fra GitHub-appen «HPGT Automation». En merge med GITHUB_TOKEN
 # starter ikke andre arbeidsflyter, så endringen ville ikke blitt publisert. Med pull_request_target får jobben de
 # vanlige secretene, ikke Dependabot-secretene, så nøkkelen hentes fra miljøet «automation» (bare main). Client ID er
 # ikke hemmelig og ligger i repovariabelen APP_CLIENT_ID. Til appen er satt opp (docs/operations.md), kjører ikke jobben,
