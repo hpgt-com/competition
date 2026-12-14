@@ -136,18 +136,18 @@ export async function endSession(env, request) {
   if (TOKEN_RE.test(value ?? "")) await env.DB.prepare("DELETE FROM sessions WHERE id_hash = ?").bind(await sha256(value)).run();
 }
 
-// E-post fra noreply@hpgt.com (beslutning 0006). Med RESEND_API_KEY (secret) sendes den gjennom Resend, som er gratis
+// E-post fra konkurranse@hpgt.com (beslutning 0006). Med RESEND_API_KEY (secret) sendes den gjennom Resend, som er gratis
 // opp til 100 e-poster per dag. Uten nøkkelen brukes bindingen EMAIL (Cloudflare Email Service), som krever Workers
 // Paid for å sende til andre enn bekreftede adresser, og som wrangler dev skriver til filer i ende-til-ende-testene.
-// noreply@hpgt.com finnes ikke i Google Workspace, så svar kommer i retur. Hver e-post sier at den ikke kan besvares,
-// og viser til «Meld fra» på siden den kom fra.
-export const SENDER = { email: "noreply@hpgt.com", name: "HPGT konkurranse" };
+// konkurranse@hpgt.com er konkurransens egen adresse i Google Workspace, så svar på e-posten kommer fram til arrangøren.
+// Hver e-post viser også til «Meld fra» på siden den kom fra.
+export const SENDER = { email: "konkurranse@hpgt.com", name: "HPGT Konkurranse" };
 const RESEND_API = "https://api.resend.com/emails";
 
 export async function sendEmail(env, request, { to, subject, text }) {
   const host = new URL(request.url).hostname;
   const site = host === "127.0.0.1" || host === "localhost" ? "konkurranse-test.hpgt.com" : host;
-  const body = `${text.trimEnd()}\n\n--\nDenne e-posten kan ikke besvares. Har du spørsmål, bruk https://${site}/meld-fra.\n`;
+  const body = `${text.trimEnd()}\n\n--\nHar du spørsmål, svar på denne e-posten eller bruk https://${site}/meld-fra.\n`;
   let code = null;
   if (env.RESEND_API_KEY && !testMode(env, request)) {
     try {
