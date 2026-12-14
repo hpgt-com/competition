@@ -119,7 +119,7 @@ Laget én gang i kontoen HPGT. Navnene står i `wrangler.jsonc`.
 |---|---|---|---|
 | D1 | `competition-staging` | `competition` | `jurisdiction: eu` |
 | R2 | `competition-media-staging` | `competition-media` | `jurisdiction: eu`, privat. Lages med `npx wrangler r2 bucket create <navn> --jurisdiction eu` |
-| E-post | `noreply@hpgt.com` | samme | Resend, region eu-west-1 (se under). DNS-postene står i `infra/` i operations (`docs/competition.md`). `noreply@hpgt.com` skal ikke finnes i Google Workspace, så svar kommer i retur |
+| E-post | `konkurranse@hpgt.com` | samme | Resend, region eu-west-1 (se under). DNS-postene står i `infra/` i operations (`docs/competition.md`). `konkurranse@hpgt.com` er konkurransens egen bruker i Google Workspace («HPGT Konkurranse»), så svar kommer fram |
 | Turnstile | Widgeten «konkurranse.hpgt.com» | samme | Vertsnavn `hpgt.com` med forhåndsklarering på nivået `managed`. Nøkkelen står i `wrangler.jsonc`, og hemmeligheten ligger som secret `TURNSTILE_SECRET` på begge Workerne |
 | Access | Teamet `hpgt.cloudflareaccess.com` | samme | Se under |
 
@@ -250,7 +250,7 @@ en pull request for hånd.
 
 1. console.cloud.google.com → nytt prosjekt «HPGT Competition» (under klubbens Google Workspace hvis mulig).
 2. APIs & Services → OAuth consent screen (Google Auth Platform): appnavn «HPGT Competition», brukertype **External**,
-   e-post for støtte og utvikler, autorisert domene `hpgt.com`. Scopes: bare `openid`, `email` og `profile` (krever ikke
+   e-post for støtte og utvikler `konkurranse@hpgt.com`, autorisert domene `hpgt.com`. Scopes: bare `openid`, `email` og `profile` (krever ikke
    verifisering). Publiser appen (In production), ellers kan bare testbrukere logge inn.
 3. Clients → Create client → **Web application**, navn «konkurranse.hpgt.com». Authorized redirect URIs:
    `https://konkurranse.hpgt.com/logg-inn/google/svar` og `https://konkurranse-test.hpgt.com/logg-inn/google/svar`.

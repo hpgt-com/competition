@@ -13,7 +13,7 @@ løsning, og at deltakerne kan logge inn med Google.
   Google (`src/worker/oauth.js`). Appen ber bare om `openid email profile`. E-postadressen fra Google brukes som
   adressen i en innloggingslenke, så juryen kjennes igjen på samme måte (beslutning 0005). Gratis, uten grense på
   antall brukere.
-- **Lenke på e-post** står igjen for dem som ikke vil bruke Google. E-posten sendes fra `noreply@hpgt.com` gjennom
+- **Lenke på e-post** står igjen for dem som ikke vil bruke Google. E-posten sendes fra `konkurranse@hpgt.com` (fra 14.12.2026, før `noreply@hpgt.com`) gjennom
   Resend (gratis opp til 100 e-poster per dag og 3 000 per måned), med domenet i regionen `eu-west-1`. Uten
   `RESEND_API_KEY` brukes Cloudflare Email Service som før.
 

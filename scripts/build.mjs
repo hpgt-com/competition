@@ -59,7 +59,7 @@ if (/ADMIN_OWNERS/.test(await readFile(join(root, "wrangler.jsonc"), "utf8"))) {
 const expires = new Date(Date.now() + 365 * 86_400_000).toISOString();
 const securityTxt = [
   "Contact: https://github.com/hpgt-com/competition/security/advisories/new",
-  "Contact: mailto:leder@hpgt.com",
+  "Contact: mailto:konkurranse@hpgt.com",
   `Expires: ${expires}`,
   "Policy: https://github.com/hpgt-com/competition/blob/main/SECURITY.md",
   "Preferred-Languages: no, en",
