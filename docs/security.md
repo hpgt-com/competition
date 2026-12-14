@@ -70,7 +70,7 @@ forespørselen.
 | `CLOUDFLARE_API_TOKEN` | GitHub-miljøene `staging` og `production`, ett token i hvert | *Individual Workers Editor* bare for Workeren i det miljøet, og *D1 Write* for kontoen (D1 kan ikke begrenses til én database), med utløpsdato (`docs/operations.md`) |
 | `CLOUDFLARE_ACCOUNT_ID` | Samme miljøer | Ikke hemmelig, men følger tokenet |
 | `GITHUB_APP_PRIVATE_KEY` | Secret på Workeren `competition` | Nøkkelen til GitHub-appen «HPGT Competition», som har Contents og Pull requests (skrive) på hpgt-web og Issues (skrive) på form-submissions. Hvert token varer én time og gjelder bare ett av repoene, med bare rettighetene den ene oppgaven trenger |
-| `GOOGLE_CLIENT_SECRET` | Secret på Workerne `competition` og `competition-staging` | Hemmeligheten til OAuth-klienten «HPGT Competition» i Google Cloud. Klient-ID-en står i `wrangler.jsonc` (`GOOGLE_CLIENT_ID`) |
+| `GOOGLE_CLIENT_SECRET` | Secret på Workerne `competition` og `competition-staging` | Hemmeligheten til OAuth-klienten «konkurranse.hpgt.com» i Google Cloud-prosjektet `hpgt-competition`. Klient-ID-en står i `wrangler.jsonc` (`GOOGLE_CLIENT_ID`) |
 | `RESEND_API_KEY` | Secret på Workerne `competition` og `competition-staging` | API-nøkkel i Resend med bare *Sending access* for domenet hpgt.com. Uten den brukes Cloudflare Email Service |
 | `TURNSTILE_SECRET` | Secret på Workerne `competition` og `competition-staging` | Hemmeligheten til Turnstile-widgeten «konkurranse.hpgt.com». Settes i Cloudflare, aldri i repoet |
 

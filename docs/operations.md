@@ -248,8 +248,9 @@ en pull request for hånd.
 
 ### Innlogging med Google (manuelt, én gang)
 
-1. console.cloud.google.com → nytt prosjekt «HPGT Competition» (under klubbens Google Workspace hvis mulig).
-2. APIs & Services → OAuth consent screen (Google Auth Platform): appnavn «HPGT Competition», brukertype **External**,
+1. console.cloud.google.com → nytt prosjekt `hpgt-competition` i organisasjonen hpgt.com.
+2. APIs & Services → OAuth consent screen (Google Auth Platform): appnavn «Foto- og videokonkurransen – HPGT» (likt tittelen
+   på forsiden, som Google krever), logoen til HPGT (kvadratisk, 120×120), brukertype **External**,
    e-post for støtte og utvikler `konkurranse@hpgt.com`, autorisert domene `hpgt.com`. Scopes: bare `openid`, `email` og `profile` (krever ikke
    verifisering). Publiser appen (In production), ellers kan bare testbrukere logge inn.
 3. Clients → Create client → **Web application**, navn «konkurranse.hpgt.com». Authorized redirect URIs:
@@ -258,8 +259,11 @@ en pull request for hånd.
    settes som secret `GOOGLE_CLIENT_SECRET` på begge Workerne (Workers & Pages → Settings → Variables and Secrets).
 
 Prosjektet heter `hpgt-competition` og ligger i organisasjonen hpgt.com. Klienten heter «konkurranse.hpgt.com».
-Til merkevaren er bekreftet hos Google (Verification Center → Verify branding), viser Google adressen til siden i
-stedet for appnavnet. hpgt.com er allerede bekreftet i Search Console (posten `google-site-verification`).
+Til merkevaren er bekreftet hos Google (Branding → Verify Branding), viser Google adressen til siden i stedet for
+appnavnet og logoen. Hjemmesiden er https://konkurranse.hpgt.com (forsiden forklarer formålet og lenker til
+personvernerklæringen), og personvernerklæringen https://konkurranse.hpgt.com/personvern. Bytter dere navn eller logo,
+må merkevaren verifiseres på nytt, og navnet må fortsatt stå på forsiden. Eiere i prosjektet er personer (Owner).
+konkurranse@hpgt.com har OAuth Config Editor og Viewer, nok til å endre navn, logo og støtteadresse. hpgt.com er allerede bekreftet i Search Console (posten `google-site-verification`).
 Er `GOOGLE_CLIENT_ID` tom, vises bare lenken på e-post.
 
 ### E-post gjennom Resend (manuelt, én gang)
