@@ -38,7 +38,8 @@ body.pub input,body.pub select,body.pub textarea{background:#0f0918;border-color
 .home .chip.coral{background:rgba(255,138,110,.14);border:1px solid rgba(255,138,110,.5);color:#ff8a6e}
 .home .chip.lil{background:rgba(201,166,255,.14);border:1px solid rgba(201,166,255,.5);color:#c9a6ff}
 .home .hero{display:grid;gap:32px;padding:32px 0 40px}
-.home .hero h1{font-size:clamp(42px,6.4vw,92px);overflow-wrap:anywhere;hyphens:auto;font-weight:800;line-height:.95;margin:0}
+.home .hero .left{container-type:inline-size}
+.home .hero h1{font-size:clamp(32px,10.5cqi,92px);overflow-wrap:break-word;font-weight:800;line-height:.95;margin:0}
 .home .hero .lead{font-size:clamp(17px,2vw,21px);color:#cdbfe0;max-width:620px;margin:0}
 .home .hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
 .home .hero .left{display:flex;flex-direction:column;gap:20px;align-items:flex-start}
