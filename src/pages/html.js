@@ -58,6 +58,7 @@ export function page({ title, description = "", body, noindex = false, path = ""
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="stylesheet" href="/assets/screen.css">
+  <link rel="stylesheet" href="/assets/design.css">
 </head>
 <body>
   <main id="main">

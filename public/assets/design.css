@@ -92,3 +92,10 @@ body.pub input,body.pub select,body.pub textarea{background:#0f0918;border-color
 .home .sponsors{display:flex;flex-wrap:wrap;gap:10px}
 .home .sponsors span{padding:10px 18px;border-radius:14px;background:rgba(240,235,247,.08);font:800 22px "Barlow Condensed",sans-serif}
 @media(prefers-reduced-motion:reduce){.home *{transition:none!important;animation:none!important}}
+
+/* ---- Storskjermen: flere premier på samme plass (beslutning 0009) ---- */
+.pcard .pz2{font-size:13px;color:#ffd678;opacity:.9;justify-self:center;text-align:center}
+.ovside .qrc{display:flex;gap:12px;align-items:center;color:#cdbfe0;font-size:15px;line-height:1.25;text-align:left}
+.ovside .qrc img{width:84px;height:84px;background:#fff;border-radius:8px;padding:5px;display:block}
+.ovside .qrc b{font:800 26px "Barlow Condensed",sans-serif;color:#c9a6ff;letter-spacing:.02em}
+@media(max-width:760px){.ovside .qrc img{width:60px;height:60px}}
