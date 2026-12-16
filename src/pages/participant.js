@@ -85,7 +85,15 @@ export const fullText = (s, c) => `Du har sendt inn ${s.maxPerCat > 1 ? `${s.max
 
 // Innlogget deltaker (#dMain i prototypen): status (dHello), skjemaet med én del per kategori (dForm), opplastingen
 // (dUp) og «Mine bidrag» (dMine), på samme side. resume er bidraget som skal fortsette opplastingen (bare filen trengs).
-export function renderMine(s, user, entries, { closed, msg, counts = {}, resume = null }) {
+const points = (t) => (Math.abs(t - Math.round(t)) < 1e-9 ? String(Math.round(t)) : (Math.round(t * 10) / 10).toLocaleString("nb-NO"));
+
+// Plassen, poengene og juryens begrunnelser etter kåringen (beslutning 0009)
+function feedbackBox(f) {
+  if (!f) return "";
+  return html`<div class="fb"><p><b>${f.place}. plass av ${f.of}</b> · ${points(f.total)} poeng</p>${f.reasons.map((r) => html`<p class="fbw"><span>${r.group}:</span> «${r.text}»</p>`)}</div>`;
+}
+
+export function renderMine(s, user, entries, { closed, msg, counts = {}, resume = null, feedback = {} }) {
   const full = (id) => (counts[id] ?? 0) >= s.maxPerCat;
   const resuming = resume ? entries.find((e) => e.id === resume && e.status === "uploading") : null;
   const sections = resuming ? CATEGORIES.filter((c) => c.id === resuming.category) : CATEGORIES;
@@ -121,7 +129,7 @@ export function renderMine(s, user, entries, { closed, msg, counts = {}, resume 
    <p class="msg" id="dMsg" role="${msg?.kind === "error" ? "alert" : "status"}">${msg?.text ?? ""}</p>
   </form>`}
   <div class="panel" id="dMinePanel"><h3 aria-level="2">Mine bidrag</h3><div id="dMine">${entries.length
-    ? entries.map((e) => html`<div class="it"><span></span><div><h3 aria-level="3">${e.title}</h3><p>${catName(e.category)} · <b>${STATUS_TEXT[e.status]}</b>${e.status === "rejected" && e.reject_reason ? `: ${e.reject_reason}` : ""}</p><p>${e.file_name}, ${formatBytes(e.file_size)}${e.status === "uploading" && !closed ? html` · <a href="/mine?fortsett=${e.id}">Fortsett opplastingen</a>` : ""}</p></div><div class="acts">${["uploading", "pending"].includes(e.status)
+    ? entries.map((e) => html`<div class="it"><span></span><div><h3 aria-level="3">${e.title}</h3><p>${catName(e.category)} · <b>${STATUS_TEXT[e.status]}</b>${e.status === "rejected" && e.reject_reason ? `: ${e.reject_reason}` : ""}</p>${feedbackBox(feedback[e.id])}<p>${e.file_name}, ${formatBytes(e.file_size)}${e.status === "uploading" && !closed ? html` · <a href="/mine?fortsett=${e.id}">Fortsett opplastingen</a>` : ""}</p></div><div class="acts">${["uploading", "pending"].includes(e.status)
       ? html`<form method="post" action="/mine/${e.id}/trekk"><button type="submit" class="btn sm">Trekk tilbake</button></form>` : ""}</div></div>`)
     : html`<p class="n">Du har ikke sendt inn noe ennå.</p>`}</div></div>
   <form method="post" action="/logg-ut" id="dOutForm" hidden></form>

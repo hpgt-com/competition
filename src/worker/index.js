@@ -159,7 +159,7 @@ export default {
 };
 
 const view = (env, request, title, body, opts = {}) =>
-  htmlPage(env, request, page({ title, body, path: opts.path ?? new URL(request.url).pathname, noindex: opts.noindex, arr: opts.arr, description: opts.description }), opts);
+  htmlPage(env, request, page({ title, body, path: opts.path ?? new URL(request.url).pathname, noindex: opts.noindex, arr: opts.arr, description: opts.description, tour: env.ENVIRONMENT === "staging" }), opts);
 
 // Arrangørsidene (Admin og Kåring): antallene i menyen og fasen i overskriften
 async function arrInfo(env, request) {
@@ -443,12 +443,39 @@ async function minePage(request, env) {
   const counts = {};
   for (const id of CATEGORY_IDS) counts[id] = await activeCount(env, user.id, id);
   const resume = p.get("fortsett");
-  return view(env, request, "Send inn bidrag", renderMine(settings, user, await listOwnEntries(env, user), {
+  const own = await listOwnEntries(env, user);
+  return view(env, request, "Send inn bidrag", renderMine(settings, user, own, {
+    feedback: await ownFeedback(env, request, settings, own),
     closed: deadlinePassed(settings, appNow(env, request, settings)),
     msg,
     counts,
     resume: /^[0-9a-f-]{36}$/.test(resume ?? "") ? resume : null,
   }));
+}
+
+// Etter kåringen i en kategori: plassen, poengene og juryens begrunnelser for deltakerens egne bidrag (beslutning
+// 0009). Ingenting vises før kategorien er ferdig kåret, så resultatet er hemmelig til da.
+async function ownFeedback(env, request, settings, own) {
+  const approved = own.filter((e) => e.status === "approved");
+  if (!approved.length || appNow(env, request, settings) < osloToUtc(`${settings.eventDate}T00:00`)) return {};
+  const all = await room(env).allResults().catch(() => ({}));
+  const out = {};
+  for (const e of approved) {
+    const r = all[e.category];
+    if (!r || r.phase !== "done") continue;
+    const i = r.result.rows.findIndex((row) => row.id === e.id);
+    if (i < 0) continue;
+    out[e.id] = { place: i + 1, of: r.result.rows.length, total: r.result.rows[i].total, reasons: [] };
+  }
+  const ids = Object.keys(out);
+  if (ids.length) {
+    const { results } = await env.DB.prepare(
+      `SELECT s.entry_id, g.name, s.reason FROM jury_scores s JOIN jury_groups g ON g.id = s.group_id
+       WHERE s.entry_id IN (${ids.map(() => "?").join(",")}) AND s.inhabil = 0 AND s.reason != '' ORDER BY g.created_at`,
+    ).bind(...ids).all();
+    for (const row of results) out[row.entry_id].reasons.push({ group: row.name, text: row.reason });
+  }
+  return out;
 }
 
 // Den gamle adressen for skjemaet

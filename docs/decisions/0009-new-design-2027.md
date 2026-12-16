@@ -31,6 +31,12 @@ bidraget automatisk og loggføres med «medlemslisten» som den som godkjente. I
 medlemmet var meldt inn et antall måneder før fristen. De andre bidragene venter med et merke under Bidrag, og
 arrangøren sjekker medlemskapet i Min idrett. Listen slettes sammen med de andre personopplysningene.
 
+## Etter kåringen og i testmiljøet
+- Når en kategori er kåret, ser deltakeren plassen, poengene og juryens begrunnelser for sine egne bidrag under Mine
+  bidrag. Før det er resultatet hemmelig.
+- I testmiljøet (`ENVIRONMENT=staging`) har hver side en testløype nederst til høyre med stegene i hele kjeden, fra
+  innsending til publisering. Den finnes ikke i drift.
+
 ## Visuell sammenligning
 `npm run test:visual` sammenligner fortsatt hver visning med prototypen. For sidene med `body.pub` får prototypen
 samme stilark og klasse før skjermbildet (`pub: true` i `test/visual/compare.mjs`), så elementene og klassene

@@ -143,3 +143,17 @@ test("forsiden følger fasen, premiene og sponsorene i innstillingene (beslutnin
 test("reglene sier at styret og sponsorene kan delta, men ikke juryen", () => {
   assert.match(text(renderRules(DEFAULT_SETTINGS)), /Styret, arrangørene og sponsorene kan delta\. Juryen kan ikke delta\./);
 });
+
+test("Mine bidrag viser plassen og juryens begrunnelse etter kåringen", async () => {
+  const { renderMine } = await import("../src/pages/participant.js");
+  const e = { id: "11111111-1111-1111-1111-111111111111", category: "foto", title: "Nordlys", status: "approved", file_name: "n.jpg", file_size: 1000 };
+  const out = text(renderMine(DEFAULT_SETTINGS, { name: "Kari", email: "k@example.com" }, [e], { closed: true, feedback: { [e.id]: { place: 2, of: 8, total: 93.5, reasons: [{ group: "Fotojury", text: "Sterk <komposisjon>" }] } } }));
+  assert.match(out, /2\. plass av 8 · 93,5 poeng/);
+  assert.match(out, /Fotojury: «Sterk &lt;komposisjon&gt;»/);
+  assert.doesNotMatch(text(renderMine(DEFAULT_SETTINGS, { name: "Kari", email: "k@example.com" }, [e], { closed: true })), /plass av/);
+});
+
+test("testløypen vises bare når siden lages for testmiljøet", () => {
+  assert.match(page({ title: "x", body: html`<p></p>`, tour: true }), /<details class="tour" id="tour"><summary>Testløype<\/summary>/);
+  assert.doesNotMatch(page({ title: "x", body: html`<p></p>` }), /Testløype/);
+});
