@@ -179,6 +179,13 @@ avhenger ikke av datoen. Testfasen finnes ikke i drift: der leses den aldri, og 
 generalprøve: «Innsendingen er åpen» → send inn og godkjenn, «Juryene vurderer» → jury og stem på nett, «Kåringen» →
 «Nullstill kåringen», «Klargjør for visning» og kåringen med mobilene i salen, og til slutt «Ekte dato».
 
+## Kontakter for jury og sponsorer
+
+Admin → Kontakter er en oversikt over hvem dere tenker å spørre som jury og sponsor, når e-posten ble sendt, og hva de
+svarte. Datoene settes når statusen endres. Kontaktene ligger bare i databasen i hvert miljø, ikke i repoet, og bare
+administratorer ser dem. Bruk driftsmiljøet for de ekte kontaktene. Tabellen er ikke med i sikkerhetskopien, og den blir
+stående ved nytt år og ved sletting av personopplysninger, fordi den gjelder samarbeidspartnere og ikke deltakere.
+
 ## Følge opp juryen
 
 Under Admin → Jury viser hver gruppe når invitasjonen og påminnelsen sist ble sendt, når gruppen sist lagret en

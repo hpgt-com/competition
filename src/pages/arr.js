@@ -19,6 +19,7 @@ const iconSet = () => (icons ??= {
   key: icon(html`<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>`),
   archive: icon(html`<path d="M3 4h18v5H3z"/><path d="M5 9v11h14V9M10 13h4"/>`),
   list: icon(html`<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>`),
+  mail: icon(html`<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 7l9 6 9-6"/>`),
   menu: icon(html`<path d="M4 7h16M4 12h16M4 17h16"/>`),
   out: icon(html`<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>`),
 });
@@ -28,6 +29,7 @@ export const ARR_PAGES = {
   "/admin": { key: "admin", title: "Oversikt" },
   "/admin/bidrag": { key: "admin-bidrag", title: "Bidrag" },
   "/admin/jury": { key: "admin-jury", title: "Jury" },
+  "/admin/kontakter": { key: "admin-kontakter", title: "Kontakter" },
   "/kontroll": { key: "kontroll", title: "Kåring" },
   "/admin/publiser": { key: "admin-publiser", title: "Publiser på hpgt.com" },
   "/admin/innstillinger": { key: "admin-innstillinger", title: "Innstillinger" },
@@ -51,6 +53,7 @@ export function arrNav(current, { pending = 0, groups = 0, delivered = 0 } = {})
   const setup = (c) => html`<div class="sep"></div><div class="grp">Oppsett</div>
  ${item("/admin/innstillinger", I.sliders, "Innstillinger", c)}
  ${item("/admin/tilgang", I.key, "Brukere og tilgang", c)}
+ ${item("/admin/kontakter", I.mail, "Kontakter", c)}
  ${item("/admin/aar", I.archive, "Sikkerhetskopi og nytt år", c)}
  ${item("/admin/logg", I.list, "Logg", c)}`;
   return html`<nav class="side" id="aSide" aria-label="Arrangør">

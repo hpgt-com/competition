@@ -6,6 +6,7 @@ import { TEST_PHASES, phaseInstant, utcToOslo } from "../time.js";
 import { formatBytes } from "../file-rules.js";
 import { STATUS_TEXT } from "./participant.js";
 import { shortDate } from "./jury.js";
+import { CONTACT_KINDS, CONTACT_STATUS } from "../contacts.js";
 
 const catName = (id) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
 const dims = (e) => [e.width && e.height ? `${e.width}×${e.height}` : "", typeof e.duration === "number" ? `${Math.round(e.duration)} s` : ""].filter(Boolean).join(", ");
@@ -298,4 +299,41 @@ export function renderAdminHome(data, info) {
 }
 export function renderAdminTilgang({ groups, owners, admins, candidates, me, msg = null }, info) {
   return adminPage("/admin/tilgang", renderAdminAccess({ groups, owners, admins, candidates, me }), msg, info);
+}
+
+// Kontakter for jury og sponsorer: oversikten først, så ett kort per kontakt for å endre. Bare i databasen.
+function contactFields(prefix, c = {}) {
+  const opt = (map, cur) => Object.entries(map).map(([v, l]) => html`<option value="${v}"${v === cur ? html` selected` : ""}>${l}</option>`);
+  return html`<div class="form">
+   <label class="f">Type<select id="${prefix}-kind" name="kind">${opt(CONTACT_KINDS, c.kind ?? "jury")}</select></label>
+   <label class="f">Status<select id="${prefix}-status" name="status">${opt(CONTACT_STATUS, c.status ?? "planlagt")}</select></label>
+   <label class="f">Hvem (organisasjon eller person)<input id="${prefix}-name" name="name" value="${c.name ?? ""}" maxlength="120" required></label>
+   <label class="f">Kontaktperson<input id="${prefix}-person" name="person" value="${c.person ?? ""}" maxlength="120"></label>
+   <label class="f">E-post<input id="${prefix}-email" name="email" type="email" value="${c.email ?? ""}" maxlength="254"></label>
+   <label class="f full">Notat<textarea id="${prefix}-note" name="note" rows="2" maxlength="1000">${c.note ?? ""}</textarea></label>
+  </div>`;
+}
+
+export function renderAdminContacts({ contacts, msg = null }, info) {
+  const day = (iso) => (iso ? shortDate(iso) : "–");
+  const groups = Object.entries(CONTACT_KINDS).map(([kind, label]) => [label, contacts.filter((c) => c.kind === kind)]).filter(([, list]) => list.length);
+  return adminPage("/admin/kontakter", html`
+  <div class="panel">
+   <h3 aria-level="2">Kontakter</h3>
+   <p class="stat">Hvem dere tenker å spørre som jury og sponsor, når e-posten ble sendt, og hva de svarte. Kontaktene ligger bare i databasen, ikke i repoet eller på den offentlige siden, og bare administratorer ser dem. Endringer står i loggen.</p>
+   ${contacts.length ? html`<div class="scroll" tabindex="0" role="region" aria-label="Kontakter"><table><thead><tr><th>Hvem</th><th>Type</th><th>Status</th><th>Sendt</th><th>Svar</th></tr></thead><tbody>${contacts.map((c) => html`<tr><td>${c.name}${c.person ? html`<br><span class="n">${c.person}</span>` : ""}</td><td>${CONTACT_KINDS[c.kind]}</td><td>${CONTACT_STATUS[c.status]}</td><td>${day(c.sent_at)}</td><td>${day(c.replied_at)}</td></tr>`)}</tbody></table></div>` : html`<p class="n">Ingen kontakter ennå.</p>`}
+  </div>
+  ${groups.map(([label, list]) => html`<div class="panel">
+   <h3 aria-level="2">${label}</h3>
+   <div class="jgrid">${list.map((c) => html`<div class="gcard">
+    <form method="post" action="/admin/kontakter/${c.id}" class="gform" aria-label="Endre ${c.name}">${contactFields(`c-${c.id}`, c)}<div class="acts"><button type="submit" class="btn sm main">Lagre</button></div></form>
+    <p class="n">Sist endret ${day(c.updated_at)} av ${c.updated_by}</p>
+    <form method="post" action="/admin/kontakter/${c.id}/slett"><button type="submit" class="btn sm" aria-label="Slett ${c.name}">Slett</button></form>
+   </div>`)}</div>
+  </div>`)}
+  <form method="post" action="/admin/kontakter" class="panel gform" id="aAddContact" aria-label="Ny kontakt">
+   <h3 aria-level="2">Ny kontakt</h3>
+   ${contactFields("new")}
+   <div class="acts"><button type="submit" class="btn main">Legg til kontakten</button></div>
+  </form>`, msg, info);
 }

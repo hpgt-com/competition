@@ -1,0 +1,64 @@
+// Kontaktene (Admin → Kontakter): legge til, endre status, slette, logg, axe, og at bare administratorer kommer til
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { setup, axe } from "./helpers.mjs";
+
+let env;
+before(async () => { env = await setup(); });
+after(() => env.close());
+
+const as = async (email) => (await env.newContext({ extraHTTPHeaders: { "x-test-admin": email } })).newPage();
+
+test("arrangøren holder oversikt over jury og sponsorer", async () => {
+  const admin = await as("admin@example.com");
+  await admin.goto(`${env.origin}/admin/kontakter`);
+  assert.match(await admin.textContent("main"), /Ingen kontakter ennå/);
+  assert.equal(await admin.locator('#aSide a[href="/admin/kontakter"]').count(), 1, "i menyen");
+
+  const add = admin.locator("#aAddContact");
+  await add.locator('select[name="kind"]').selectOption("jury");
+  await add.locator('input[name="name"]').fill("Harstad Fotoklubb");
+  await add.locator('input[name="email"]').fill("post@hafk.no");
+  await add.getByRole("button", { name: "Legg til kontakten" }).click();
+  await admin.waitForURL(/ok=1/);
+  assert.match(await admin.locator("tbody").textContent(), /Harstad Fotoklubb\s*Jury\s*Planlagt\s*–\s*–/);
+
+  // Sendt, så svar
+  const card = admin.getByRole("form", { name: "Endre Harstad Fotoklubb" });
+  await card.locator('select[name="status"]').selectOption("sendt");
+  await card.locator('textarea[name="note"]').fill("Frist 15. januar");
+  await card.getByRole("button", { name: "Lagre" }).click();
+  await admin.waitForURL(/ok=1/);
+  assert.match(await admin.locator("tbody").textContent(), /Sendt\s*\d+\.\d+\. kl\. \d\d:\d\d\s*–/);
+  await admin.getByRole("form", { name: "Endre Harstad Fotoklubb" }).locator('select[name="status"]').selectOption("ja");
+  await admin.getByRole("form", { name: "Endre Harstad Fotoklubb" }).getByRole("button", { name: "Lagre" }).click();
+  await admin.waitForURL(/ok=1/);
+  assert.match(await admin.locator("tbody").textContent(), /Ja\s*\d+\.\d+\. kl\. \d\d:\d\d\s*\d+\.\d+\. kl\. \d\d:\d\d/);
+  assert.equal(await admin.locator('textarea[name="note"]').first().inputValue(), "Frist 15. januar");
+  assert.deepEqual(await axe(env, "/admin/kontakter", { extraHTTPHeaders: { "x-test-admin": "admin@example.com" } }), []);
+
+  // Ugyldig e-post avvises
+  await add.locator('input[name="name"]').fill("Feil");
+  await add.locator('input[name="email"]').fill("ikke-en-adresse@");
+  await admin.evaluate(() => document.querySelector('#aAddContact input[name="email"]').setAttribute("type", "text"));
+  await add.getByRole("button", { name: "Legg til kontakten" }).click();
+  await admin.waitForURL(/feil=/);
+  assert.match(decodeURIComponent(admin.url()), /Ugyldig e-postadresse/);
+
+  // Andre slipper ikke til
+  const stranger = await as("ukjent@example.com");
+  assert.equal((await stranger.goto(`${env.origin}/admin/kontakter`)).status(), 403);
+  const res = await stranger.context().request.post(`${env.origin}/admin/kontakter`, { form: { kind: "jury", status: "planlagt", name: "X" }, headers: { origin: env.origin }, maxRedirects: 0 });
+  assert.equal(res.status(), 403);
+  const anon = await (await env.newContext()).newPage();
+  assert.notEqual((await anon.goto(`${env.origin}/admin/kontakter`)).status(), 200);
+
+  // Slett, og alt står i loggen
+  await admin.goto(`${env.origin}/admin/kontakter`);
+  await admin.getByRole("button", { name: "Slett Harstad Fotoklubb" }).click();
+  await admin.waitForURL(/ok=1/);
+  assert.match(await admin.textContent("main"), /Ingen kontakter ennå/);
+  await admin.goto(`${env.origin}/admin/logg`);
+  const log = await admin.textContent("main");
+  for (const a of ["La til kontakt", "Endret kontakt", "Slettet kontakt"]) assert.match(log, new RegExp(a));
+});
