@@ -32,7 +32,7 @@ import {
 } from "./jury.js";
 import { myVotes, castVote, webTotals } from "./webvote.js";
 import { adminRole, listAdmins, adminCandidates, addAdmin, removeAdmin } from "./admins.js";
-import { parseContactForm, listContacts, createContact, updateContact, deleteContact } from "./contacts.js";
+import { parseContactForm, listContacts, createContact, updateContact, deleteContact, setStep } from "./contacts.js";
 import { osloToUtc } from "../time.js";
 import { audit } from "./audit.js";
 import { CATEGORY_IDS, CATEGORIES } from "../settings.js";
@@ -78,6 +78,7 @@ const ROUTES = [
   ["/admin/kontakter", { GET: adminContacts, POST: adminContactCreate }],
   [/^\/admin\/kontakter\/([0-9a-f-]{36})$/, { POST: adminContactUpdate }],
   [/^\/admin\/kontakter\/([0-9a-f-]{36})\/slett$/, { POST: adminContactDelete }],
+  [/^\/admin\/kontakter\/([0-9a-f-]{36})\/hake$/, { POST: adminContactStep }],
   ["/admin/bidrag", { GET: adminEntries }],
   [/^\/admin\/bidrag\/([0-9a-f-]{36})$/, { POST: adminDecide }],
   [/^\/admin\/bidrag\/([0-9a-f-]{36})\/fil$/, { GET: adminFile }],
@@ -579,6 +580,13 @@ async function adminContactUpdate(request, env, id) {
   const parsed = parseContactForm(form);
   if (parsed.error) return redirect(env, `/admin/kontakter?feil=${encodeURIComponent(parsed.error)}`);
   const r = await updateContact(env, admin, id, parsed.value);
+  return redirect(env, r.error ? `/admin/kontakter?feil=${encodeURIComponent(r.error)}` : "/admin/kontakter?ok=1");
+}
+
+async function adminContactStep(request, env, id) {
+  const { admin, form, response } = await adminForm(request, env);
+  if (response) return response;
+  const r = await setStep(env, admin, id, String(form.get("step") ?? ""), form.get("on") === "1");
   return redirect(env, r.error ? `/admin/kontakter?feil=${encodeURIComponent(r.error)}` : "/admin/kontakter?ok=1");
 }
 

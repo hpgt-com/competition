@@ -6,7 +6,7 @@ import { TEST_PHASES, phaseInstant, utcToOslo } from "../time.js";
 import { formatBytes } from "../file-rules.js";
 import { STATUS_TEXT } from "./participant.js";
 import { shortDate } from "./jury.js";
-import { CONTACT_KINDS, CONTACT_STATUS } from "../contacts.js";
+import { CONTACT_KINDS, CONTACT_STATUS, CONTACT_STEPS, stepDone } from "../contacts.js";
 
 const catName = (id) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
 const dims = (e) => [e.width && e.height ? `${e.width}×${e.height}` : "", typeof e.duration === "number" ? `${Math.round(e.duration)} s` : ""].filter(Boolean).join(", ");
@@ -316,12 +316,19 @@ function contactFields(prefix, c = {}) {
 
 export function renderAdminContacts({ contacts, msg = null }, info) {
   const day = (iso) => (iso ? shortDate(iso) : "–");
+  // Én knapp per hake: trykket betyr krysset av, og datoen står under. «–» der haken ikke gjelder typen.
+  const tick = (c, step, at) => {
+    const def = CONTACT_STEPS[step];
+    if (!def.kinds.includes(c.kind)) return "–";
+    const done = stepDone(c, step);
+    return html`<form method="post" action="/admin/kontakter/${c.id}/hake" class="tick"><input type="hidden" name="step" value="${step}"><input type="hidden" name="on" value="${done ? "0" : "1"}"><button type="submit" class="btn sm${done ? " main" : ""}" aria-pressed="${done ? "true" : "false"}" aria-label="${def.label}: ${c.name}">${done ? "✓ " : ""}${def.label}</button>${done && at ? html`<br><span class="n">${day(at)}</span>` : ""}</form>`;
+  };
   const groups = Object.entries(CONTACT_KINDS).map(([kind, label]) => [label, contacts.filter((c) => c.kind === kind)]).filter(([, list]) => list.length);
   return adminPage("/admin/kontakter", html`
   <div class="panel">
    <h3 aria-level="2">Kontakter</h3>
-   <p class="stat">Hvem dere tenker å spørre som jury og sponsor, når e-posten ble sendt, og hva de svarte. Kontaktene ligger bare i databasen, ikke i repoet eller på den offentlige siden, og bare administratorer ser dem. Endringer står i loggen.</p>
-   ${contacts.length ? html`<div class="scroll" tabindex="0" role="region" aria-label="Kontakter"><table><thead><tr><th>Hvem</th><th>Type</th><th>Status</th><th>Sendt</th><th>Svar</th></tr></thead><tbody>${contacts.map((c) => html`<tr><td>${c.name}${c.person ? html`<br><span class="n">${c.person}</span>` : ""}</td><td>${CONTACT_KINDS[c.kind]}</td><td>${CONTACT_STATUS[c.status]}</td><td>${day(c.sent_at)}</td><td>${day(c.replied_at)}</td></tr>`)}</tbody></table></div>` : html`<p class="n">Ingen kontakter ennå.</p>`}
+   <p class="stat">Hvem dere tenker å spørre som jury og sponsor. Trykk på et steg for å krysse det av, og trykk igjen for å fjerne haken. Datoen settes når dere krysser av. Kontaktene ligger bare i databasen, ikke i repoet eller på den offentlige siden, og bare administratorer ser dem. Endringer står i loggen.</p>
+   ${contacts.length ? html`<div class="scroll" tabindex="0" role="region" aria-label="Kontakter"><table><thead><tr><th>Hvem</th><th>Type</th><th>Spurt</th><th>Svar</th><th>Logo</th><th>Premie avtalt</th><th>Premie mottatt</th></tr></thead><tbody>${contacts.map((c) => html`<tr><td>${c.name}${c.person ? html`<br><span class="n">${c.person}</span>` : ""}</td><td>${CONTACT_KINDS[c.kind]}</td><td>${tick(c, "spurt", c.sent_at)}</td><td>${tick(c, "ja", c.status === "ja" && c.replied_at)} ${tick(c, "nei", c.status === "nei" && c.replied_at)}${c.status === "ingen" ? html`<br><span class="n">Ikke svart</span>` : ""}</td><td>${tick(c, "logo", c.logo_at)}</td><td>${tick(c, "avtalt", c.prize_agreed_at)}</td><td>${tick(c, "mottatt", c.prize_received_at)}</td></tr>`)}</tbody></table></div>` : html`<p class="n">Ingen kontakter ennå.</p>`}
   </div>
   ${groups.map(([label, list]) => html`<div class="panel">
    <h3 aria-level="2">${label}</h3>

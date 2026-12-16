@@ -3,9 +3,9 @@
 import { audit } from "./audit.js";
 import { normalizeEmail } from "./auth.js";
 
-import { CONTACT_KINDS, CONTACT_STATUS } from "../contacts.js";
+import { CONTACT_KINDS, CONTACT_STATUS, CONTACT_STEPS, stepDone } from "../contacts.js";
 
-export { CONTACT_KINDS, CONTACT_STATUS };
+export { CONTACT_KINDS, CONTACT_STATUS, CONTACT_STEPS };
 
 const clean = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 const cleanNote = (v) => String(v ?? "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, 1000);
@@ -62,5 +62,33 @@ export async function deleteContact(env, admin, id) {
   const row = await env.DB.prepare("DELETE FROM contacts WHERE id = ? RETURNING name").bind(id).first();
   if (!row) return { error: "Fant ikke kontakten" };
   await audit(env, admin.email, "Slettet kontakt", id, row.name);
+  return { ok: true };
+}
+
+// Én hake krysses av eller fjernes. «on» er ønsket tilstand, så et dobbeltklikk eller en gammel fane gjør ingen skade.
+// Spurt av: tilbake til planlagt. Ja eller Nei av: tilbake til sendt.
+export function stepStatus(status, step, on) {
+  if (step === "spurt") return on ? (status === "planlagt" ? "sendt" : status) : "planlagt";
+  if (step === "ja" || step === "nei") return on ? step : status === step ? "sendt" : status;
+  return status;
+}
+
+export async function setStep(env, admin, id, step, on, now = new Date().toISOString()) {
+  if (!Object.hasOwn(CONTACT_STEPS, step)) return { error: "Ukjent hake" };
+  const prev = await env.DB.prepare("SELECT * FROM contacts WHERE id = ?").bind(id).first();
+  if (!prev) return { error: "Fant ikke kontakten" };
+  const def = CONTACT_STEPS[step];
+  if (!def.kinds.includes(prev.kind)) return { error: "Haken gjelder ikke denne typen kontakt" };
+  if (stepDone(prev, step) === on) return { ok: true };
+  if (def.column) {
+    await env.DB.prepare(`UPDATE contacts SET ${def.column} = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), updated_by = ? WHERE id = ?`)
+      .bind(on ? now : null, admin.email, id).run();
+  } else {
+    const status = stepStatus(prev.status, step, on);
+    const s = stamps(status, prev, now);
+    await env.DB.prepare("UPDATE contacts SET status = ?, sent_at = ?, replied_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), updated_by = ? WHERE id = ?")
+      .bind(status, s.sent_at, s.replied_at, admin.email, id).run();
+  }
+  await audit(env, admin.email, "Endret kontakt", id, `${prev.name}: ${def.label} ${on ? "krysset av" : "fjernet"}`);
   return { ok: true };
 }

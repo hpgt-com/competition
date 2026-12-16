@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { parseContactForm, stamps, listContacts, createContact, updateContact, deleteContact } from "../src/worker/contacts.js";
+import { parseContactForm, stamps, listContacts, createContact, updateContact, deleteContact, stepStatus, setStep } from "../src/worker/contacts.js";
 
 function env() {
   const db = new DatabaseSync(":memory:");
@@ -59,4 +59,42 @@ test("legge til, endre og slette, med logg", async () => {
   assert.equal((await listContacts(e)).length, 0);
   const log = e.db.prepare("SELECT action, details FROM audit_log ORDER BY id").all().map((r) => `${r.action}: ${r.details}`);
   assert.deepEqual(log, ["La til kontakt: Harstad Tidende: Planlagt", "Endret kontakt: Harstad Tidende: Sendt", "Endret kontakt: Harstad Tidende: Ja", "Slettet kontakt: Harstad Tidende"]);
+});
+
+test("hakene styrer statusen: spurt, ja og nei", () => {
+  assert.equal(stepStatus("planlagt", "spurt", true), "sendt");
+  assert.equal(stepStatus("ja", "spurt", true), "ja", "spurt beholder svaret");
+  assert.equal(stepStatus("ja", "spurt", false), "planlagt");
+  assert.equal(stepStatus("planlagt", "ja", true), "ja");
+  assert.equal(stepStatus("ja", "ja", false), "sendt");
+  assert.equal(stepStatus("nei", "ja", false), "nei", "fjerne ja rører ikke et nei");
+  assert.equal(stepStatus("ja", "nei", true), "nei");
+  assert.equal(stepStatus("sendt", "logo", true), "sendt");
+});
+
+test("hakene: dato, bare for riktig type, og logg", async () => {
+  const e = env();
+  const now = "2026-12-16T18:00:00.000Z";
+  const s = await createContact(e, admin, { kind: "sponsor", status: "planlagt", name: "Madsen Luftsport", person: "", email: "", note: "" });
+  const j = await createContact(e, admin, { kind: "jury", status: "planlagt", name: "Harstad Fotoklubb", person: "", email: "", note: "" });
+  const get = (id) => e.db.prepare("SELECT * FROM contacts WHERE id = ?").get(id);
+  assert.deepEqual(await setStep(e, admin, s, "ja", true, now), { ok: true });
+  assert.equal(get(s).status, "ja");
+  assert.equal(get(s).sent_at, now, "et ja betyr at de er spurt");
+  assert.equal(get(s).replied_at, now);
+  await setStep(e, admin, s, "mottatt", true, now);
+  assert.equal(get(s).prize_received_at, now);
+  await setStep(e, admin, s, "mottatt", true, "2027-01-01T00:00:00.000Z");
+  assert.equal(get(s).prize_received_at, now, "samme hake to ganger endrer ingenting");
+  await setStep(e, admin, s, "mottatt", false, now);
+  assert.equal(get(s).prize_received_at, null);
+  await setStep(e, admin, s, "spurt", false, now);
+  assert.deepEqual([get(s).status, get(s).sent_at, get(s).replied_at], ["planlagt", null, null]);
+  assert.deepEqual(await setStep(e, admin, j, "avtalt", true, now), { error: "Haken gjelder ikke denne typen kontakt" });
+  assert.deepEqual(await setStep(e, admin, j, "toString", true, now), { error: "Ukjent hake" });
+  assert.deepEqual(await setStep(e, admin, "00000000-0000-0000-0000-000000000000", "logo", true, now), { error: "Fant ikke kontakten" });
+  await setStep(e, admin, j, "logo", true, now);
+  assert.equal(get(j).logo_at, now);
+  const log = e.db.prepare("SELECT details FROM audit_log WHERE action = 'Endret kontakt' ORDER BY id").all().map((r) => r.details);
+  assert.deepEqual(log, ["Madsen Luftsport: Ja krysset av", "Madsen Luftsport: Premie mottatt krysset av", "Madsen Luftsport: Premie mottatt fjernet", "Madsen Luftsport: Spurt fjernet", "Harstad Fotoklubb: Logo mottatt krysset av"]);
 });
