@@ -12,7 +12,7 @@ import { renderHome } from "../pages/home.js";
 import { renderPrivacy, privacyTitle } from "../pages/privacy.js";
 import { renderLogin, renderLinkSent, renderConfirmLogin, renderLoginFailed, renderGoogleFailed, renderMine, renderLogout } from "../pages/participant.js";
 import { arrPhase } from "../pages/arr.js";
-import { renderAdminHome, renderAdminTilgang, renderAdminContacts, renderAdminEntries, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm, renderAdminPublish, renderPublishPreview, renderAdminYear } from "../pages/admin.js";
+import { renderAdminHome, renderAdminTilgang, renderAdminContacts, renderAdminEntries, renderAdminMembers, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm, renderAdminPublish, renderPublishPreview, renderAdminYear } from "../pages/admin.js";
 import { buildPage, pagePath, mediaDir } from "../publish.js";
 import { renderPreview } from "../preview.js";
 import { publicationData, parseInclude } from "./publication.js";
@@ -35,6 +35,7 @@ import { myVotes, castVote, webTotals } from "./webvote.js";
 import { adminRole, listAdmins, adminCandidates, addAdmin, removeAdmin } from "./admins.js";
 import { parseContactForm, listContacts, createContact, updateContact, deleteContact, setStep } from "./contacts.js";
 import { osloToUtc } from "../time.js";
+import { memberInfo, lookupMembers, cleanMembers, replaceMembers, deleteMembers, autoApprovable, joinedBy } from "./members.js";
 import { audit } from "./audit.js";
 import { CATEGORY_IDS, CATEGORIES } from "../settings.js";
 import { json, htmlPage, redirect, sameOrigin, readJson, readForm, sessionCookie, testMode, headers, getCookie, clientIp, clock, appNow } from "./http.js";
@@ -82,6 +83,9 @@ const ROUTES = [
   [/^\/admin\/kontakter\/([0-9a-f-]{36})\/slett$/, { POST: adminContactDelete }],
   [/^\/admin\/kontakter\/([0-9a-f-]{36})\/hake$/, { POST: adminContactStep }],
   ["/admin/bidrag", { GET: adminEntries }],
+  ["/admin/medlemmer", { GET: adminMembers }],
+  ["/admin/medlemmer/slett", { POST: adminMembersDelete }],
+  ["/api/admin/members", { POST: apiMembersUpload }],
   [/^\/admin\/bidrag\/([0-9a-f-]{36})$/, { POST: adminDecide }],
   [/^\/admin\/bidrag\/([0-9a-f-]{36})\/fil$/, { GET: adminFile }],
   ["/admin/jury", { GET: adminJury, POST: adminJuryCreate }],
@@ -155,7 +159,7 @@ export default {
 };
 
 const view = (env, request, title, body, opts = {}) =>
-  htmlPage(env, request, page({ title, body, path: opts.path ?? new URL(request.url).pathname, noindex: opts.noindex, arr: opts.arr, description: opts.description }), opts);
+  htmlPage(env, request, page({ title, body, path: opts.path ?? new URL(request.url).pathname, noindex: opts.noindex, arr: opts.arr, description: opts.description, tour: env.ENVIRONMENT === "staging" }), opts);
 
 // Arrangørsidene (Admin og Kåring): antallene i menyen og fasen i overskriften
 async function arrInfo(env, request) {
@@ -439,12 +443,39 @@ async function minePage(request, env) {
   const counts = {};
   for (const id of CATEGORY_IDS) counts[id] = await activeCount(env, user.id, id);
   const resume = p.get("fortsett");
-  return view(env, request, "Send inn bidrag", renderMine(settings, user, await listOwnEntries(env, user), {
+  const own = await listOwnEntries(env, user);
+  return view(env, request, "Send inn bidrag", renderMine(settings, user, own, {
+    feedback: await ownFeedback(env, request, settings, own),
     closed: deadlinePassed(settings, appNow(env, request, settings)),
     msg,
     counts,
     resume: /^[0-9a-f-]{36}$/.test(resume ?? "") ? resume : null,
   }));
+}
+
+// Etter kåringen i en kategori: plassen, poengene og juryens begrunnelser for deltakerens egne bidrag (beslutning
+// 0009). Ingenting vises før kategorien er ferdig kåret, så resultatet er hemmelig til da.
+async function ownFeedback(env, request, settings, own) {
+  const approved = own.filter((e) => e.status === "approved");
+  if (!approved.length || appNow(env, request, settings) < osloToUtc(`${settings.eventDate}T00:00`)) return {};
+  const all = await room(env).allResults().catch(() => ({}));
+  const out = {};
+  for (const e of approved) {
+    const r = all[e.category];
+    if (!r || r.phase !== "done") continue;
+    const i = r.result.rows.findIndex((row) => row.id === e.id);
+    if (i < 0) continue;
+    out[e.id] = { place: i + 1, of: r.result.rows.length, total: r.result.rows[i].total, reasons: [] };
+  }
+  const ids = Object.keys(out);
+  if (ids.length) {
+    const { results } = await env.DB.prepare(
+      `SELECT s.entry_id, g.name, s.reason FROM jury_scores s JOIN jury_groups g ON g.id = s.group_id
+       WHERE s.entry_id IN (${ids.map(() => "?").join(",")}) AND s.inhabil = 0 AND s.reason != '' ORDER BY g.created_at`,
+    ).bind(...ids).all();
+    for (const row of results) out[row.entry_id].reasons.push({ group: row.name, text: row.reason });
+  }
+  return out;
 }
 
 // Den gamle adressen for skjemaet
@@ -529,6 +560,7 @@ async function apiComplete(request, env, id) {
   const { user, entry, response } = await ownUploading(request, env, id);
   if (response) return response;
   const r = await completeUpload(env, user, entry);
+  if (!r.error) await autoApprove(env, request, [entry.id]);
   return json(env, r.status, r.error ? { error: r.error } : { ok: true });
 }
 
@@ -634,7 +666,49 @@ async function adminEntries(request, env) {
   const p = new URL(request.url).searchParams;
   const msg = p.get("ok") ? { kind: "ok", text: "Lagret." } : p.get("feil") ? { kind: "error", text: p.get("feil").slice(0, 200) } : null;
   const info = await arrInfo(env, request);
-  return arrView(env, request, "Bidrag", renderAdminEntries(admin, await listAllEntries(env), msg, info), info);
+  const entries = await listAllEntries(env);
+  const members = await memberInfo(env);
+  const rows = members.count ? await lookupMembers(env, entries.map((e) => e.user_email)) : new Map();
+  return arrView(env, request, "Bidrag", renderAdminEntries(admin, entries, msg, info, { count: members.count, rows }), info);
+}
+
+// Bidrag fra medlemmer i medlemslisten godkjennes automatisk (beslutning 0009). Loggført og med e-post som når en
+// administrator godkjenner, med «medlemslisten» som den som godkjente.
+async function autoApprove(env, request, ids = null) {
+  const { settings } = await loadSettings(env);
+  const ok = await autoApprovable(env, settings, ids);
+  for (const id of ok) await decideEntry(env, request, { email: "medlemslisten" }, id, "approve");
+  return ok.length;
+}
+
+async function adminMembers(request, env) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  const info = await arrInfo(env, request);
+  const p = new URL(request.url).searchParams;
+  const n = Number(p.get("godkjent"));
+  const msg = p.has("lastet") ? { kind: "ok", text: `Medlemslisten er lastet opp med ${Number(p.get("lastet")) || 0} medlemmer.${n ? ` ${n} bidrag som ventet, ble godkjent automatisk.` : ""}` } : adminMsg(request);
+  return arrView(env, request, "Medlemsliste", renderAdminMembers({ members: await memberInfo(env), settings: info.settings, joinedBy: joinedBy(info.settings), msg }, info), info);
+}
+
+async function apiMembersUpload(request, env) {
+  if (!sameOrigin(request)) return json(env, 403, { error: "origin" });
+  const { admin, response } = await requireAdmin(request, env);
+  if (response) return response;
+  const body = await readJson(request, 1_000_000);
+  if (body.error) return json(env, body.error, { error: "body" });
+  const r = cleanMembers(body.value?.members);
+  if (r.error) return json(env, 400, { error: r.error });
+  await replaceMembers(env, admin, r.members);
+  const approved = await autoApprove(env, request);
+  return json(env, 200, { ok: true, count: r.members.length, approved });
+}
+
+async function adminMembersDelete(request, env) {
+  const { admin, response } = await adminForm(request, env);
+  if (response) return response;
+  await deleteMembers(env, admin);
+  return redirect(env, "/admin/medlemmer?ok=1");
 }
 
 async function adminDecide(request, env, id) {

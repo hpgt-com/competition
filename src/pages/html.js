@@ -44,7 +44,25 @@ const NAV = [
 // Hele siden, med samme oppbygging og stilark som de statiske sidene i public/
 // arr: arrangørsidene (Admin og Kåring) får menyen for arrangøren (src/pages/arr.js) i stedet for lenkene i toppen.
 // Verdien er antallene i menyen: { pending, groups, delivered }.
-export function page({ title, description = "", body, noindex = false, path = "", bare = false, arr = null }) {
+// Testløypen i testmiljøet (beslutning 0009): stegene i hele kjeden, fra innsending til publisering, med lenker. Bare
+// når ENVIRONMENT er staging, aldri i drift. Virker uten JavaScript (details).
+const TOUR = [
+  ["/delta", "Send inn et bidrag som deltaker"],
+  ["/admin/medlemmer", "Last opp en medlemsliste (valgfritt)"],
+  ["/admin/bidrag", "Godkjenn bidraget i Admin"],
+  ["/admin/jury", "Sett opp en jurygruppe"],
+  ["/admin/innstillinger#aTestPhase", "Bytt testfase til «Juryene vurderer»"],
+  ["/jury", "Vurder bidragene som jury"],
+  ["/stem-nett", "Stem på nett"],
+  ["/admin/innstillinger#aTestPhase", "Bytt testfase til «Kåringen»"],
+  ["/skjerm", "Åpne storskjermen i et eget vindu"],
+  ["/kontroll", "Kjør kåringen fra Kåring"],
+  ["/stem", "Stem i salen med mobilen"],
+  ["/admin/publiser", "Publiser resultatene på hpgt.com"],
+];
+const tourBox = () => html`<details class="tour" id="tour"><summary>Testløype</summary><p>Testmiljøet. Følg stegene for å prøve hele kjeden. Alt her er testdata.</p><ol>${TOUR.map(([href, label]) => html`<li><a href="${href}">${label}</a></li>`)}</ol></details>`;
+
+export function page({ title, description = "", body, noindex = false, path = "", bare = false, arr = null, tour = false }) {
   // bare: storskjermen, uten meny og bunntekst
   if (bare) {
     return html`<!doctype html>
@@ -58,6 +76,7 @@ export function page({ title, description = "", body, noindex = false, path = ""
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="stylesheet" href="/assets/screen.css">
+  <link rel="stylesheet" href="/assets/design.css">
 </head>
 <body>
   <main id="main">
@@ -88,6 +107,7 @@ ${body}
   <main id="main">
 ${body}
   </main>
+  ${tour ? tourBox() : ""}
   <footer class="site-footer">
     <a href="/meld-fra${path && path !== "/meld-fra" ? html`?side=${path}` : ""}">Meld fra om feil, forslag eller sikkerhetsproblemer</a>
   </footer>

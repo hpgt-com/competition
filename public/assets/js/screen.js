@@ -255,7 +255,12 @@ function renderOverlay(v) {
     $("ovWhy").replaceChildren(...v.reason.texts.filter((t) => t.text).map((t) => el("div", { class: "gw" }, el("b", { text: t.group }), `«${t.text}»`)));
     $("ovSoon").textContent = "Poengene kommer …";
   }
-  $("ovSide").replaceChildren();
+  // Under presentasjonen står QR-koden og koden for salen i hjørnet, så salen kan gjøre klar mobilen (beslutning 0009)
+  const sk = show && v.hallCode ? `q${v.hallCode}` : "";
+  if ($("ovSide").dataset.k !== sk) {
+    $("ovSide").dataset.k = sk;
+    $("ovSide").replaceChildren(...(sk ? [el("div", { class: "qrc" }, el("img", { src: `/skjerm/qr.svg?k=${v.hallCode}`, alt: "QR-kode til stemmesiden" }), el("span", {}, "Stem snart", el("br"), el("b", { text: fmtHall(v.hallCode) })))] : []));
+  }
   const key = `${e.id}|${mode}`;
   if (ovKey === key) return;
   ovKey = key;
@@ -358,6 +363,14 @@ function renderBoard(v) {
   });
 }
 
+// Premiene for en plass: flere skilles med «+» (innstillingene), og sponsoren står i parentes. Hovedpremien vises som
+// før, de andre i mindre skrift under (beslutning 0009).
+function prizeEls(prize) {
+  const parts = String(prize || "").split(/\s+\+\s+/).map((x) => x.trim()).filter(Boolean);
+  if (!parts.length) return [];
+  return [el("span", { class: "pz", text: parts[0] }), ...(parts.length > 1 ? [el("span", { class: "pz2", text: `+ ${parts.slice(1).join(" + ")}` })] : [])];
+}
+
 let podKey = "";
 let podPrev = 0;
 function renderPodium(v) {
@@ -375,7 +388,7 @@ function renderPodium(v) {
     const on = shown(pl);
     const fresh = on && pod > prev && pl === mx - pod + 1;
     const prize = v.prizes[pl - 1];
-    const inner = on ? [el("div", { class: "pt" }, thumb(r)), el("h4", { text: r.title }), el("span", { class: "pb", text: r.by }), el("span", { class: "pp", text: `${ptxt(r.total)} poeng` }), ...(prize ? [el("span", { class: "pz", text: prize })] : [])] : [];
+    const inner = on ? [el("div", { class: "pt" }, thumb(r)), el("h4", { text: r.title }), el("span", { class: "pb", text: r.by }), el("span", { class: "pp", text: `${ptxt(r.total)} poeng` }), ...prizeEls(prize)] : [];
     return el("div", { class: `pod p${pl} ${on ? (fresh ? "on lit" : "lit") : "off"} ${pl === 1 && pod >= mx ? "full" : ""}`, "data-pl": String(pl) }, el("div", { class: "pcard" }, ...inner), el("div", { class: "pblock", text: String(pl) }));
   }));
   if (pod > prev) {
@@ -384,7 +397,11 @@ function renderPodium(v) {
       const rc = document.querySelector(`.pod[data-pl="${pl}"] .pt`)?.getBoundingClientRect();
       const x = rc ? rc.left + rc.width / 2 : innerWidth / 2;
       if (pl === 1) celebrate(x);
-      else firework(x, rc ? rc.top : innerHeight * 0.3, pl === 2 ? "#e6eaf2" : "#e9a56f");
+      else {
+        // Konfetti på hver plass, mest på vinneren (beslutning 0009)
+        firework(x, rc ? rc.top : innerHeight * 0.3, pl === 2 ? "#e6eaf2" : "#e9a56f");
+        burst(pl === 2 ? 90 : 60);
+      }
     });
   }
 }
@@ -406,7 +423,8 @@ function renderAll(v) {
       m.style.background = MED[i];
       return el("div", { class: "awrow" }, m, el("span", { class: "t" }, thumb(r)), el("span", {}, el("b", { text: r.title }), el("small", { text: r.by })), el("span", { class: "s", text: ptxt(r.total) }));
     })))));
-  const givers = [...new Set(Object.values(v.allPrizes).flat().map((x) => String(x || "").match(/\bfra\s+(.+)$/i)?.[1]?.trim()).filter(Boolean))];
+  // Premiegiverne: sponsoren i parentes bak premien (beslutning 0009), eller «… fra X» som før
+  const givers = [...new Set(Object.values(v.allPrizes).flat().flatMap((x) => [...String(x || "").matchAll(/\(([^)]+)\)/g)].map((m) => m[1].trim()).concat(String(x || "").match(/\bfra\s+([^()+]+)$/i)?.[1]?.trim() ?? [])).filter(Boolean))];
   const lines = [];
   if (allDone && v.juries.length) lines.push([`Takk til ${v.juries.length > 1 ? "juryene" : "juryen"}: `, v.juries]);
   if (allDone && givers.length) lines.push(["Takk til premiegiverne: ", givers]);

@@ -92,3 +92,30 @@ body.pub input,body.pub select,body.pub textarea{background:#0f0918;border-color
 .home .sponsors{display:flex;flex-wrap:wrap;gap:10px}
 .home .sponsors span{padding:10px 18px;border-radius:14px;background:rgba(240,235,247,.08);font:800 22px "Barlow Condensed",sans-serif}
 @media(prefers-reduced-motion:reduce){.home *{transition:none!important;animation:none!important}}
+
+/* ---- Storskjermen: flere premier på samme plass (beslutning 0009) ---- */
+.pcard .pz2{font-size:13px;color:#ffd678;opacity:.9;justify-self:center;text-align:center}
+.ovside .qrc{display:flex;gap:12px;align-items:center;color:#cdbfe0;font-size:15px;line-height:1.25;text-align:left}
+.ovside .qrc img{width:84px;height:84px;background:#fff;border-radius:8px;padding:5px;display:block}
+.ovside .qrc b{font:800 26px "Barlow Condensed",sans-serif;color:#c9a6ff;letter-spacing:.02em}
+@media(max-width:760px){.ovside .qrc img{width:60px;height:60px}}
+
+/* ---- Admin: medlemskapet til den som sendte inn (beslutning 0009) ---- */
+.mchip{margin:4px 0;font-size:14px;font-weight:600}
+.mchip.ok{color:var(--ok,#1f8a5b)}
+.mchip.warn{color:var(--warn,#b4380f)}
+.it a:has(img){display:block;width:100%;height:100%}
+
+/* ---- Mine bidrag: plassen og juryens begrunnelse etter kåringen (beslutning 0009) ---- */
+.it .fb{margin:6px 0;padding:10px 12px;border-radius:12px;background:rgba(201,166,255,.1);border:1px solid rgba(201,166,255,.3)}
+.it .fb p{margin:0}.it .fb p+p{margin-top:4px}
+.it .fb .fbw{color:var(--mut)}.it .fb .fbw span{font-weight:700;color:var(--ink)}
+
+/* ---- Testløypen, bare i testmiljøet (beslutning 0009) ---- */
+.tour{position:fixed;right:16px;bottom:16px;z-index:20;max-width:min(360px,calc(100vw - 32px));background:#fff;color:#1c1230;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:4px 16px;font-size:15px}
+.tour summary{font-weight:800;min-height:44px;display:flex;align-items:center}
+.tour[open]{padding-bottom:12px}
+.tour p{margin:0 0 6px;color:#5e5573}
+.tour ol{margin:0;padding-left:20px;display:grid;gap:4px;max-height:50vh;overflow:auto}
+.tour a{color:#4b1f7a}
+@media print{.tour{display:none}}
