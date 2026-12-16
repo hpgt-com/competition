@@ -4,14 +4,14 @@
 //    er ikke med. Den inneholder personopplysninger og lastes bare ned av administratorene.
 //  - Gjenoppretting går bare inn i en tom database, så den aldri kan endre poeng eller stemmer som er låst.
 //  - Personopplysningene slettes når fristen i innstillingene (deleteAfterDays etter kåringen) er passert: av den
-//    daglige kjøringen (scheduled) eller av en administrator. E-postadresser, innlogginger, stemmelogg og originalfiler slettes.
+//    daglige kjøringen (scheduled) eller av en administrator. E-postadresser, medlemslisten, innlogginger, stemmelogg og originalfiler slettes.
 //    Navn, titler og resultatene blir stående, fordi de er publisert.
 //  - Nullstilling til neste år krever at personopplysningene er slettet.
 import { addDays, mergeSettings, SETTINGS_KEY } from "../settings.js";
 import { osloEndOfDay } from "../time.js";
 import { audit } from "./audit.js";
 
-export const BACKUP_TABLES = ["settings", "users", "entries", "jury_groups", "jury_scores", "web_votes", "hall_tallies", "audit_log"];
+export const BACKUP_TABLES = ["settings", "users", "entries", "jury_groups", "jury_scores", "web_votes", "hall_tallies", "audit_log", "members"];
 const WIPED_KEY = "wiped_at";
 
 export async function backup(env) {
@@ -90,6 +90,7 @@ export async function wipePersonalData(env, actor) {
     db.prepare("DELETE FROM oauth_states"),
     db.prepare("DELETE FROM sessions"),
     db.prepare("DELETE FROM web_votes"),
+    db.prepare("DELETE FROM members"),
     db.prepare("DELETE FROM entry_parts"),
     db.prepare("UPDATE users SET email = 'slettet-' || id || '@invalid'"),
     db.prepare("UPDATE jury_groups SET email = ''"),

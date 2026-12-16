@@ -7,6 +7,7 @@ import { formatBytes } from "../file-rules.js";
 import { STATUS_TEXT } from "./participant.js";
 import { shortDate } from "./jury.js";
 import { CONTACT_KINDS, CONTACT_STATUS, CONTACT_STEPS, stepDone } from "../contacts.js";
+import { memberState } from "../members.js";
 
 const catName = (id) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
 const dims = (e) => [e.width && e.height ? `${e.width}×${e.height}` : "", typeof e.duration === "number" ? `${Math.round(e.duration)} s` : ""].filter(Boolean).join(", ");
@@ -23,20 +24,32 @@ function adminPage(path, body, msg, info) {
 </section>`;
 }
 
-export function renderAdminEntries(admin, entries, msg, info) {
+// Medlemskapet til den som sendte inn, fra medlemslisten (beslutning 0009)
+function memberChip(e, members, settings) {
+  if (!members?.count) return "";
+  const m = memberState(members.count, members.rows.get(String(e.user_email).toLowerCase()), settings);
+  if (m.state === "match") return html`<p class="mchip ok">✓ Medlem: e-posten er i medlemslisten${e.decided_by === "medlemslisten" ? ", godkjent automatisk" : ""}</p>`;
+  if (m.state === "late") return html`<p class="mchip warn">! Meldt inn ${m.joined ? formatDate(m.joined) : "uten dato"}, etter ${formatDate(m.by)}. Sjekk i Min idrett.</p>`;
+  return html`<p class="mchip warn">! E-posten er ikke i medlemslisten. Sjekk medlemskapet i Min idrett før du godkjenner.</p>`;
+}
+
+export function renderAdminEntries(admin, entries, msg, info, members = null) {
   const counts = Object.fromEntries(["pending", "approved", "rejected"].map((s) => [s, entries.filter((e) => e.status === s).length]));
+  const order = { pending: 0, approved: 1, rejected: 2 };
   return adminPage("/admin/bidrag", html`
   <div class="panel">
    <h3 aria-level="2">Til godkjenning (${counts.pending})</h3>
    <p class="stat">Innlogget som ${admin.email}. ${counts.pending} venter, ${counts.approved} godkjent, ${counts.rejected} avvist.</p>
+   <p class="stat">${members?.count ? html`Medlemslisten har ${members.count} medlemmer. Bidrag fra dem godkjennes automatisk.` : html`Ingen medlemsliste ennå. <a href="/admin/medlemmer">Last opp medlemslisten</a>, så godkjennes bidrag fra medlemmer automatisk.`}</p>
   </div>
   ${CATEGORIES.map((c) => {
-    const list = entries.filter((e) => e.category === c.id);
+    const list = entries.filter((e) => e.category === c.id).sort((a, b) => order[a.status] - order[b.status]);
     return html`<div class="panel">
    <h3 aria-level="2">${c.name} (${list.length})</h3>
-   ${list.length ? list.map((e) => html`<div class="it"><span>${e.file_type?.startsWith("image/") ? html`<img src="/admin/bidrag/${e.id}/fil?vis=1" alt="" loading="lazy">` : ""}</span><div>
+   ${list.length ? list.map((e) => html`<div class="it"><span>${e.file_type?.startsWith("image/") ? html`<a href="/admin/bidrag/${e.id}/fil?vis=1" target="_blank" rel="noopener" title="Se bildet i full størrelse"><img src="/admin/bidrag/${e.id}/fil?vis=1" alt="Se «${e.title}» i full størrelse" loading="lazy"></a>` : ""}</span><div>
      <h3 aria-level="3">${e.title}</h3>
      <p>${e.user_name || "(uten navn)"} · ${e.user_email} · <b>${STATUS_TEXT[e.status]}</b>${e.decided_by ? html` av ${e.decided_by}` : ""}</p>
+     ${memberChip(e, members, info?.settings)}
      ${e.description ? html`<p>${e.description}</p>` : ""}
      <p><a href="/admin/bidrag/${e.id}/fil">Last ned ${e.file_name}</a> (${formatBytes(e.file_size)}${dims(e) ? `, ${dims(e)}` : ""})${e.url ? html` · <a href="${e.url}" rel="noopener noreferrer">Lenke ↗</a>` : ""}</p>
      ${e.status === "rejected" ? html`<p>Begrunnelse: ${e.reject_reason}</p>` : ""}
@@ -50,6 +63,32 @@ export function renderAdminEntries(admin, entries, msg, info) {
 }
 
 export { catName };
+
+// Medlemslisten fra KlubbAdmin (beslutning 0009). Filen leses i nettleseren (public/assets/js/members.js), og bare
+// e-postadressene og innmeldingsdatoene sendes til appen.
+export function renderAdminMembers({ members, settings: s, joinedBy, msg }, info) {
+  return adminPage("/admin/medlemmer", html`
+  <div class="panel">
+   <h3 aria-level="2">${members.count ? `${members.count} medlemmer i listen` : "Ingen medlemsliste ennå"}</h3>
+   <p class="stat">Den som sender inn, må være medlem av HPGT i Min idrett. Last opp en eksport fra KlubbAdmin, så godkjennes bidrag fra e-postadresser i listen automatisk. Er e-posten ikke i listen${joinedBy ? ", eller er innsenderen meldt inn for sent" : ""}, venter bidraget under Bidrag, og dere sjekker medlemskapet i Min idrett og godkjenner for hånd.</p>
+   <p class="stat">Eksporter <b>aktive medlemmer</b> fra KlubbAdmin til Excel eller CSV med feltene <b>E-post</b> og <b>Innmeldingsdato</b> (navn er ikke nødvendig). Last opp listen ved starten av sesongen. En ny liste erstatter den gamle. Listen slettes sammen med de andre personopplysningene.</p>
+   ${members.count ? html`<p class="stat">Lastet opp ${formatDate(members.uploadedAt.slice(0, 10))}.</p>` : ""}
+   <p class="stat">${joinedBy ? html`Innsenderen må ha vært medlem i minst ${s.minMemberMonths} måneder før fristen, altså meldt inn senest ${formatDate(joinedBy)}.` : "Det er ikke satt krav til hvor lenge innsenderen må ha vært medlem."} Kravet endres under <a href="/admin/innstillinger">Innstillinger</a>.</p>
+   <form class="gform" id="mForm">
+    <label class="f" for="mFile">Medlemslisten (Excel eller CSV)<input type="file" id="mFile" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label>
+    <p class="stat" id="mPreview" aria-live="polite"></p>
+    <div class="acts"><button type="submit" class="btn main" id="mSend" disabled>Last opp medlemslisten</button></div>
+    <p class="msg" id="mMsg" role="status"></p>
+   </form>
+   <noscript><p class="msg">Filen leses i nettleseren, så opplastingen trenger JavaScript.</p></noscript>
+  </div>
+  ${members.count ? html`<form method="post" action="/admin/medlemmer/slett" class="panel">
+   <h3 aria-level="2">Slett medlemslisten</h3>
+   <p class="stat">Uten liste godkjennes alle bidrag for hånd. Bidrag som allerede er godkjent, blir stående.</p>
+   <div class="acts"><button type="submit" class="btn">Slett medlemslisten</button></div>
+  </form>` : ""}
+  <script type="module" src="/assets/js/members.js"></script>`, msg, info);
+}
 
 
 
@@ -128,6 +167,7 @@ export function renderAdminSettings({ settings: s, errors = [], msg, info, testP
       ${field("webTo", "Internettstemmingen stenger, og juryene leverer innen", s.webTo, "datetime-local")}
       ${field("eventName", "Hvor kåringen skjer", s.eventName)}
       ${field("maxPerCat", "Maks bidrag per kategori per deltaker", s.maxPerCat, "number", { min: 1, max: 5 })}
+      ${field("minMemberMonths", "Medlem minst antall måneder før fristen (0: ingen krav)", s.minMemberMonths, "number", { min: 0, max: 24 })}
       ${field("contact", "Kontakt for konkurransen (valgfri)", s.contact, "text", { full: true, optional: true, maxlength: 200 })}
      </div>
      <p class="n">Tidspunktene er norsk tid. Brukes i reglene, personvernerklæringen og påmeldingssiden. <a href="/regler">Se reglene</a></p>
@@ -195,6 +235,7 @@ export function settingsFromForm(form, current) {
     eventDate: str("eventDate"),
     eventName: str("eventName"),
     maxPerCat: num("maxPerCat"),
+    minMemberMonths: num("minMemberMonths"),
     maxVideoMB: num("maxVideoMB"),
     maxImageMB: num("maxImageMB"),
     reelsMaxSec: num("reelsMaxSec"),

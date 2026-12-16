@@ -30,6 +30,7 @@ export const ARR_PAGES = {
   "/admin/bidrag": { key: "admin-bidrag", title: "Bidrag" },
   "/admin/jury": { key: "admin-jury", title: "Jury" },
   "/admin/kontakter": { key: "admin-kontakter", title: "Kontakter" },
+  "/admin/medlemmer": { key: "admin-medlemmer", title: "Medlemsliste" },
   "/kontroll": { key: "kontroll", title: "Kåring" },
   "/admin/publiser": { key: "admin-publiser", title: "Publiser på hpgt.com" },
   "/admin/innstillinger": { key: "admin-innstillinger", title: "Innstillinger" },
@@ -54,6 +55,7 @@ export function arrNav(current, { pending = 0, groups = 0, delivered = 0 } = {})
  ${item("/admin/innstillinger", I.sliders, "Innstillinger", c)}
  ${item("/admin/tilgang", I.key, "Brukere og tilgang", c)}
  ${item("/admin/kontakter", I.mail, "Kontakter", c)}
+ ${item("/admin/medlemmer", I.jury, "Medlemsliste", c)}
  ${item("/admin/aar", I.archive, "Sikkerhetskopi og nytt år", c)}
  ${item("/admin/logg", I.list, "Logg", c)}`;
   return html`<nav class="side" id="aSide" aria-label="Arrangør">

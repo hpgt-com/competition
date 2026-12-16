@@ -22,6 +22,15 @@ kjeden med eksempeldata og en testløype.
 - Premiene skrives med sponsoren i parentes, og flere premier for samme plass skilles med «+». Sponsorene står i en
   egen innstilling og vises på forsiden.
 
+## Medlemslisten
+Den som sender inn, må være medlem av HPGT i Min idrett. Idrettsforbundets medlems-API er bare for godkjente
+leverandører, så arrangøren laster opp en eksport av aktive medlemmer fra KlubbAdmin (Excel eller CSV) under
+Admin → Medlemsliste ved starten av sesongen. Nettleseren leser filen og sender bare e-postadressene og
+innmeldingsdatoene (tabellen `members`, ingen navn). Når en opplasting er ferdig, og e-posten er i listen, godkjennes
+bidraget automatisk og loggføres med «medlemslisten» som den som godkjente. Innstillingen `minMemberMonths` krever at
+medlemmet var meldt inn et antall måneder før fristen. De andre bidragene venter med et merke under Bidrag, og
+arrangøren sjekker medlemskapet i Min idrett. Listen slettes sammen med de andre personopplysningene.
+
 ## Visuell sammenligning
 `npm run test:visual` sammenligner fortsatt hver visning med prototypen. For sidene med `body.pub` får prototypen
 samme stilark og klasse før skjermbildet (`pub: true` i `test/visual/compare.mjs`), så elementene og klassene

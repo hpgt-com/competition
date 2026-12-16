@@ -50,6 +50,8 @@ export const DEFAULT_SETTINGS = {
   eventDate: "2027-11-27",
   eventName: "julebordet",
   maxPerCat: 1,
+  // Hvor mange måneder før fristen innsenderen må ha vært medlem for å bli godkjent automatisk (0: ingen krav)
+  minMemberMonths: 0,
   maxVideoMB: 4000,
   maxImageMB: 50,
   // Maks lengde på reels i sekunder (prototypen hadde 90). Vises i reglene, skjemaet og på storskjermen.
@@ -117,6 +119,7 @@ export function validateSettings(s) {
   };
   int("year", 2026, 2100, "Året");
   int("maxPerCat", 1, 5, "Maks bidrag per kategori");
+  int("minMemberMonths", 0, 24, "Medlem minst antall måneder før fristen");
   int("maxVideoMB", 100, 10_000, "Maks størrelse på video (MB)");
   int("maxImageMB", 5, 200, "Maks størrelse på bilder (MB)");
   int("reelsMaxSec", 20, 90, "Maks lengde på reels (sekunder)");

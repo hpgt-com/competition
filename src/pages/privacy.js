@@ -28,6 +28,8 @@ function privacyBody(s) {
     <ul>
       <li><b>Deltakere:</b> navn, e-postadresse og bidragene, med lenker og filer. Logger du inn med Google,
         får vi navnet og e-postadressen fra Google-kontoen din, ikke noe annet.</li>
+      <li><b>Medlemslisten:</b> e-postadressen og innmeldingsdatoen til klubbens medlemmer, fra klubbens medlemsregister
+        (KlubbAdmin i Min idrett), for å sjekke at den som sender inn, er medlem. Ikke navn.</li>
       <li><b>Juryen:</b> navn på medlemmene, en e-postadresse per jurygruppe og poengene med begrunnelser.</li>
       <li><b>Stemmer på internett:</b> e-postadressen du logger inn med, slik at hver person bare kan stemme én
         gang per kategori, og hvilket bidrag du stemte på.</li>
@@ -51,7 +53,7 @@ function privacyBody(s) {
       deltakelsen. For stemmer og innlogging er grunnlaget klubbens berettigede interesse i en rettferdig konkurranse.</p>
 
     <h3 aria-level="2">Hvor lenge</h3>
-    <p>E-postadresser, innlogginger og stemmelogg slettes ${s.deleteAfterDays} dager etter kåringen
+    <p>E-postadresser, medlemslisten, innlogginger og stemmelogg slettes ${s.deleteAfterDays} dager etter kåringen
       ${formatDate(s.eventDate)}, det vil si ${formatDate(deletion)}. Originalfilene (bilder og videoer) slettes samtidig.
       Resultater og bilder som er publisert på hpgt.com, blir liggende der som en del av klubbens historikk. Ønsker du
       senere at navnet ditt fjernes fra en publisert side, kan du be om det.</p>
