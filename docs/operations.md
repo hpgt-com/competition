@@ -59,8 +59,12 @@ skal kunne skrive til dette repoet. Oppsettet i dette repoet (en med admin-tilga
 3. Miljøet `automation` (bare `main`) med hemmeligheten `APP_PRIVATE_KEY` (hele innholdet i `.pem`-filen). Slett så
    `.pem`-filen.
 4. Variabelen `APP_CLIENT_ID` (Client ID på appsiden). Jobben kjører først når variabelen finnes.
+5. Actions-policyen «Dependabot automerge: pull_request_target» i hpgt-com (Settings → Actions → Policies): aktiv for
+   alle repoer, bare for `.github/workflows/dependabot-automerge.yml`, med «Restrict events» satt til
+   `pull_request_target`. GitHub blokkerer `pull_request_target` i offentlige repoer uten en slik policy, og da feiler
+   arbeidsflyten ved oppstart (`startup_failure`) på hver PR. Policyen er felles for alle repoene i organisasjonen.
 
-Miljøet, variabelen og installasjonen står i `github.json` i operations.
+Miljøet, variabelen og installasjonen står i `github.json` i operations. Policyen i punkt 5 står ikke der ennå.
 
 Neste PR fra Dependabot viser om det virker: jobben `automerge` slår på automatisk merge, og PR-en merges når
 sjekkene er grønne. Major-oppdateringer får en merknad om at de merges manuelt.
