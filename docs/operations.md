@@ -181,8 +181,9 @@ generalprøve: «Innsendingen er åpen» → send inn og godkjenn, «Juryene vur
 
 ## Kontakter for jury og sponsorer
 
-Admin → Kontakter er en oversikt over hvem dere tenker å spørre som jury og sponsor, når e-posten ble sendt, og hva de
-svarte. Datoene settes når statusen endres. Kontaktene ligger bare i databasen i hvert miljø, ikke i repoet, og bare
+Admin → Kontakter er en oversikt over hvem dere tenker å spørre som jury og sponsor. Oversikten har en hake per steg
+(Spurt, Ja, Nei, Logo mottatt, og for sponsorer Premie avtalt og Premie mottatt) som krysses av og fjernes med ett trykk,
+og datoen settes når dere krysser av. Status, kontaktperson, e-post og notat endres i kortet under. Kontaktene ligger bare i databasen i hvert miljø, ikke i repoet, og bare
 administratorer ser dem. Bruk driftsmiljøet for de ekte kontaktene. Tabellen er ikke med i sikkerhetskopien, og den blir
 stående ved nytt år og ved sletting av personopplysninger, fordi den gjelder samarbeidspartnere og ikke deltakere.
 

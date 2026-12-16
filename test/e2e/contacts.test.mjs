@@ -21,7 +21,18 @@ test("arrangøren holder oversikt over jury og sponsorer", async () => {
   await add.locator('input[name="email"]').fill("post@hafk.no");
   await add.getByRole("button", { name: "Legg til kontakten" }).click();
   await admin.waitForURL(/ok=1/);
-  assert.match(await admin.locator("tbody").textContent(), /Harstad Fotoklubb\s*Jury\s*Planlagt\s*–\s*–/);
+  assert.match(await admin.locator("tbody").textContent(), /Harstad Fotoklubb\s*Jury\s*Spurt\s*Ja\s*Nei\s*Logo mottatt\s*–\s*–/);
+
+  // Hakene i oversikten
+  await admin.getByRole("button", { name: "Spurt: Harstad Fotoklubb" }).click();
+  await admin.waitForURL(/ok=1/);
+  assert.equal(await admin.getByRole("button", { name: "Spurt: Harstad Fotoklubb" }).getAttribute("aria-pressed"), "true");
+  await admin.getByRole("button", { name: "Logo mottatt: Harstad Fotoklubb" }).click();
+  await admin.waitForURL(/ok=1/);
+  assert.match(await admin.locator("tbody").textContent(), /✓ Logo mottatt\s*\d+\.\d+\./);
+  await admin.getByRole("button", { name: "Logo mottatt: Harstad Fotoklubb" }).click();
+  await admin.waitForURL(/ok=1/);
+  assert.equal(await admin.getByRole("button", { name: "Logo mottatt: Harstad Fotoklubb" }).getAttribute("aria-pressed"), "false");
 
   // Sendt, så svar
   const card = admin.getByRole("form", { name: "Endre Harstad Fotoklubb" });
@@ -29,11 +40,11 @@ test("arrangøren holder oversikt over jury og sponsorer", async () => {
   await card.locator('textarea[name="note"]').fill("Frist 15. januar");
   await card.getByRole("button", { name: "Lagre" }).click();
   await admin.waitForURL(/ok=1/);
-  assert.match(await admin.locator("tbody").textContent(), /Sendt\s*\d+\.\d+\. kl\. \d\d:\d\d\s*–/);
+  assert.match(await admin.locator("tbody").textContent(), /✓ Spurt\s*\d+\.\d+\. kl\. \d\d:\d\d/);
   await admin.getByRole("form", { name: "Endre Harstad Fotoklubb" }).locator('select[name="status"]').selectOption("ja");
   await admin.getByRole("form", { name: "Endre Harstad Fotoklubb" }).getByRole("button", { name: "Lagre" }).click();
   await admin.waitForURL(/ok=1/);
-  assert.match(await admin.locator("tbody").textContent(), /Ja\s*\d+\.\d+\. kl\. \d\d:\d\d\s*\d+\.\d+\. kl\. \d\d:\d\d/);
+  assert.match(await admin.locator("tbody").textContent(), /✓ Spurt\s*\d+\.\d+\. kl\. \d\d:\d\d\s*✓ Ja\s*\d+\.\d+\. kl\. \d\d:\d\d/);
   assert.equal(await admin.locator('textarea[name="note"]').first().inputValue(), "Frist 15. januar");
   assert.deepEqual(await axe(env, "/admin/kontakter", { extraHTTPHeaders: { "x-test-admin": "admin@example.com" } }), []);
 

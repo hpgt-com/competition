@@ -109,7 +109,12 @@ test("kontaktene: oversikt og skjema, og verdier escapes", async () => {
   const { renderAdminContacts } = await import("../src/pages/admin.js");
   const c = { id: "11111111-1111-1111-1111-111111111111", kind: "sponsor", status: "sendt", name: "<Termikk>", person: "", email: "post@example.com", note: "a\"b", sent_at: "2026-12-16T16:00:00Z", replied_at: null, updated_at: "2026-12-16T16:00:00Z", updated_by: "eier@example.com" };
   const out = String(renderAdminContacts({ contacts: [c] }, { settings: DEFAULT_SETTINGS, nav: {} }));
-  assert.match(text(out), /&lt;Termikk&gt; Sponsor Sendt 16\.12\. kl\. 17:00 –/);
+  assert.match(text(out), /&lt;Termikk&gt; Sponsor ✓ Spurt 16\.12\. kl\. 17:00 Ja Nei Logo mottatt Premie avtalt Premie mottatt/);
+  assert.match(out, /aria-pressed="true" aria-label="Spurt: &lt;Termikk&gt;"/);
+  assert.match(out, /<input type="hidden" name="step" value="logo"><input type="hidden" name="on" value="1">/);
+  const jury = String(renderAdminContacts({ contacts: [{ ...c, kind: "jury", status: "ingen" }] }, { settings: DEFAULT_SETTINGS, nav: {} }));
+  assert.doesNotMatch(jury, /value="avtalt"/, "premie gjelder bare sponsorer");
+  assert.match(text(jury), /Ikke svart/);
   assert.match(out, /action="\/admin\/kontakter\/11111111-1111-1111-1111-111111111111\/slett"/);
   assert.match(out, /<textarea[^>]*>a&quot;b<\/textarea>/);
   assert.match(out, /id="aAddContact"/);
