@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klikkbar prototype, konkurranse.hpgt.com</title>
+<meta name="claude:search" content="Klikkbar prototype av en ny design for en foto- og videokonkurranse i en paraglidingklubb. Du kan teste hele kjeden: innsending, godkjenning, jury, stemming på nett og i salen, kåring på storskjermen med fjernkontroll, og resultatene. Nattehimmel i lilla med turkis og korall, som en Eurovision-tavle. Kan vises som mobil, nettbrett eller PC.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaff,#130b1d);--card:light-dark(#fff,#1c1329);--ink:light-dark(#1c1230,#f0ebf7);--mut:light-dark(#5e5573,#b0a6c2);--line:light-dark(#e4dfee,#2d2242);--soft:light-dark(#f3eefc,#241a35);--acc:light-dark(#4b1f7a,#c9a6ff);--accink:light-dark(#fff,#1c1230);--ok:light-dark(#0f6a48,#5fe0b0);--okbg:light-dark(#e3f7f0,#12352b);--wait:light-dark(#8a4500,#ffb27a);--waitbg:light-dark(#fff1e0,#3a2412);--bad:light-dark(#b3261e,#ff8a80);--j:#3fe0c5;--p:#ff8a6e;--l:#c9a6ff;--night:radial-gradient(120% 90% at 85% 0%,#3a1a55 0%,#1a0d2b 50%,#0b0714 100%)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:#0b0714;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.d{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;letter-spacing:-.01em}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--acc)}
+:focus-visible{outline:3px solid var(--l);outline-offset:2px}
+[hidden]{display:none!important}
+/* prototype bar */
+.pbar{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 16px;background:#000;color:#f0ebf7;font-size:14px}
+.pbar b{font-weight:800;color:var(--l)}
+.pbar .grp{display:flex;gap:4px;flex-wrap:wrap}
+.pbar button{border:1px solid #3a3050;background:transparent;border-radius:999px;padding:6px 12px;min-height:36px;color:#f0ebf7;font-weight:600}
+.pbar button[aria-pressed=true]{background:var(--l);color:#1c1230;border-color:var(--l)}
+.pbar .sp{margin-left:auto}
+.stage{padding:0;display:flex;justify-content:center;background:#2a2238}
+.stage.framed{padding:24px 12px}
+#frame{container:app/inline-size;width:100%;background:var(--bg);min-height:calc(100vh - 52px);overflow:hidden}
+.stage.framed #frame{border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.5);min-height:720px}
+/* shared */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 24px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;text-decoration:none;font-size:16px}
+.btn.main{background:var(--acc);border-color:var(--acc);color:var(--accink);font-weight:800}
+.btn.big{min-height:56px;font-size:18px;padding:14px 28px}
+.btn.full{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.link{background:none;border:0;padding:8px 0;color:var(--acc);font-weight:700;text-decoration:underline;min-height:44px}
+.night{background:var(--night);color:#f0ebf7}
+.night .btn{background:transparent;color:#f0ebf7;border-color:rgba(240,235,247,.35)}
+.night .btn.main{background:var(--l);color:#1c1230;border-color:var(--l)}
+.night a{color:var(--l)}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;font-weight:700;font-size:14px;white-space:nowrap}
+.chip i{width:9px;height:9px;border-radius:50%;background:currentColor}
+.chip.teal{background:rgba(63,224,197,.12);border:1px solid rgba(63,224,197,.45);color:var(--j)}
+.chip.coral{background:rgba(255,138,110,.14);border:1px solid rgba(255,138,110,.5);color:var(--p)}
+.chip.lil{background:rgba(201,166,255,.14);border:1px solid rgba(201,166,255,.5);color:var(--l)}
+.st{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700}
+.st.wait{background:var(--waitbg);color:var(--wait)}.st.ok{background:var(--okbg);color:var(--ok)}.st.bad{background:color-mix(in srgb,var(--bad) 14%,var(--card));color:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@container app (min-width:700px){.wrap{padding:0 40px}}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.logo span:first-child{width:38px;height:38px;border-radius:10px;background:var(--l);color:#1c1230;display:grid;place-items:center;font:800 13px "Barlow Condensed",sans-serif;flex:none}
+.logo span:last-child{font:700 20px "Barlow Condensed",sans-serif}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* landing */
+.top{display:flex;align-items:center;gap:12px;padding:14px 0}
+.top nav{display:none;gap:4px;margin-left:auto}
+.top nav a{padding:10px 14px;border-radius:999px;color:#f0ebf7;text-decoration:none;font-weight:600}
+.top .btn{margin-left:auto;min-height:42px;padding:8px 18px;border-radius:999px}
+@container app (min-width:900px){.top nav{display:flex}.top .btn{margin-left:8px}}
+.hero{display:grid;gap:32px;padding:32px 0 40px}
+.hero h1{font-size:clamp(48px,11cqi,100px);font-weight:800;line-height:.95}
+.hero .lead{font-size:clamp(17px,2.2cqi,21px);color:#cdbfe0;max-width:620px}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
+.hero .left{display:flex;flex-direction:column;gap:20px;align-items:flex-start}
+.hero .note{color:#b0a6c2}
+.hero .note b{color:#f0ebf7}
+.scene{border-radius:24px;overflow:hidden;background:#1c1329;border:1px solid rgba(240,235,247,.1)}
+.scene svg{display:block;width:100%;height:auto}
+.weights{padding:20px 24px 24px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px 14px;align-items:center}
+.weights h2{grid-column:1/-1;font-size:28px}
+.pill{padding:3px 14px;border-radius:999px;font-weight:800;font-size:14px;text-align:center}
+.bar{height:12px;border-radius:999px;background:rgba(240,235,247,.1);overflow:hidden}
+.bar span{display:block;height:100%;border-radius:999px}
+.weights b{font:800 24px "Barlow Condensed",sans-serif}
+@container app (min-width:900px){.hero{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:56px;padding:64px 0}}
+.phases{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.phases li{padding:16px 18px;border-radius:16px;background:rgba(240,235,247,.04);border:1px solid rgba(240,235,247,.12);display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.phases li .n{font:800 32px/1 "Barlow Condensed",sans-serif;color:#6f6482}
+.phases li small{display:block;color:#b0a6c2;font-size:14px}
+.phases li.now{background:rgba(201,166,255,.14);border:2px solid var(--l)}
+.phases li.now .n{color:var(--l)}
+.phases li.done .n{color:var(--j)}
+.phases .now-t{padding:3px 10px;border-radius:999px;background:var(--l);color:#1c1230;font-weight:800;font-size:12px}
+@container app (min-width:700px){.phases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container app (min-width:1100px){.phases{grid-template-columns:repeat(4,minmax(0,1fr))}.phases li{grid-template-columns:1fr auto;align-items:start}.phases li>span:nth-child(2){grid-column:1/-1}}
+.sec{padding:24px 0 40px;display:flex;flex-direction:column;gap:18px}
+.sec>h2{font-size:clamp(32px,5cqi,48px);font-weight:800}
+.cats{display:grid;gap:14px}
+.cats article{padding:22px;border-radius:18px;background:#1c1329;border:1px solid rgba(240,235,247,.1);display:flex;flex-direction:column;gap:8px}
+.cats h3{font-size:30px;font-weight:800}
+.cats p{color:#cdbfe0}
+.cats small{color:#b0a6c2;margin-top:auto}
+.cats svg.i{width:34px;height:34px;stroke:var(--l)}
+@container app (min-width:700px){.cats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.how{display:grid;gap:16px;align-items:center}
+.how div{display:flex;gap:14px;align-items:flex-start}
+.how div>b{flex:none;width:42px;height:42px;border-radius:50%;background:var(--j);color:#06201c;display:grid;place-items:center;font:800 22px "Barlow Condensed",sans-serif}
+.how span span{color:#cdbfe0}
+@container app (min-width:1000px){.how{grid-template-columns:repeat(3,minmax(0,1fr)) auto}}
+.foot{border-top:1px solid rgba(240,235,247,.1);padding:20px 0 28px;display:flex;gap:10px 24px;flex-wrap:wrap;color:#b0a6c2;font-size:15px}
+.foot a{color:#b0a6c2}
+/* participant */
+.phead .row{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:12px 0 28px}
+.phead h1{font-size:clamp(40px,7cqi,58px);font-weight:800}
+.phead .kpis{display:flex;gap:10px;margin-left:auto;flex-wrap:wrap}
+.kpi{padding:8px 16px;border-radius:14px;background:rgba(240,235,247,.06);border:1px solid rgba(240,235,247,.15);font-size:13px;color:#b0a6c2;font-weight:700}
+.kpi b{display:block;color:#f0ebf7;font-size:16px}
+.kpi.teal{background:rgba(63,224,197,.12);border-color:rgba(63,224,197,.45)}.kpi.teal{color:var(--j)}
+.pmain{display:grid;gap:24px;padding:24px 0 48px}
+@container app (min-width:1000px){.pmain.two{grid-template-columns:380px minmax(0,1fr);align-items:start}}
+.slots{display:flex;flex-direction:column;gap:12px}
+.slots h2{font-size:26px}
+.slot{width:100%;text-align:left;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line);display:grid;grid-template-columns:80px minmax(0,1fr);gap:14px;align-items:center;color:var(--ink)}
+button.slot{border-style:dashed}
+button.slot:hover{border-color:var(--acc)}
+.slot.on{border:2px solid var(--acc);background:var(--soft)}
+.slot .th{width:80px;height:60px;border-radius:10px;display:grid;place-items:center;background:var(--soft);color:var(--acc);overflow:hidden}
+.slot.on .th{background:var(--acc);color:var(--accink)}
+.slot .k{font-size:12px;font-weight:800;color:var(--mut);letter-spacing:.03em}
+.slot.on .k{color:var(--acc)}
+.slot h3{font-size:22px}
+.slot .acts{display:flex;gap:12px;font-size:14px;margin-top:2px}
+.slot .acts button{min-height:32px;padding:0}
+.hint{color:var(--mut);font-size:14px}
+.wiz{padding:24px;display:flex;flex-direction:column;gap:20px}
+@container app (min-width:700px){.wiz{padding:28px 32px}}
+.wiz .hd{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.wiz h2{font-size:36px}
+.steps{list-style:none;margin:0 0 0 auto;padding:0;display:flex;gap:6px;font-size:14px;font-weight:700}
+.steps li{padding:6px 12px;border-radius:999px;background:var(--soft);color:var(--mut)}
+.steps li.on{background:var(--acc);color:var(--accink)}
+.steps li.done{background:var(--okbg);color:var(--ok)}
+.drop{position:relative;padding:36px 20px;border-radius:18px;border:2px dashed color-mix(in srgb,var(--acc) 45%,transparent);background:var(--soft);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;cursor:pointer}
+.drop.over{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop svg.i{width:44px;height:44px;stroke:var(--acc)}
+.drop b{font-size:18px}
+.drop u{color:var(--acc)}
+.reqs{display:grid;gap:14px}
+@container app (min-width:700px){.reqs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.reqs>div{padding:16px 18px;border-radius:14px;background:var(--soft);display:flex;flex-direction:column;gap:6px}
+.reqs li{list-style:none;display:flex;gap:8px}
+.reqs ul{margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.reqs .y::before{content:'✓';color:var(--ok);font-weight:800}.reqs .w::before{content:'!';color:var(--wait);font-weight:800;width:10px;text-align:center}.reqs .o::before{content:'○';color:var(--mut)}
+.file{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:14px;border:1px solid var(--line)}
+.file b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.f{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.f input{font:inherit;font-size:16px;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.f small{font-weight:400;color:var(--mut)}
+.chk{display:flex;gap:12px;align-items:flex-start}
+.chk input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--acc)}
+.wfoot{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.wfoot .btn.main{margin-left:auto}
+.prog{height:14px;border-radius:999px;background:var(--soft);overflow:hidden}
+.prog span{display:block;height:100%;background:var(--acc);border-radius:999px;transition:width .3s}
+.empty{padding:28px;border-radius:18px;background:var(--soft);display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.empty h2{font-size:28px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c1230;color:#f0ebf7;padding:12px 20px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:60;font-weight:600;max-width:90vw}
+/* login */
+.login{max-width:480px;margin:0 auto;padding:32px 20px 48px;display:flex;flex-direction:column;gap:18px}
+.login h1{font-size:46px;font-weight:800}
+.login .card{padding:24px;display:flex;flex-direction:column;gap:16px}
+.or{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:14px}
+.or::before,.or::after{content:'';flex:1;height:1px;background:var(--line)}
+/* admin */
+.adm{display:grid;min-height:inherit;grid-template-columns:minmax(0,1fr)}
+.anav{background:var(--night);color:#f0ebf7}
+.anav a,.anav button{color:#f0ebf7;text-decoration:none;border:0;background:transparent}
+.anav .brand{display:none}
+.anav .grp-t{display:none}
+.anav .sub{display:none}
+.anav .more-l{display:none}
+.anav .it[data-hm],.anav .s2{display:none}
+.anav .list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px 10px}
+.anav .it{position:relative;display:grid;justify-items:center;gap:2px;min-height:58px;padding:6px 0;border-radius:12px;font-size:12px;font-weight:700;color:#b0a6c2}
+.anav .it[aria-current=page]{color:var(--l)}
+.anav .it[aria-current=page] svg{background:rgba(201,166,255,.18);border-radius:999px;width:48px;padding:2px 12px;box-sizing:content-box}
+.anav .it .t{white-space:nowrap}
+.anav .cnt{position:absolute;top:2px;left:calc(50% + 6px);min-width:20px;height:20px;border-radius:999px;background:var(--p);color:#2b0d06;font-size:12px;font-weight:800;display:grid;place-items:center;padding:0 5px}
+.anav{position:sticky;bottom:0;order:2;z-index:5;border-top:1px solid rgba(240,235,247,.1)}
+.amain{order:1;padding:20px 20px 32px;display:flex;flex-direction:column;gap:20px}
+@container app (min-width:700px){
+ .adm{grid-template-columns:88px minmax(0,1fr)}
+ .anav{position:relative;order:0;border:0;display:flex;flex-direction:column;padding:16px 8px}
+ .anav .brand{display:grid;justify-items:center;margin-bottom:12px}
+ .anav .brand .logo span:last-child{display:none}
+ .anav .list{display:flex;flex-direction:column;gap:4px;padding:0;flex:1}
+ .anav .it[data-v=mer]{margin-top:auto}
+ .anav .it[data-hm]{display:grid}
+ .anav .cnt{left:auto;right:8px}
+ .amain{order:1;padding:28px 32px 40px}
+}
+@container app (min-width:1100px){
+ .adm{grid-template-columns:268px minmax(0,1fr)}
+ .anav{padding:22px 14px}
+ .anav .brand{display:flex;justify-items:start;padding:0 8px 16px}
+ .anav .brand .logo span:last-child{display:block}
+ .anav .grp-t{display:block;padding:14px 12px 4px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#9c90b2}
+ .anav .it{display:flex;justify-items:start;align-items:center;gap:12px;min-height:46px;padding:10px 12px;font-size:16px;font-weight:600;color:#f0ebf7}
+ .anav .it[aria-current=page]{background:rgba(201,166,255,.18);color:#fff;font-weight:700}
+ .anav .it[aria-current=page] svg{background:none;width:22px;padding:0}
+ .anav .cnt{position:static;margin-left:auto}
+ .anav .it[data-hm]{display:flex}.anav .s1{display:none}.anav .s2{display:inline}
+ .anav .sub{display:block;padding:7px 12px 7px 46px;color:#cdbfe0;font-size:15px}
+ .anav .more-l{display:inline;margin-left:auto;font-size:12px;color:#b0a6c2;font-weight:500}
+ .anav .it[data-v=mer]{margin-top:auto;border-top:1px solid rgba(240,235,247,.12);border-radius:0;padding-top:16px}
+ .amain{padding:32px 48px 48px}
+}
+.ah{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.ah h1{font-size:clamp(38px,6cqi,50px);font-weight:800}
+.ah .k{display:block;font-size:13px;font-weight:800;color:var(--acc);letter-spacing:.03em;margin-bottom:4px}
+.ah .chip{margin-left:auto}
+.ph{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@container app (min-width:900px){.ph{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ph button{width:100%;text-align:left;display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);min-height:44px}
+.ph .n{font-size:12px;font-weight:800;color:var(--mut)}
+.ph small{color:var(--mut);font-size:14px}
+.ph .pb{margin-top:8px;height:6px;border-radius:999px;background:var(--soft);overflow:hidden}
+.ph .pb span{display:block;height:100%;background:var(--acc)}
+.ph .on button{border:2px solid var(--acc)}
+.ph .on .n{color:var(--acc)}
+.ph .done .n{color:var(--ok)}
+.next{padding:24px;border-radius:22px;display:grid;gap:16px;align-items:center}
+@container app (min-width:900px){.next{grid-template-columns:minmax(0,1fr) auto;padding:28px 32px}}
+.next .k{color:var(--p);font-weight:800;font-size:14px;letter-spacing:.04em}
+.next h2{font-size:clamp(30px,4.5cqi,40px);font-weight:800;margin:4px 0}
+.next p{color:#cdbfe0}
+.g2{display:grid;gap:16px}
+@container app (min-width:900px){.g2{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+.todo{padding:20px 24px}
+.todo h2{font-size:26px;margin-bottom:6px}
+.todo li{list-style:none;display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.todo li:last-child{border:0}
+.todo ul{margin:0;padding:0}
+.todo .c{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;font-size:14px;border:2px solid var(--line)}
+.todo .c.y{background:#1f8a5b;border-color:#1f8a5b;color:#fff}.todo .c.n{border-color:var(--p)}
+.todo li .link{margin-left:auto;font-size:15px;min-height:36px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tiles div{padding:16px 18px}
+.tiles b{display:block;font:800 42px/1 "Barlow Condensed",sans-serif}
+.tiles span{color:var(--mut);font-size:15px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--soft)}
+.seg button{border:0;background:transparent;border-radius:10px;padding:10px 8px;min-height:44px;font-weight:700;color:var(--mut)}
+.seg button[aria-selected=true]{background:var(--card);color:var(--ink);font-weight:800;box-shadow:0 1px 3px rgba(28,18,48,.15)}
+.ecards{display:grid;gap:14px}
+@container app (min-width:640px){.ecards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container app (min-width:1200px){.ecards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ec{overflow:hidden;display:flex;flex-direction:column}
+.ec svg{display:block;width:100%;height:auto}
+.ec .b{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.ec .k{font-size:12px;font-weight:800;color:var(--mut)}
+.ec h3{font-size:24px}
+.ec .chk-ok{color:var(--ok);font-weight:600;font-size:14px}.ec .chk-w{color:var(--wait);font-weight:600;font-size:14px}
+.ec .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+.ec textarea{font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:80px}
+.jg{display:grid;gap:14px}
+@container app (min-width:900px){.jg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.jg .card{padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.jg h2{font-size:26px}
+.jg .bar{background:var(--soft);height:10px}
+.jg li{list-style:none;display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+.jg ul{margin:0;padding:0}
+/* kåring */
+.kg{display:grid;gap:16px}
+@container app (min-width:1000px){.kg{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}}
+.ctl{padding:20px;border-radius:22px;display:flex;flex-direction:column;gap:14px}
+.ctl .now{padding:16px;border-radius:16px;background:rgba(240,235,247,.06);border:1px solid rgba(240,235,247,.14);display:flex;flex-direction:column;gap:8px}
+.ctl .now .r{display:flex;justify-content:space-between;align-items:center}
+.ctl .now b.d{font-size:26px}
+.ctl .go{border:0;padding:22px 16px;border-radius:18px;background:var(--l);color:#1c1230;display:flex;flex-direction:column;gap:2px;align-items:center;box-shadow:0 12px 32px rgba(201,166,255,.25)}
+.ctl .go b{font:800 30px/1 "Barlow Condensed",sans-serif}
+.ctl .go:disabled{opacity:.5}
+.ctl .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ctl .meta{display:flex;justify-content:space-between;color:#b0a6c2;font-size:14px;flex-wrap:wrap;gap:8px}
+.ctl .meta b{color:#f0ebf7}
+.ctl .seg{background:rgba(240,235,247,.08)}
+.ctl .seg button{color:#cdbfe0}
+.ctl .seg button[aria-selected=true]{background:var(--l);color:#1c1230}
+.board{padding:18px;border-radius:22px;display:flex;flex-direction:column;gap:6px}
+.board h2{font-size:28px;font-weight:800;margin-bottom:6px}
+.board .sub{color:#b0a6c2;font-size:13px;margin-bottom:6px}
+.brow{display:grid;grid-template-columns:28px minmax(0,1fr) 40px 40px 40px 52px;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(240,235,247,.05);transition:transform .4s}
+.brow.hot{background:rgba(201,166,255,.18);outline:2px solid var(--l)}
+.brow .pl{font:800 20px "Barlow Condensed",sans-serif;color:#b0a6c2}
+.brow .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow .c{border-radius:8px;text-align:center;font:800 17px/26px "Barlow Condensed",sans-serif;height:26px}
+.brow .cj{background:var(--j);color:#06201c}.brow .cp{background:var(--p);color:#2b0d06}.brow .cw{background:#c9b6ff;color:#1c1230}
+.brow .c.z{background:rgba(240,235,247,.08);color:transparent}
+.brow .s{font:800 24px "Barlow Condensed",sans-serif;text-align:right}
+.bh{display:grid;grid-template-columns:28px minmax(0,1fr) 40px 40px 40px 52px;gap:8px;padding:0 10px;font-size:12px;color:#b0a6c2;font-weight:700}
+.bh span{text-align:center}.bh span:last-child{text-align:right}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.mer{display:grid;gap:10px}
+.mer button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);min-height:56px;color:var(--ink)}
+.mer button span{display:flex;flex-direction:column}
+.mer button small{color:var(--mut)}
+.mer button::after{content:'›';margin-left:auto;font-size:22px;color:var(--mut)}
+.who{display:none;margin-left:auto;color:#cdbfe0;font-size:15px}.who+.btn{margin-left:auto}
+@container app (min-width:600px){.who{display:inline}.who+.btn{margin-left:8px}}
+@container app (max-width:520px){.brow,.bh{grid-template-columns:20px minmax(0,1fr) 30px 30px 30px 40px;gap:5px;padding-inline:8px}.brow .c{font-size:15px}.brow .s{font-size:20px}.brow .t{font-size:14px}}
+.samp{font-size:13px;color:var(--mut)}
+
+/* mørke deltakersider */
+.dk{--bg:#130b1d;--card:#1c1329;--ink:#f0ebf7;--mut:#b9afcb;--line:#33284a;--soft:#251b37;--acc:#c9a6ff;--accink:#1c1230;--ok:#5fe0b0;--okbg:#12352b;--wait:#ffb27a;--waitbg:#3a2412;--bad:#ff8a80;background:var(--night);background-attachment:fixed;color:var(--ink);min-height:inherit}
+.dk a{color:var(--acc)}
+.dk .card{background:rgba(28,19,41,.85);border-color:rgba(240,235,247,.12)}
+.dk .slot{background:rgba(28,19,41,.85);border-color:rgba(240,235,247,.14)}
+.dk .slot.on{background:rgba(201,166,255,.12)}
+.dk .f input,.dk .f textarea,.dk .f select{background:#0f0918;border-color:#3a2f52;color:var(--ink)}
+.dk .empty{background:rgba(240,235,247,.05);border:1px solid rgba(240,235,247,.1)}
+.dk .reqs>div{background:rgba(240,235,247,.05)}
+.dk .drop{background:rgba(201,166,255,.06)}
+.pbar{gap:6px 10px}
+.pbar button{padding:5px 11px;min-height:34px;font-size:13px}
+.pbar .div{width:1px;height:22px;background:#3a3050}
+.tour{position:fixed;right:16px;bottom:16px;z-index:55;width:min(340px,calc(100vw - 32px));max-height:calc(100vh - 120px);overflow:auto;background:#fff;color:#1c1230;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.45);padding:16px 18px;font-size:15px}
+.tour h2{font-size:24px;display:flex;justify-content:space-between;align-items:center}
+.tour h2 button{border:0;background:#f3eefc;border-radius:999px;min-height:36px;padding:0 12px;font:700 14px Barlow,sans-serif;color:#4b1f7a}
+.tour ol{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.tour li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start;padding:6px 8px;border-radius:12px}
+.tour li.cur{background:#f3eefc}
+.tour li .c{width:24px;height:24px;border-radius:50%;border:2px solid #cfc6e0;display:grid;place-items:center;font-weight:800;font-size:13px}
+.tour li.y .c{background:#1f8a5b;border-color:#1f8a5b;color:#fff}
+.tour li.cur .c{border-color:#4b1f7a;color:#4b1f7a}
+.tour li a{color:#4b1f7a;font-weight:700}
+.tour li small{display:block;color:#5e5573}
+.tour p{color:#5e5573;font-size:13px;margin-top:8px}
+/* storskjermen: alt måles i bredden på skjermen (cqi), så den virker både stor og i forhåndsvisningen */
+.scrw{container-type:size;aspect-ratio:16/9;width:100%}
+.scrw.fill{aspect-ratio:auto;height:calc(100svh - var(--barh,52px) - 68px);min-height:300px}
+.scr{background:var(--night);color:#f0ebf7;padding:3cqi 4cqi;display:flex;flex-direction:column;gap:1.6cqi;height:100%;overflow:hidden;border-radius:inherit;position:relative}
+
+.scr .brand{color:#b9a8d0;font-weight:700;font-size:max(11px,1.3cqi)}
+.scr .sh{display:flex;justify-content:space-between;align-items:flex-end;gap:2cqi}
+.scr .sh h2{font:800 max(22px,5.4cqi)/1 "Barlow Condensed",sans-serif}
+.scr .meta{display:flex;flex-direction:column;align-items:flex-end;gap:.6cqi;font-size:max(11px,1.3cqi);color:#cdbfe0;text-align:right}
+.scr .meta b{color:var(--j)}.scr .meta i{font-style:normal;color:#c9b6ff;font-weight:700}.scr .meta u{text-decoration:none;color:var(--p);font-weight:700}
+.scr .ph{padding:.3cqi 1.2cqi;border-radius:999px;background:rgba(240,235,247,.12);font-weight:800;color:#f0ebf7;display:inline}
+.sboard{flex:1;min-height:0;container-type:size;display:flex;gap:2cqi}
+.srows{flex:1;min-width:0;display:flex;flex-direction:column;--u:min(1.15cqi,calc(100cqh / (var(--rows) * 5.25 + 2.6)));gap:calc(var(--u) * .55)}
+.srows.half{--u:min(.56cqi,calc(100cqh / (var(--rows) * 5.25 + 2.6)))}
+.srh,.srow{display:grid;grid-template-columns:calc(var(--u) * 3.4) calc(var(--u) * 6) minmax(0,1fr) calc(var(--u) * 6.4) calc(var(--u) * 6.4) calc(var(--u) * 6.4) calc(var(--u) * 7.4);gap:calc(var(--u) * 1);align-items:center}
+.srh{font-size:max(8px,calc(var(--u) * 1.1));color:#b0a6c2;font-weight:700;padding:0 calc(var(--u) * 1)}
+.srh span{text-align:center}.srh span:last-child{text-align:right}
+.srow{padding:calc(var(--u) * .45) calc(var(--u) * 1);border-radius:calc(var(--u) * 1);background:rgba(240,235,247,.06);font-size:max(9px,calc(var(--u) * 1.7));transition:background .3s}
+.srow.hot{background:rgba(201,166,255,.22);box-shadow:0 0 0 calc(var(--u) * .25) var(--l) inset}
+.srow .pl{font:800 max(10px,calc(var(--u) * 2.2)) "Barlow Condensed",sans-serif;color:#b0a6c2}
+.srow .th{width:calc(var(--u) * 6);aspect-ratio:16/10;border-radius:calc(var(--u) * .6);overflow:hidden}
+.srow .th svg,.srow .th img{width:100%;height:100%;object-fit:cover;display:block}
+.srow .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.srow .t small{font-weight:500;color:#b0a6c2;margin-left:calc(var(--u) * .8)}
+.srow .c{border-radius:calc(var(--u) * .7);text-align:center;font:800 max(9px,calc(var(--u) * 1.9))/calc(var(--u) * 2.9) "Barlow Condensed",sans-serif;height:calc(var(--u) * 2.9)}
+.srow .cj{background:var(--j);color:#06201c}.srow .cw{background:#c9b6ff;color:#1c1230}.srow .cp{background:var(--p);color:#2b0d06}
+.srow .c.z{background:rgba(240,235,247,.07);color:transparent}
+.srow .c.new{animation:pop .6s}
+@keyframes pop{from{transform:scale(1.6)}to{transform:scale(1)}}
+.srow .s{font:800 max(10px,calc(var(--u) * 2.6)) "Barlow Condensed",sans-serif;text-align:right}
+.spot{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:4cqi;align-items:center;flex:1}
+.spot .m{border-radius:1.6cqi;overflow:hidden;aspect-ratio:16/10;background:#000}
+.spot .m svg,.spot .m img{width:100%;height:100%;object-fit:cover;display:block}
+.spot .k{color:#b9a8d0;font-weight:700;font-size:max(11px,1.4cqi)}
+.spot h3{font:800 max(20px,4.6cqi)/1 "Barlow Condensed",sans-serif;margin:.6cqi 0}
+.spot .by{color:#cdbfe0;font-size:max(12px,1.6cqi)}
+.spot .jk{color:var(--j);font-weight:700;font-size:max(11px,1.4cqi);margin-top:2cqi}
+.spot q{display:block;font-size:max(13px,2.8cqi);line-height:1.3;margin-top:.6cqi}
+.spot .wait{color:#b0a6c2;margin-top:2cqi;font-size:max(11px,1.5cqi)}
+.join{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5cqi;align-items:center;flex:1}
+.join .qr{width:26cqi;aspect-ratio:1;background:#fff;border-radius:1.6cqi;padding:1.4cqi}
+.join .qr svg{width:100%;height:100%;display:block}
+.join h3{font:800 max(20px,5cqi)/1 "Barlow Condensed",sans-serif}
+.join .code{font:800 max(30px,9cqi)/1 "Barlow Condensed",sans-serif;color:var(--l);letter-spacing:.04em;margin:1.4cqi 0}
+.join p{font-size:max(12px,1.8cqi);color:#cdbfe0}
+.join .cnt{margin-top:2cqi;font-size:max(12px,1.8cqi)}.join .cnt b{color:var(--p);font:800 max(18px,3.4cqi) "Barlow Condensed",sans-serif}
+.title{flex:1;display:flex;flex-direction:column;justify-content:center;gap:1.4cqi}
+.title h2{font:800 max(28px,9cqi)/.95 "Barlow Condensed",sans-serif}
+.title p{font-size:max(12px,2cqi);color:#cdbfe0}
+.pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.4cqi;align-items:end;flex:1;min-height:0}
+.pod>div{display:flex;flex-direction:column;align-items:center;gap:1cqi;text-align:center}
+.pod .blk{width:100%;border-radius:1.4cqi 1.4cqi 0 0;display:grid;place-items:center;font:800 max(24px,6cqi) "Barlow Condensed",sans-serif;color:#1c1230}
+.pod .th{width:min(100%,calc(21cqh * 1.6));aspect-ratio:16/10;border-radius:1.2cqi;overflow:hidden}
+.pod .th svg,.pod .th img{width:100%;height:100%;object-fit:cover;display:block}
+.pod b{font:800 max(13px,min(2.4cqi,4cqh))/1.05 "Barlow Condensed",sans-serif}
+.pod small{color:#cdbfe0;font-size:max(11px,1.4cqi)}
+.pod .hid{visibility:hidden}
+.pod .sum{color:var(--l);font:800 max(14px,2.2cqi) "Barlow Condensed",sans-serif}
+.sctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 16px;background:#0b0714;color:#f0ebf7}
+.sctl .btn{background:transparent;color:#f0ebf7;border-color:rgba(240,235,247,.3)}
+.sctl .btn.main{background:var(--l);color:#1c1230;border-color:var(--l);margin-left:auto}
+.sctl small{color:#b0a6c2}
+.prev{border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+/* jury */
+.jl{display:flex;flex-direction:column;gap:14px}
+.je{padding:16px;display:grid;gap:14px}
+@container app (min-width:800px){.je{grid-template-columns:240px minmax(0,1fr)}}
+.je .th{border-radius:12px;overflow:hidden;aspect-ratio:16/10}
+.je .th svg,.je .th img{width:100%;height:100%;object-fit:cover;display:block}
+.je h3{font-size:24px}
+.crit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@container app (min-width:1100px){.crit{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.f select{font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.f textarea{font:inherit;font-size:16px;min-height:72px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.jsum{font:800 22px "Barlow Condensed",sans-serif}
+.sticky{position:sticky;bottom:0;z-index:4;padding:14px 0;background:linear-gradient(transparent,#130b1d 30%)}
+/* stemming */
+.vlist{display:grid;gap:12px}
+@container app (min-width:700px){.vlist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container app (min-width:1100px){.vlist{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.vc{width:100%;text-align:left;padding:0;overflow:hidden;border-radius:18px;border:2px solid rgba(240,235,247,.12);background:rgba(28,19,41,.85);color:var(--ink);display:flex;flex-direction:column}
+.vc .th{aspect-ratio:16/10}
+.vc .th svg,.vc .th img{width:100%;height:100%;object-fit:cover;display:block}
+.vc span.b{padding:12px 14px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.vc b{font:800 22px/1.1 "Barlow Condensed",sans-serif}
+.vc[aria-pressed=true]{border-color:var(--l);background:rgba(201,166,255,.14)}
+.vc .mk{flex:none;padding:4px 12px;border-radius:999px;border:1px solid rgba(240,235,247,.3);font-weight:700;font-size:14px}
+.vc[aria-pressed=true] .mk{background:var(--l);color:#1c1230;border-color:var(--l)}
+.dkwrap{max-width:1100px;margin:0 auto;padding:8px 20px 48px;display:flex;flex-direction:column;gap:18px}
+@container app (min-width:700px){.dkwrap{padding:8px 40px 56px}}
+.dkwrap>h1{font-size:clamp(40px,7cqi,58px);font-weight:800}
+.status{padding:14px 18px;border-radius:16px;border:1px solid rgba(240,235,247,.14);background:rgba(240,235,247,.05)}
+.status.open{border-color:rgba(63,224,197,.5);background:rgba(63,224,197,.1)}
+.codein{display:flex;gap:10px;flex-wrap:wrap}
+.codein input{font:800 28px "Barlow Condensed",sans-serif;letter-spacing:.08em;width:180px;min-height:56px;padding:6px 14px;border-radius:14px;border:1px solid #3a2f52;background:#0f0918;color:#f0ebf7}
+.res{display:grid;gap:16px}
+@container app (min-width:900px){.res{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.res .card{padding:18px;display:flex;flex-direction:column;gap:10px}
+.res h2{font-size:30px}
+.res .r{display:grid;grid-template-columns:34px 64px minmax(0,1fr) auto;gap:10px;align-items:center}
+.res .m{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#1c1230}
+.res .th{width:64px;aspect-ratio:16/10;border-radius:8px;overflow:hidden}
+.res .th svg,.res .th img{width:100%;height:100%;object-fit:cover;display:block}
+.ptop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ptop .nv{display:flex;gap:4px;margin-left:auto}
+.ptop .nv a{padding:8px 12px;border-radius:999px;color:#f0ebf7;text-decoration:none;font-weight:600;font-size:15px}
+.ptop .nv a[aria-current=page]{background:rgba(201,166,255,.18)}
+.tmin{display:flex;gap:12px;align-items:center}.tmin span{flex:1;font-size:14px;line-height:1.35}.tmin a{color:#4b1f7a;font-weight:700}
+.tmin button{flex:none;border:0;background:#f3eefc;border-radius:999px;min-height:40px;padding:0 14px;font:700 14px Barlow,sans-serif;color:#4b1f7a}
+.tour:has(.tmin){padding:10px 12px 10px 16px;width:min(300px,calc(100vw - 32px))}
+#app{min-height:inherit}
+.ptop .btn{flex:none}
+@container app (max-width:640px){.ptop .nv{order:3;width:100%;margin-left:0;overflow-x:auto}.ptop .btn{margin-left:auto!important}}
+
+.thb{all:unset;box-sizing:border-box;display:block;width:100%;aspect-ratio:16/10;overflow:hidden;background:#0b0714;position:relative;cursor:zoom-in}
+.thb:focus-visible{outline:3px solid var(--l);outline-offset:2px}
+.thb img,.thb svg{width:100%;height:100%;object-fit:cover;display:block}
+.thb .zm{position:absolute;right:8px;bottom:8px;padding:4px 10px;border-radius:999px;background:rgba(11,7,20,.7);color:#fff;font-size:13px;font-weight:700;opacity:.9}
+.slot .thb{aspect-ratio:auto;height:100%;border-radius:10px}.slot .thb .zm{display:none}
+.je .thb{border-radius:12px}
+.slot .th img,.slot .th svg{width:100%;height:100%;object-fit:cover;display:block}
+.lb{position:fixed;inset:0;z-index:80;background:rgba(6,3,12,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:56px 16px 24px}
+.lb .m{width:min(1200px,100%);max-height:calc(100vh - 160px);aspect-ratio:16/10;display:flex;align-items:center;justify-content:center}
+.lb .m img{max-width:100%;max-height:calc(100vh - 160px);object-fit:contain;display:block;border-radius:12px}
+.lb .m svg{width:100%;height:100%;border-radius:12px}
+.lb .cap{color:#f0ebf7;text-align:center}.lb .cap b{font:800 28px "Barlow Condensed",sans-serif;display:block}.lb .cap span{color:#b0a6c2}
+.lb .x{position:absolute;top:14px;right:14px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(240,235,247,.35);background:transparent;color:#fff;font-weight:700}
+
+.mer a.mbtn{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);min-height:56px;color:var(--ink);text-decoration:none}
+.mer a.mbtn span{display:flex;flex-direction:column}.mer a.mbtn small{color:var(--mut)}.mer a.mbtn::after{content:'›';margin-left:auto;font-size:22px;color:var(--mut)}
+.ec .hint svg.i{width:16px;height:16px;vertical-align:-3px}
+
+.pod small{font-size:max(11px,min(1.4cqi,2.4cqh))}
+.pod .sum{font-size:max(13px,min(2.2cqi,3.6cqh))}
+.pod .prz{padding:.3cqh 1.2cqi;border-radius:999px;background:rgba(255,214,120,.16);color:#ffd678;font-weight:800;font-size:max(11px,min(1.5cqi,2.6cqh))}
+.pod .blk{font-size:max(20px,min(6cqi,9cqh))}
+.qrc{position:absolute;right:3cqi;bottom:3cqi;display:flex;gap:1cqi;align-items:center;padding:.8cqi;border-radius:1cqi;background:rgba(240,235,247,.08);font-size:max(10px,1.2cqi);color:#cdbfe0;line-height:1.2}
+.qrc .q{width:6cqi;aspect-ratio:1;background:#fff;border-radius:.5cqi;padding:.4cqi}.qrc .q svg{width:100%;height:100%;display:block}
+.qrc b{font:800 max(13px,2cqi) "Barlow Condensed",sans-serif;color:var(--l)}
+.conf{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.conf i{position:absolute;top:-4%;width:1cqi;height:1.6cqi;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--x),110cqh) rotate(var(--r))}}
+.slot .fb{margin-top:6px;display:flex;flex-direction:column;gap:2px;font-size:14px}.slot .fb span{color:var(--mut)}
+
+@media (max-width:700px){.scrw.fill{aspect-ratio:4/5;height:auto;min-height:0}}
+
+.pod .pm{color:#ffd678;opacity:.85;font-size:max(10px,min(1.2cqi,2.1cqh))}
+
+.who{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;padding:0;margin:0}
+.who li{display:flex;flex-direction:column;gap:6px;padding:18px 20px;border-radius:18px;background:rgba(240,235,247,.07)}
+.who li b{font:800 22px/1.1 "Barlow Condensed",sans-serif}.who li span{color:#cdbfe0}
+
+.pod .psp{color:#cdbfe0;font-size:max(10px,min(1.2cqi,2.1cqh))}
+
+.przl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.przl>div{padding:18px 20px;border-radius:18px;background:rgba(240,235,247,.07)}
+.przl h3{font:800 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
+.przl ol{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}
+.przl li{display:flex;flex-direction:column;gap:4px}.przl li>b{color:#ffd678;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
+.przl li span{display:flex;flex-direction:column}.przl small{color:#b0a6c2}
+</style>
+</head>
+<body>
+<div class="pbar" role="region" aria-label="Prototype">
+ <b>Prototype</b>
+ <div class="grp" id="pNav">
+  <button type="button" data-go="start">Forside</button>
+  <button type="button" data-go="mine">Deltaker</button>
+  <button type="button" data-go="jury">Jury</button>
+  <button type="button" data-go="stem">Stem</button>
+  <button type="button" data-go="skjerm">Storskjerm</button>
+  <button type="button" data-go="admin">Admin</button>
+ </div>
+ <span class="div"></span>
+ <div class="grp"><button type="button" id="tourBtn" data-act="tour">Testløype</button><button type="button" data-act="many" id="manyBtn">Mange bidrag</button><button type="button" data-act="reset">Nullstill</button></div>
+ <div class="grp sp" id="pDev" aria-label="Vis som">
+  <button type="button" data-w="390">Mobil</button>
+  <button type="button" data-w="834">Nettbrett</button>
+  <button type="button" data-w="0" aria-pressed="true">PC</button>
+ </div>
+</div>
+<div class="stage" id="stage"><div id="frame"><div id="app">Laster prototypen …</div></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<aside class="tour" id="tour" aria-label="Testløype" hidden></aside>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-labelledby="lbT" hidden><button type="button" class="x" id="lbX" data-act="lbclose">Lukk ✕</button><div class="m" id="lbM"></div><div class="cap"><b id="lbT"></b><span id="lbS"></span></div></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I={star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+inbox:'<path d="M4 13l3-8h10l3 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/>',
+jury:'<circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c3 0 5 2 5 4.5"/>',
+trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',
+globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+more:'<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>',
+foto:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+film:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>',
+reels:'<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 9l3 2.5-3 2.5z"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+up:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+sliders:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>',
+mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+box:'<path d="M3 7h18v4H3zM5 11v9h14v-9M10 15h4"/>',
+list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'
+};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const CATS=[
+ {id:'foto',name:'Foto',spec:'Bildet i full oppløsning. Lenke er valgfritt.',reqs:['JPEG, PNG eller HEIC','Full oppløsning'],link:'Lenke til bildet (valgfritt)',accept:'image/*',crit:['Komposisjon','Teknisk kvalitet','Tema','Uttrykk']},
+ {id:'film',name:'Film',spec:'Liggende 16:9, minst 1080p, 1–3 minutter. Publisert på YouTube, og originalfilen lastes opp.',reqs:['Liggende 16:9','Minst 1080p','1–3 minutter'],link:'Lenke til YouTube',accept:'video/*',crit:['Historie','Klipp og lyd','Bildekvalitet','Sporten i fokus']},
+ {id:'reels',name:'Reels',spec:'Stående 9:16, minst 1080p, 15–45 sekunder. Publisert på Instagram som samarbeid med @harstadparagliding.',reqs:['Stående 9:16','Minst 1080p','15–45 sekunder'],link:'Lenke til Instagram',accept:'video/*',crit:['Åpning','Tempo','Kreativitet','Bruk av formatet']}
+];
+const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
+const PH=[
+ {n:'Innsending',d:'Til 15. oktober kl. 18:00',s:'15. okt.'},
+ {n:'Jury og nettstemming',d:'22. oktober–20. november',s:'22. okt.–20. nov.'},
+ {n:'Kåring',d:'27. november på julebordet',s:'27. november'},
+ {n:'Resultater',d:'Publiseres på hpgt.com',s:'Etter kåringen'}
+];
+const PRIZES={foto:[['Gavekort 1 500 kr / Sponsor A','Klubbjakke / HPGT','Fotobok med bildet / Sponsor B'],['Gavekort 1 000 kr / Sponsor A','Klubbcaps / HPGT'],['Gavekort 500 kr / Sponsor C']],film:[['Gavekort 1 500 kr / Sponsor B','Klubbjakke / HPGT'],['Gavekort 1 000 kr / Sponsor B'],['Gavekort 500 kr / Sponsor C']],reels:[['Gavekort 1 000 kr / Sponsor C','Klubbjakke / HPGT'],['Gavekort 750 kr / Sponsor C'],['Gavekort 500 kr / Sponsor A']]};
+const prz=(cat,i)=>((S.prizes||PRIZES)[cat]||[])[i]||[];
+const pN=s=>s.split(' / ')[0].trim(),pS=s=>(s.split(' / ')[1]||'').trim(),pTxt=s=>pS(s)?`${pN(s)} (${pS(s)})`:pN(s);
+const przMore=(cat,i)=>{const x=prz(cat,i).slice(1).map(pTxt);return x.length?(x.length<=2?'+ '+x.join(' og '):`+ ${x.length} premier til`):''};
+const PTS=[12,10,8,7,6,5,4,3,2,1],TOPN=5,MJ=6,MW=1,MP=3,CODE='870 319';
+const SCENE={
+ a:`<rect width="340" height="212" fill="#f2a7a0"/><path d="M0 140 L70 105 L130 130 L210 90 L340 125 L340 212 L0 212Z" fill="#8a4f86"/><path d="M0 175 L120 150 L220 168 L340 150 L340 212 L0 212Z" fill="#4a2b63"/><path d="M190 55 Q225 35 260 55" stroke="#2e1a6b" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M194 57 L225 85 L256 57" stroke="#2e1a6b" stroke-width="1.2" fill="none"/>`,
+ b:`<rect width="340" height="212" fill="#2a1a4a"/><path d="M0 40 C90 70 200 20 340 50" stroke="#3fe0c5" stroke-width="10" fill="none" opacity=".6"/><path d="M0 70 C120 100 220 50 340 80" stroke="#3fe0c5" stroke-width="5" fill="none" opacity=".35"/><path d="M0 160 L80 125 L150 145 L230 110 L340 140 L340 212 L0 212Z" fill="#120a22"/><path d="M120 95 Q150 78 180 95" stroke="#ff8a6e" stroke-width="6" stroke-linecap="round" fill="none"/>`,
+ c:`<rect width="340" height="212" fill="#9fc3e6"/><path d="M0 140 L100 100 L170 130 L260 90 L340 120 L340 212 L0 212Z" fill="#3c5a7a"/><path d="M200 55 Q235 35 270 55" stroke="#ff8a6e" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M204 57 L235 85 L266 57" stroke="#1c1230" stroke-width="1.2" fill="none"/>`,
+ d:`<rect width="340" height="212" fill="#f2c79a"/><path d="M0 130 C80 110 160 150 340 120 L340 212 L0 212Z" fill="#5a7a8a"/><path d="M120 65 Q150 45 180 65" stroke="#4b1f7a" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M124 67 L150 95 L176 67" stroke="#1c1230" stroke-width="1.2" fill="none"/>`
+};
+const tb=e=>`<button type="button" class="thb" data-act="view" data-id="${e.id}" aria-label="Vis «${esc(e.title)}» i stort format">${thumb(e)}<span class="zm" aria-hidden="true">⤢ Se større</span></button>`;
+const PLAY=`<circle cx="170" cy="106" r="28" fill="rgba(28,18,48,.55)"/><path d="M161 92 L184 106 L161 120Z" fill="#fff"/>`;
+const media=new Map();
+const thumb=(e)=>{
+ const u=e&&media.get(e.id);if(u)return `<img src="${esc(u)}" alt="">`;
+ const k=e?.th||'a',hue=e?.hue||0;
+ return `<svg viewBox="0 0 340 212" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="filter:hue-rotate(${hue}deg)">${SCENE[k]}${e&&e.cat!=='foto'?PLAY:''}</svg>`;
+};
+/* eksempeldata fra prototypen */
+const SAMPLE={
+ foto:[['Midnattssol over Heia','Ida Berg',[8,8,9,8],'Varmt lys og ren horisont. Treffer temaet godt.'],['Nordlys ved Gangsåstoppen','Jonas Strand',[9,9,10,9],'Nordlyset og vingen i samme bue gir et bilde vi ikke har sett før.'],['Første start','Marte Lie',[6,6,6,7],'Et ekte øyeblikk mange kjenner seg igjen i, men litt uskarpt.'],['Skygge over fjorden','Henrik Moe',[8,7,7,8],'Fin idé med skyggen på vannet. Litt for mye himmel.'],['Vinterstart','Sara Nygård',[7,8,6,7],'Teknisk solid, men lyset er flatt.'],['Landing i Kvæfjord','Ola Viken',[6,5,6,6],'Godt dokumentert, men komposisjonen virker tilfeldig.'],['Vingetipp','Eline Fjell',[9,8,8,9],'Modig utsnitt der vingetippen bærer hele bildet.'],['Morgentermikk','Tor Aas',[7,6,7,6],'Stemningsfullt, men pilot og vinge forsvinner i bakgrunnen.']],
+ film:[['Et år i lufta','Nora Bakke',[8,8,9,8],'Flott reise gjennom sesongen, men kunne vært strammet inn.'],['Vinden fra vest','Even Holm',[7,8,8,6],'Vakre bilder, svakere historie.'],['PP2: fra bakke til topp','Kari Sjø',[8,7,7,9],'Viser kursløpet ærlig og varmt.'],['Mørketidsflyging','Mats Dahl',[9,9,8,9],'Sterk fortelling om å fly når sola er borte.'],['Toppturen','Ida Berg',[6,7,7,7],'Fin tur, men lyden drukner i vindstøy.']],
+ reels:[['30 sekunder over Harstad','Jonas Strand',[8,7,6,8],'Viser byen fra lufta på en måte folk deler.'],['Wingover-trening','Sara Nygård',[9,9,7,8],'Høyt tempo og klipp som sitter på takten.'],['Bakketrening i 9:16','Henrik Moe',[5,6,7,7],'God idé, men åpningen er for treg.'],['Nordlysreel','Eline Fjell',[10,8,9,9],'Treffer fra første sekund.'],['Landingskonkurransen','Ola Viken',[7,7,7,6],'Morsomt, men mer dokumentasjon enn fortelling.'],['Fra pakking til start','Tor Aas',[7,8,8,8],'Smart idé som viser hele prosessen på 40 sekunder.']]
+};
+const POP={foto:[9,5,6,3,4,7,2,4],film:[4,6,8,3,5],reels:[5,9,3,6,7,4]};
+const WEBPOP={foto:[4,9,3,8,5,2,6,3],film:[5,3,9,4,6],reels:[9,4,3,8,6,5]};
+const WAITING=['foto:5','film:4'];
+const freshK=()=>({ph:'ready',show:-1,jStep:0,sub:0,wStep:0,pStep:0,pod:0,last:null});
+const WHY=['Sterk komposisjon og godt lys, men litt rotete forgrunn.','Fanger stemningen i klubben godt.','Teknisk solid, men vi savner en tydelig historie.','Et øyeblikk som er vanskelig å få til. Imponerende timing.','Vakre farger, men horisonten heller.','Original vinkel vi ikke har sett før.','Fin idé, men skarpheten svikter der det gjelder.','Rolig og elegant. Treffer temaet godt.','Mye action, men bildet blir urolig.','Enkelt og virkningsfullt.','Godt fortalt fra start til slutt.','Lyden løfter filmen.'];
+const FN=['Fjellkant','Termikk','Kveldslys','Over Kvæfjord','Toppturen','Skybase','Nordnorsk vår','Utsikt','Vingespiss','Morgenluft','Over Kanebogen','Ved Sandtorg','Mot Lofoten','Isbreen','Lavt over sjøen'],FP=['Anne','Bjørn','Cecilie','Dag','Elin','Frode','Guro','Hans','Ingrid','Jon','Kjersti','Lars','Mona'],FL=['Hansen','Olsen','Berg','Moe','Lie','Aas','Strand'];
+function addMany(E,sal,web,cat,count){const have=E.filter(e=>e.cat===cat).length;for(let i=0;i<count-have;i++){const id=cat+':x'+i,r=(i*7919+cat.length*131)%97;
+ E.push({id,cat,title:FN[i%15]+(i>=15?' '+(Math.floor(i/15)+1):''),by:FP[i%13]+' '+FL[i%7],th:'abcd'[i%4],hue:(i*53)%180,sc:[3+r%7,2+(r>>1)%9,4+r%6,3+(r>>2)%8],why:WHY[(i+cat.length)%12],st:'ok',pub:true,check:cat==='foto'?'✓ JPEG · full oppløsning':'✓ 1080p · lengden er innenfor'});
+ sal[id]=(r*5)%37;web[id]=(r*3)%140;}}
+function fresh(big=true){
+ const E=[],sal={},web={};let n=0;
+ for(const c of CATS)SAMPLE[c.id].forEach((r,i)=>{const id=c.id+':'+i,w=WAITING.includes(id);
+  E.push({id,cat:c.id,title:r[0],by:r[1],th:'abcd'[(n++)%4],hue:(i*37)%180,sc:w?[null,null,null,null]:r[2],why:w?'':r[3],st:w?'wait':'ok',pub:!w,check:c.id==='foto'?'✓ JPEG · full oppløsning':'✓ 1080p · lengden er innenfor'});
+  sal[id]=POP[c.id][i]*4;web[id]=WEBPOP[c.id][i]*18;});
+ if(big){addMany(E,sal,web,'foto',40);addMany(E,sal,web,'film',12);}
+ return {v:6,big,minMonths:3,members:null,phase:0,E,sal,web,user:null,after:'',email:'',wiz:null,qtab:'wait',reject:null,jcat:'foto',delivered:false,vcat:'foto',myWeb:{},mySal:{},salCode:false,kcat:'foto',k:{foto:freshK(),film:freshK(),reels:freshK()},hist:[],published:false,dev:0,tour:true,nid:1};
+}
+let S=fresh();
+const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2800)};
+const go=r=>{if(location.hash!=='#'+r)location.hash=r;else render()};
+const byCat=c=>S.E.filter(e=>e.cat===c);
+const okCat=c=>S.E.filter(e=>e.cat===c&&e.st==='ok');
+const rawSum=e=>e.sc&&e.sc.every(v=>v!=null)?e.sc.reduce((a,b)=>a+b,0):null;
+
+/* poengberegningen, forenklet etter calc() i prototypen: plasspoeng 12, 10, 8 … delt ved likhet, ganget med vektene */
+function calc(cat){
+ const es=okCat(cat);
+ const rank=val=>{const arr=[...es].sort((a,b)=>val(b)-val(a)),o={};let i=0;while(i<arr.length){const v=val(arr[i]);let j=i;while(j<arr.length&&val(arr[j])===v)j++;let s=0;for(let q=i;q<j;q++)s+=PTS[q]||0;for(let q=i;q<j;q++)o[arr[q].id]=v>0?s/(j-i):0;i=j;}return o;};
+ const jp=rank(e=>rawSum(e)==null?0:1+rawSum(e)),wp=rank(e=>S.web[e.id]||0),pp=rank(e=>S.sal[e.id]||0);
+ const J={},W={},P={};es.forEach(e=>{J[e.id]=Math.round(jp[e.id]*MJ);W[e.id]=Math.round(wp[e.id]*MW);P[e.id]=Math.round(pp[e.id]*MP);});
+ const jOrd=[...es].sort((a,b)=>(jp[b.id]-jp[a.id])||((rawSum(b)||0)-(rawSum(a)||0))||(es.indexOf(a)-es.indexOf(b))).map(e=>e.id);
+ const jr=id=>jOrd.indexOf(id);
+ const asc=box=>[...es].sort((a,b)=>(box[a.id]-box[b.id])||(jr(b.id)-jr(a.id))).map(e=>e.id);
+ return {es,J,W,P,order:[...jOrd].reverse(),wOrd:asc(W),pOrd:asc(P),jr};
+}
+const bk=n=>n>TOPN?n-TOPN:0;
+function shown(cat){
+ const k=S.k[cat],K=calc(cat),after=['web','pub','done'].includes(k.ph);
+ const j=new Set(k.ph==='jury'?K.order.slice(0,k.jStep):after?K.order:[]);
+ const w=new Set(k.ph==='web'?K.wOrd.slice(0,k.wStep):['pub','done'].includes(k.ph)?K.wOrd:[]);
+ const p=new Set(k.ph==='pub'?K.pOrd.slice(0,k.pStep):k.ph==='done'?K.pOrd:[]);
+ const rows=K.es.map((e,i)=>({e,i,j:j.has(e.id)?K.J[e.id]:null,w:w.has(e.id)?K.W[e.id]:null,p:p.has(e.id)?K.P[e.id]:null}));
+ rows.forEach(r=>r.t=(r.j||0)+(r.w||0)+(r.p||0));
+ rows.sort((a,b)=>(b.t-a.t)||(K.jr(a.e.id)-K.jr(b.e.id)));
+ return {K,rows};
+}
+function next(){
+ const cat=S.kcat,k=S.k[cat],K=calc(cat),n=K.es.length;if(!n)return;
+ if(k.ph==='done'&&k.pod>=Math.min(3,n))return;
+ S.hist.push({cat,k:JSON.parse(JSON.stringify(k))});if(S.hist.length>60)S.hist.shift();
+ if(S.phase<2)S.phase=2;
+ if(k.ph==='ready'){k.ph='join';}
+ else if(k.ph==='join'){k.ph='show';k.show=0;}
+ else if(k.ph==='show'){if(k.show<n-1)k.show++;else{k.ph='open';}}
+ else if(k.ph==='open'){k.ph='jury';k.jStep=0;k.sub=0;k.last=null;}
+ else if(k.ph==='jury'){
+  if(k.jStep===0&&bk(n)){k.jStep=bk(n);k.last={ids:K.order.slice(0,k.jStep),kind:'j'};}
+  else if(k.jStep<n){if(k.sub===0)k.sub=1;else{k.sub=0;k.last={ids:[K.order[k.jStep]],kind:'j'};k.jStep++;}}
+  else{k.ph='web';k.wStep=0;k.last=null;}}
+ else if(k.ph==='web'){
+  if(k.wStep===0&&bk(n)){k.wStep=bk(n);k.last={ids:K.wOrd.slice(0,k.wStep),kind:'w'};}
+  else if(k.wStep<n){k.last={ids:[K.wOrd[k.wStep]],kind:'w'};k.wStep++;}
+  else{k.ph='pub';k.pStep=0;k.last=null;}}
+ else if(k.ph==='pub'){
+  if(k.pStep===0&&bk(n)){k.pStep=bk(n);k.last={ids:K.pOrd.slice(0,k.pStep),kind:'p'};}
+  else if(k.pStep<n){k.last={ids:[K.pOrd[k.pStep]],kind:'p'};k.pStep++;}
+  else{k.ph='done';k.pod=0;k.last=null;}}
+ else if(k.ph==='done'){k.pod++;}
+}
+function undo(){for(let i=S.hist.length-1;i>=0;i--)if(S.hist[i].cat===S.kcat){S.k[S.kcat]=S.hist.splice(i,1)[0].k;return true;}return false;}
+function nextLabel(cat){
+ const k=S.k[cat],K=calc(cat),n=K.es.length;
+ if(!n)return 'Ingen godkjente bidrag';
+ if(k.ph==='ready')return 'Vis QR-koden for salen';
+ if(k.ph==='join')return 'Start presentasjonen';
+ if(k.ph==='show')return k.show<n-1?`Vis bidrag ${k.show+2} av ${n}`:'Åpne stemmingen i salen';
+ if(k.ph==='open')return 'Steng stemmingen og start juryen';
+ if(k.ph==='jury'){if(k.jStep>=n)return 'Gå videre til internett';if(k.jStep===0&&bk(n))return `Jurypoengene utenfor topp ${TOPN} (${bk(n)} bidrag)`;return k.sub===0?`Neste bidrag med juryens begrunnelse (${k.jStep+1}/${n})`:`Vis jurypoengene (${k.jStep+1}/${n})`;}
+ if(k.ph==='web'){if(k.wStep===0&&bk(n))return `Poengene fra internett utenfor topp ${TOPN} (${bk(n)} bidrag)`;return k.wStep<n?`Neste poeng fra internett (${k.wStep+1}/${n})`:'Gå videre til salen';}
+ if(k.ph==='pub'){if(k.pStep===0&&bk(n))return `Poengene fra salen utenfor topp ${TOPN} (${bk(n)} bidrag)`;return k.pStep<n?`Neste poeng fra salen (${k.pStep+1}/${n})`:'Vis endelig resultat';}
+ const mx=Math.min(3,n),p=k.pod;if(p>=mx)return 'Kåringen er ferdig';if(p===mx-1)return 'Vis vinneren';return p===0?`Til pallen: ${mx}. plass`:`Vis ${mx-p}. plass`;
+}
+const PHN={ready:'Klar',join:'Gjør klar mobilen',show:'Presentasjon',open:'Stemmingen i salen er åpen',jury:'Juryens poeng',web:'Poeng fra internett',pub:'Poeng fra salen',done:'Endelig resultat'};
+function qr(){let r='',x=7;const fp=(i,j)=>{for(const[a,b]of[[0,0],[0,14],[14,0]]){const y=i-a,z=j-b;if(y>=0&&y<7&&z>=0&&z<7)return(y===0||y===6||z===0||z===6||(y>1&&y<5&&z>1&&z<5))?1:2;}return 0;};for(let i=0;i<21;i++)for(let j=0;j<21;j++){x=(x*1103515245+12345)&0x7fffffff;const f=fp(i,j);const on=f===1||(f===0&&(x>>9)%2===1);if(on)r+=`<rect x="${j}" y="${i}" width="1.02" height="1.02"/>`;}return `<svg viewBox="0 0 21 21" aria-label="QR-kode til stemmesiden" role="img" fill="#1c1230">${r}</svg>`;}
+const QR=qr();
+function screen(cat,fill){
+ const k=S.k[cat],{K,rows}=shown(cat),n=K.es.length,c=CAT[cat];
+ const head=`<div class="sh"><div><div class="brand">HPGT · Kåring 2027</div><h2>${c.name}</h2></div><div class="meta"><span class="ph">${PHN[k.ph]}</span><span><b>Jury 60 %</b> · <i>Nett 10 %</i> · <u>Salen 30 %</u></span></div></div>`;
+ let body='';
+ if(!n)body=`<div class="title"><h2>Ingen bidrag</h2><p>Godkjenn bidrag i Admin først.</p></div>`;
+ else if(k.ph==='ready')body=`<div class="title"><div class="brand">Harstad Hang- og Paragliderklubb</div><h2>Kåring 2027<br>${c.name}</h2><p>${n} bidrag · Jury 60 % · Nett 10 % · Salen 30 %</p></div>`;
+ else if(k.ph==='show'){const e=K.es[k.show];body=`<div class="spot"><div class="m">${thumb(e)}</div><div><div class="k">${c.name} · bidrag ${k.show+1} av ${n}</div><h3>${esc(e.title)}</h3><div class="by">${esc(e.by)}</div></div></div><div class="qrc"><span class="q">${QR}</span><span>Stem snart<br><b>${CODE}</b></span></div>`;}
+ else if(k.ph==='join'){body=`<div class="join"><div class="qr">${QR}</div><div><h3>Gjør klar mobilen</h3><p>Skann koden, eller gå til konkurranse.hpgt.com/stem og skriv inn</p><div class="code">${CODE}</div><p>Stemmingen i ${c.name.toLowerCase()} åpner når alle bidragene er vist.</p></div></div>`;}
+ else if(k.ph==='open'){const v=K.es.reduce((a,e)=>a+(S.sal[e.id]||0),0);body=`<div class="join"><div class="qr">${QR}</div><div><h3>Stem på favoritten din i ${c.name.toLowerCase()}</h3><p>Skann koden, eller gå til konkurranse.hpgt.com/stem og skriv inn</p><div class="code">${CODE}</div><div class="cnt"><b>${v}</b> stemmer i salen</div></div></div>`;}
+ else if(k.ph==='jury'&&k.sub===1){const e=K.es.find(x=>x.id===K.order[k.jStep]);body=`<div class="spot"><div class="m">${thumb(e)}</div><div><div class="k">Juryens poeng · ${k.jStep+1} av ${n}</div><h3>${esc(e.title)}</h3><div class="by">${esc(e.by)}</div><div class="jk">Juryen</div><q>${esc(e.why||'Juryen har ikke skrevet en begrunnelse.')}</q><div class="wait">Poengene kommer …</div></div></div>`;}
+ else if(k.ph==='done'&&k.pod>0){const top=rows.slice(0,3),M=['#ffd678','#d9dde6','#e0a675'],H=[100,72,52],mx=Math.min(3,n);
+  body=`<div class="pod">${[1,0,2].map(i=>{const r=top[i];if(!r)return '<div></div>';const vis=k.pod>=mx-i;return `<div class="${vis?'':'hid'}"><div class="th">${thumb(r.e)}</div><b>${esc(r.e.title)}</b><small>${esc(r.e.by)}</small><span class="sum">${r.t} poeng</span>${prz(cat,i)[0]?`<span class="prz">${esc(pTxt(prz(cat,i)[0]))}</span>`:''}${przMore(cat,i)?`<small class="pm">${esc(przMore(cat,i))}</small>`:''}<div class="blk" style="background:${M[i]};height:${H[i]/5}cqh">${i+1}</div></div>`}).join('')}</div>`;}
+ else{const hot=new Set(k.last?.ids||[]),kind=k.last?.kind;
+  const R=rows.length,cols=R>12?2:1,per=Math.ceil(R/cols),hdr=`<div class="srh"><span></span><span></span><span style="text-align:left">Bidrag</span><span>Jury</span><span>Nett</span><span>Sal</span><span>Sum</span></div>`;
+  const row=(r,i)=>{const h=hot.has(r.e.id);return `<div class="srow${h?' hot':''}" data-rid="${r.e.id}"><span class="pl">${i+1}</span><span class="th">${thumb(r.e)}</span><span class="t">${esc(r.e.title)}<small>${esc(r.e.by)}</small></span><span class="c cj${r.j==null?' z':''}${h&&kind==='j'?' new':''}">${r.j??'–'}</span><span class="c cw${r.w==null?' z':''}${h&&kind==='w'?' new':''}">${r.w??'–'}</span><span class="c cp${r.p==null?' z':''}${h&&kind==='p'?' new':''}">${r.p??'–'}</span><span class="s">${r.t}</span></div>`};
+  body=`<div class="sboard" style="--rows:${per}">${Array.from({length:cols},(_,c)=>`<div class="srows${cols>1?' half':''}">${hdr}${rows.slice(c*per,(c+1)*per).map((r,i)=>row(r,c*per+i)).join('')}</div>`).join('')}</div>`;}
+ const showHead=!(k.ph==='ready'||k.ph==='join'||k.ph==='open'||k.ph==='show'||(k.ph==='jury'&&k.sub===1));
+ return `<div class="scrw${fill?' fill':''}"><div class="scr" data-k="${cat}" aria-live="polite">${showHead?head:''}${body}</div></div>`;
+}
+
+/* felles topp for deltakersidene */
+const nav=cur=>{const items=[['mine','Mine bidrag'],[S.phase>=2?'stem-sal':'stem-nett','Stem'],['resultater','Resultater']];
+ return `<div class="wrap"><header class="top ptop"><a class="logo" href="#start"><span>HPGT</span><span>Konkurransen</span></a><nav class="nv" aria-label="Deltaker">${items.map(([h,t])=>`<a href="#${h}" ${cur===h?'aria-current="page"':''}>${t}</a>`).join('')}</nav>${S.user?`<button type="button" class="btn" data-act="logout" style="margin-left:8px;min-height:40px;padding:6px 16px;border-radius:999px">Logg ut</button>`:`<a class="btn" href="#logg-inn" style="margin-left:8px;min-height:40px;padding:6px 16px;border-radius:999px">Logg inn</a>`}</header></div>`;};
+const dk=(cur,body)=>`<div class="dk">${nav(cur)}${body}</div>`;
+
+/* forsiden */
+const landing=()=>{
+ const p=S.phase;
+ const hero=[
+  {chip:'<span class="chip teal"><i></i>Innsendingen er åpen</span>',cta:'<a class="btn main big" href="#mine">Send inn bidrag</a>',note:`Fristen er <b>15. oktober 2027 kl. 18:00</b>. Du logger inn med Google eller en lenke på e-post.`},
+  {chip:'<span class="chip lil"><i></i>Nettstemmingen er åpen</span>',cta:'<a class="btn main big" href="#stem-nett">Stem på nett</a>',note:'Stem på favorittene dine i hver kategori til <b>20. november kl. 23:59</b>.'},
+  {chip:'<span class="chip coral"><i></i>Kåringen er i kveld</span>',cta:'<a class="btn main big" href="#stem-sal">Stem i salen</a>',note:'Er du på julebordet? Skriv inn koden som står på storskjermen.'},
+  {chip:'<span class="chip teal"><i></i>Vinnerne er kåret</span>',cta:'<a class="btn main big" href="#resultater">Se vinnerne</a>',note:'Takk til alle som sendte inn, stemte og var med på kåringen.'}
+ ][p];
+ return `<div class="night" style="min-height:inherit">
+ <div class="wrap"><header class="top"><a class="logo" href="#start"><span>HPGT</span><span>Foto- og videokonkurransen</span></a>
+ <nav aria-label="Konkurransen"><a href="#slik">Slik fungerer det</a><a href="#regler">Regler</a><a href="#${p>=2?'stem-sal':'stem-nett'}">Stem</a><a href="#resultater">Resultater</a></nav>
+ <a class="btn" href="#${S.user?'mine':'logg-inn'}">${S.user?'Mine bidrag':'Logg inn'}</a></header></div>
+ <div style="border-top:1px solid rgba(240,235,247,.1)"></div>
+ <div class="wrap">
+ <section class="hero"><div class="left">${hero.chip}
+  <h1>Foto- og video&shy;konkurransen 2027</h1>
+  <p class="lead">For medlemmene i Harstad Hang- og Paragliderklubb. Send inn bilder, filmer og reels fra sesongen. En jury vurderer, alle kan stemme på nett, og vinnerne kåres på julebordet.</p>
+  <div class="ctas">${hero.cta}<a class="btn big" href="#regler">Les reglene</a></div>
+  <p class="note">${hero.note}</p></div>
+  <div class="scene"><svg viewBox="0 0 600 300" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1a55"/><stop offset=".6" stop-color="#8a4f86"/><stop offset="1" stop-color="#f2a7a0"/></linearGradient></defs><rect width="600" height="300" fill="url(#sky)"/><path d="M0 30 C150 70 300 10 600 50" stroke="#3fe0c5" stroke-width="6" fill="none" opacity=".35"/><path d="M0 60 C180 100 340 30 600 80" stroke="#3fe0c5" stroke-width="3" fill="none" opacity=".25"/><path d="M0 200 L120 150 L210 185 L320 120 L430 175 L600 140 L600 300 L0 300 Z" fill="#4a2b63"/><path d="M0 240 L140 205 L260 230 L380 200 L520 235 L600 220 L600 300 L0 300 Z" fill="#24143a"/><path d="M360 90 Q420 60 480 90" stroke="#ff8a6e" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M366 92 L420 140 L474 92" stroke="#f0ebf7" stroke-width="1.5" fill="none" opacity=".7"/><circle cx="420" cy="143" r="5" fill="#f0ebf7"/></svg>
+  <div class="weights"><h2>Slik kåres vinnerne</h2>
+  ${[['Jury','#3fe0c5','#06201c',60],['Salen','#ff8a6e','#2b0d06',30],['Nett','#c9b6ff','#1c1230',10]].map(([n,c,k,v])=>`<span class="pill" style="background:${c};color:${k}">${n}</span><span class="bar"><span style="width:${v}%;background:${c}"></span></span><b>${v} %</b>`).join('')}
+  </div></div>
+ </section>
+ <section aria-label="Tidslinje" style="padding-bottom:40px"><ol class="phases">${PH.map((x,i)=>`<li class="${i===p?'now':i<p?'done':''}"><span class="n">${i<p?'✓':i+1}</span><span><b>${x.n}</b><small>${x.d}</small></span>${i===p?'<span class="now-t">NÅ</span>':''}</li>`).join('')}</ol></section>
+ <section class="sec" id="kat"><h2>Tre kategorier</h2><div class="cats">${CATS.map(c=>`<article>${ic(c.id)}<h3>${c.name}</h3><p>${c.spec}</p><small>Maks 1 bidrag</small></article>`).join('')}</div></section>
+ <section class="sec" id="slik-sek"><h2>Slik sender du inn</h2><div class="how">
+  ${[['Logg inn','Med Google eller en lenke på e-post.'],['Velg kategori og last opp','Én om gangen, med sjekk av filen.'],['Følg statusen','Under Mine bidrag ser du når det er godkjent.']].map((x,i)=>`<div><b>${i+1}</b><span><b>${x[0]}</b><br><span>${x[1]}</span></span></div>`).join('')}
+  <a class="btn main big" href="#mine">Kom i gang</a></div></section>
+ <section class="sec"><h2>Premier</h2><div class="przl">${CATS.map(c=>`<div><h3>${c.name}</h3><ol>${[0,1,2].map(i=>prz(c.id,i).length?`<li><b>${i+1}. plass</b>${prz(c.id,i).map(s=>`<span>${esc(pTxt(s))}</span>`).join('')}</li>`:'').join('')}</ol></div>`).join('')}</div><p class="hint">Premiene og sponsorene er eksempler.</p></section>
+ <section class="sec"><h2>Hvem kan delta</h2><ul class="who">
+  <li><b>Medlemmer av HPGT</b><span>Du må være medlem i Min idrett${S.minMonths?`, innmeldt minst ${S.minMonths} måneder før fristen`:''}.</span></li>
+  <li><b>Styret, arrangørene og sponsorene</b><span>Kan delta som alle andre. Den som arrangerer, godkjenner ikke sine egne bidrag, og poengene kan ikke endres av noen.</span></li>
+  <li><b>Juryen kan ikke delta</b><span>Jurymedlemmene vurderer bidragene og kan ikke sende inn selv. Publikum stemmer på nett og i salen.</span></li></ul></section>
+ <footer class="foot"><span>Harstad Hang- og Paragliderklubb</span><a href="#regler">Regler</a><a href="#regler">Personvern</a><a href="#regler">Meld fra om feil</a><a href="https://hpgt.com/">hpgt.com</a></footer>
+ </div></div>`;
+};
+const login=()=>dk('',`<div class="login"><span class="hint" style="font-weight:700">Harstad Hang- og Paragliderklubb</span><h1>Logg inn</h1>
+ <p class="hint" style="font-size:16px">${S.after==='stem-nett'?'Logg inn for å stemme på nett. Én stemme per kategori.':'Logg inn for å sende inn og følge bidragene dine. Fristen er 15. oktober 2027 kl. 18:00.'}</p>
+ <div class="card"><button type="button" class="btn main big full" data-act="google">Fortsett med Google</button>
+ <div class="or">eller få en lenke på e-post</div>
+ <form id="lf" style="display:flex;flex-direction:column;gap:14px"><label class="f">Navn<input id="lName" autocomplete="name" required></label><label class="f">E-post<input id="lEmail" type="email" autocomplete="email" required></label>
+ <button class="btn full" type="submit">Send innloggingslenke</button></form></div>
+ <p class="hint">Navnet og e-postadressen din brukes bare til å gjennomføre konkurransen. <a href="#regler">Personvern</a></p></div>`);
+const sent=()=>dk('',`<div class="login"><h1>Sjekk e-posten</h1>
+ <div class="card"><p>Hvis adressen er riktig, har vi sendt en innloggingslenke til <b>${esc(S.email||'deg')}</b>. Lenken virker én gang og i 30 minutter.</p>
+ <button type="button" class="btn main big full" data-act="openlink">Åpne lenken (i prototypen)</button></div>
+ <p class="hint">Fikk du ingen e-post? Sjekk søppelpost, eller <a href="#logg-inn">prøv igjen</a>.</p></div>`);
+const myE=c=>S.E.find(e=>e.mine&&e.cat===c&&e.st!=='gone');
+const slotHtml=c=>{
+ const m=myE(c.id),on=S.wiz&&S.wiz.cat===c.id;
+ if(m){const kd=S.k[c.id].ph==='done'&&m.st==='ok';let fb='';if(kd){const {rows}=shown(c.id),pos=rows.findIndex(r=>r.e.id===m.id);fb=`<div class="fb"><b>${pos+1}. plass · ${rows[pos].t} poeng</b>${m.why?`<span>Juryen: «${esc(m.why)}»</span>`:''}</div>`;}
+  const st=m.st==='wait'?`<span class="st wait">Sendt inn · arrangøren sjekker medlemskapet</span>`:m.st==='ok'?`<span class="st ok">✓ Godkjent${m.pub?' · på hpgt.com':''}</span>`:`<span class="st bad">Avvist${m.rej?': '+esc(m.rej):''}</span>`;
+  return `<article class="slot"><span class="th">${tb(m)}</span><div><span class="k">${c.name.toUpperCase()}</span><h3>${esc(m.title)}</h3>${st}${fb}${m.st==='wait'&&S.phase===0?`<div class="acts"><button type="button" class="link" data-act="withdraw" data-id="${m.id}">Trekk tilbake</button></div>`:m.st==='bad'&&S.phase===0?`<div class="acts"><button type="button" class="link" data-act="resubmit" data-id="${m.id}">Send inn et nytt</button></div>`:''}</div></article>`;}
+ if(S.phase>0)return `<article class="slot" style="opacity:.7"><span class="th">${ic(c.id)}</span><span><span class="k">${c.name.toUpperCase()}</span><br><b class="d" style="font-size:20px">Ingen bidrag</b></span></article>`;
+ return `<button type="button" class="slot${on?' on':''}" data-act="add" data-c="${c.id}"><span class="th">${ic('plus')}</span><span><span class="k">${c.name.toUpperCase()}${on?' · ÅPEN NÅ':''}</span><br><b class="d" style="font-size:22px">Legg til ${c.name.toLowerCase()}</b></span></button>`;
+};
+const wizHtml=()=>{
+ const w=S.wiz;if(!w){
+  if(S.phase>0)return `<section class="empty"><h2>Innsendingen er stengt</h2><p class="hint" style="font-size:16px">${S.phase===1?'Juryen vurderer bidragene nå, og alle kan stemme på nett.':S.phase===2?'Kåringen er i gang. Er du i salen, kan du stemme med koden på storskjermen.':'Vinnerne er kåret.'}</p><a class="btn main" href="#${S.phase===1?'stem-nett':S.phase===2?'stem-sal':'resultater'}">${S.phase===1?'Stem på nett':S.phase===2?'Stem i salen':'Se resultatene'}</a></section>`;
+  const left=CATS.filter(c=>!myE(c.id)).length;
+  return `<section class="empty"><h2>${left?'Velg en tom plass for å sende inn':'Du har sendt inn i alle kategoriene'}</h2><p class="hint" style="font-size:16px">${left?'Hver kategori har sitt eget skjema. Du kan sende inn ett bidrag i hver, og trekke tilbake et som venter.':'Du kan fortsatt trekke tilbake et bidrag som venter, og sende inn et nytt før fristen.'}</p></section>`;}
+ const c=CAT[w.cat];
+ const steps=['Filen','Detaljer','Send inn'].map((s,i)=>`<li class="${i===w.step?'on':i<w.step?'done':''}">${i<w.step?'✓':i+1} ${s}</li>`).join('');
+ let body='';
+ if(w.step===0){
+  body=w.file?`<div class="file">${ic(c.id)}<div style="flex:1;min-width:0"><b>${esc(w.file.name)}</b><br><span class="hint">${w.file.size}</span></div><button type="button" class="link" data-act="refile">Bytt fil</button></div>`
+  :`<label class="drop" id="drop">${ic('up')}<b>Slipp filen her, eller <u>velg fil</u></b><span class="hint" style="font-size:15px">Filen sjekkes før opplastingen starter. Store filer lastes opp i deler, og du kan ta pause.</span><input type="file" id="fileIn" accept="${c.accept}" aria-label="Velg fil"></label>
+  <button type="button" class="link" data-act="demofile" style="align-self:flex-start">Har du ingen fil for hånden? Bruk en eksempelfil</button>`;
+  body+=`<div class="reqs"><div><b>Kravene til ${c.name.toLowerCase()}</b><ul>${c.reqs.map(r=>`<li class="${w.file?'y':'o'}">${r}</li>`).join('')}</ul>${w.file?'':'<span class="hint" style="font-size:13px">Hakene settes når filen er sjekket.</span>'}</div><div><b>Etterpå</b><span class="hint" style="font-size:15px">Tittel${c.id==='foto'?' og eventuelt lenke':' og lenke'} i steg 2. Du ser bidraget under «Mine bidrag» med en gang, og statusen der når arrangøren har sett på det.</span></div></div>`;
+  body+=`<div class="wfoot"><button type="button" class="link" data-act="cancel">Avbryt</button><button type="button" class="btn main big" data-act="next" ${w.file?'':'disabled'}>Neste: detaljer</button></div>`;
+ }else if(w.step===1){
+  body=`<label class="f">Tittel<input id="wTitle" maxlength="80" value="${esc(w.title||'')}" placeholder="For eksempel «Første start»"></label>
+  <label class="f">${c.link}<input id="wLink" type="url" inputmode="url" value="${esc(w.link||'')}" placeholder="https://"><small>${c.id==='film'?'Filmen må være publisert på YouTube.':c.id==='reels'?'Reelsen må være publisert som samarbeid med @harstadparagliding.':'Valgfritt.'}</small></label>
+  <div class="wfoot"><button type="button" class="link" data-act="back">Tilbake</button><button type="button" class="btn main big" data-act="next">Neste: se over</button></div>`;
+ }else if(w.step===2){
+  body=`<div class="reqs"><div><b>${esc(w.title||'Uten tittel')}</b><span class="hint" style="font-size:15px">${c.name} · ${esc(w.file.name)} · ${w.file.size}</span>${w.link?`<span class="hint" style="font-size:15px;overflow-wrap:anywhere">${esc(w.link)}</span>`:''}</div><div><b>Før du sender</b><span class="hint" style="font-size:15px">Arrangøren godkjenner bidragene før juryen får dem 22. oktober.</span></div></div>
+  <label class="chk"><input type="checkbox" id="wOk" ${w.ok?'checked':''}><span>Jeg godtar <a href="#regler">reglene</a> og <a href="#regler">personvernerklæringen</a>.</span></label>
+  <div class="wfoot"><button type="button" class="link" data-act="back">Tilbake</button><button type="button" class="btn main big" data-act="send" ${w.ok?'':'disabled'}>Send inn</button></div>`;
+ }else{
+  body=`<div style="display:flex;justify-content:space-between;align-items:baseline"><b>${esc(w.title||'Uten tittel')}</b><b class="d" style="font-size:28px">${Math.round(w.pct)} %</b></div>
+  <div class="prog" role="progressbar" aria-label="Opplasting" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(w.pct)}"><span style="width:${w.pct}%"></span></div>
+  <p class="hint">${w.paused?'På pause. Delene som er lastet opp, er lagret.':'Laster opp i deler. Stopper den, kan du fortsette der du slapp.'}</p>
+  <div class="wfoot"><button type="button" class="btn" data-act="pause">${w.paused?'Fortsett':'Pause'}</button><button type="button" class="btn" data-act="abort">Avbryt</button></div>`;
+ }
+ return `<section class="card wiz" aria-label="Ny ${c.name.toLowerCase()}"><div class="hd"><h2>Ny ${c.name.toLowerCase()}</h2><ol class="steps">${steps}</ol></div>${body}</section>`;
+};
+const mine=()=>{
+ if(!S.user){S.after='mine';return login();}
+ const n=CATS.filter(c=>myE(c.id)).length;
+ return dk('mine',`<div class="wrap phead"><div class="row"><div><span style="color:#b0a6c2;font-weight:700;font-size:14px">Hei, ${esc(S.user.split(' ')[0])}</span><h1>Mine bidrag</h1></div>
+ <div class="kpis"><span class="kpi teal">${S.phase===0?'Frist':'Innsendingen'}<b>${S.phase===0?'15. oktober kl. 18:00':'er stengt'}</b></span><span class="kpi">Sendt inn<b>${n} av 3 kategorier</b></span></div></div></div>
+ <div class="wrap"><div class="pmain two"><section class="slots" aria-label="Dine plasser"><h2>Én plass per kategori</h2>${CATS.map(slotHtml).join('')}<p class="hint">${S.phase===0?'Du kan trekke tilbake et bidrag som venter, og sende inn et nytt før fristen.':'Bidragene er låst etter fristen.'}</p></section><div id="wiz">${wizHtml()}</div></div></div>`);
+};
+/* juryen */
+const jury=()=>{
+ const cat=S.jcat,list=okCat(cat),c=CAT[cat],locked=S.delivered||S.k[cat].ph!=='ready';
+ const done=e=>rawSum(e)!=null&&e.why.trim();
+ const all=CATS.reduce((a,k)=>a+okCat(k.id).length,0),dn=CATS.reduce((a,k)=>a+okCat(k.id).filter(done).length,0);
+ return dk('',`<div class="dkwrap"><span class="hint" style="font-weight:700">Innlogget som Anne · Juryen</span><h1>Juryens poeng</h1>
+ ${S.phase===0?`<div class="status">Juryen får tilgang til bidragene 22. oktober. I prototypen kan du vurdere de godkjente bidragene allerede nå.</div>`:''}
+ ${S.delivered?`<div class="status open">✓ Juryen har levert. Poengene er låst og brukes i kåringen.</div>`:''}
+ <div class="seg" role="tablist" aria-label="Kategori">${CATS.map(k=>{const l=okCat(k.id),d=l.filter(done).length;return `<button type="button" role="tab" aria-selected="${cat===k.id}" data-act="jcat" data-c="${k.id}">${k.name} ${d}/${l.length}</button>`}).join('')}</div>
+ <p class="hint">Gi 1–10 poeng for hvert kriterium (maks 40) og skriv en kort begrunnelse. Begrunnelsen vises på storskjermen før poengene. Alt lagres med en gang.</p>
+ <div class="jl">${list.length?list.map(e=>`<article class="card je" data-id="${e.id}"><div>${tb(e)}</div><div style="display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap"><h3>${esc(e.title)}</h3><span class="jsum">${rawSum(e)??'–'} / 40 ${done(e)?'<span class="st ok" style="font:700 13px Barlow">✓ Ferdig</span>':''}</span></div>
+  <div class="crit">${c.crit.map((cr,i)=>`<label class="f">${cr}<select data-sc="${i}" ${locked?'disabled':''}><option value="">Velg</option>${[1,2,3,4,5,6,7,8,9,10].map(v=>`<option ${e.sc[i]===v?'selected':''}>${v}</option>`).join('')}</select></label>`).join('')}</div>
+  <label class="f">Begrunnelse<textarea data-why maxlength="200" ${locked?'disabled':''} placeholder="Hva gjør bidraget godt, og hva trekker ned?">${esc(e.why)}</textarea></label></div></article>`).join(''):`<section class="empty"><h2>Ingen godkjente bidrag i ${c.name.toLowerCase()}</h2></section>`}</div>
+ <div class="sticky"><div class="card" style="padding:16px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span><b id="jCount">${dn} av ${all}</b> bidrag vurdert i alle kategoriene</span>${S.delivered?'<span class="st ok" style="margin-left:auto">Levert</span>':`<button type="button" class="btn main" style="margin-left:auto" id="jDeliver" data-act="deliver" ${dn===all&&all?'':'disabled'}>Lever endelig vurdering</button>`}</div></div></div>`);
+};
+/* stemming */
+const voteList=(mode,cat)=>{const my=mode==='nett'?S.myWeb:S.mySal;return `<div class="vlist">${okCat(cat).map(e=>`<button type="button" class="vc" data-act="vote" data-mode="${mode}" data-id="${e.id}" aria-pressed="${my[cat]===e.id}"><span class="th">${thumb(e)}</span><span class="b"><span><b>${esc(e.title)}</b><br><span class="hint">${esc(e.by)}</span></span><span class="mk">${my[cat]===e.id?'✓ Din stemme':'Stem'}</span></span></button>`).join('')}</div>`;};
+const stemNett=()=>{
+ if(!S.user){S.after='stem-nett';return login();}
+ const cat=S.vcat,open=S.phase===1;
+ return dk('stem-nett',`<div class="dkwrap"><h1>Stem på nett</h1>
+ <div class="status${open?' open':''}">${open?'Nettstemmingen er åpen til 20. november kl. 23:59. Én stemme per kategori, og du kan ombestemme deg.':S.phase===0?'Nettstemmingen åpner 22. oktober. I prototypen: sett fasen til «Jury og nettstemming» i Admin.':'Nettstemmingen er stengt.'}</div>
+ ${open?`<div class="seg" role="tablist" aria-label="Kategori">${CATS.map(k=>`<button type="button" role="tab" aria-selected="${cat===k.id}" data-act="vcat" data-c="${k.id}">${k.name}${S.myWeb[k.id]?' ✓':''}</button>`).join('')}</div>${voteList('nett',cat)}`:''}</div>`);
+};
+const stemSal=()=>{
+ const cat=S.kcat,k=S.k[cat],open=k.ph==='open';
+ if(!S.salCode)return dk('stem-sal',`<div class="dkwrap" style="max-width:560px"><h1>Stem i salen</h1><form id="cf" class="card" style="padding:22px;display:flex;flex-direction:column;gap:14px"><label class="f" for="cIn">Skriv inn koden som står på storskjermen</label><div class="codein"><input id="cIn" inputmode="numeric" maxlength="7" placeholder="123 456" autocomplete="off"><button type="submit" class="btn main big">Fortsett</button></div><p class="hint">I prototypen er koden <b>${CODE}</b>.</p><p class="msg" id="cMsg" role="status"></p></form></div>`);
+ return dk('stem-sal',`<div class="dkwrap"><h1>Stem i salen</h1>
+ <div class="status${open?' open':''}">${open?`Stemmingen i ${CAT[cat].name.toLowerCase()} er åpen. Trykk på favoritten din. Du kan ombestemme deg til konferansieren stenger.`:k.ph==='ready'||k.ph==='join'||k.ph==='show'?`Du er klar. Stemmingen i ${CAT[cat].name.toLowerCase()} åpner når alle bidragene er vist på storskjermen.`:`Stemmingen i ${CAT[cat].name.toLowerCase()} er stengt.${S.mySal[cat]?' Takk for stemmen!':''} Følg med på storskjermen.`}</div>
+ ${open?voteList('sal',cat):''}</div>`);
+};
+const results=()=>{
+ const done=CATS.filter(c=>S.k[c.id].ph==='done');
+ const M=['#ffd678','#d9dde6','#e0a675'];
+ return dk('resultater',`<div class="dkwrap"><h1>Resultater 2027</h1>
+ ${S.phase<3&&!done.length?`<div class="status">Vinnerne kåres på julebordet 27. november, og resultatene publiseres her og på hpgt.com etterpå.</div>`:''}
+ <div class="res">${done.map(c=>{const {rows}=shown(c.id);return `<section class="card"><h2>${c.name}</h2>${rows.slice(0,3).map((r,i)=>`<div class="r"><span class="m" style="background:${M[i]}">${i+1}</span><span class="th">${thumb(r.e)}</span><span><b>${esc(r.e.title)}</b><br><span class="hint">${esc(r.e.by)}${prz(c.id,i).length?' · '+esc(prz(c.id,i).map(pTxt).join(', ')):''}</span></span><b class="d" style="font-size:22px">${r.t}</b></div>`).join('')}</section>`}).join('')}</div>${done.length?'<p class="hint">Premiene er eksempler, og settes per kategori og plass i Admin. Alle deltakerne kan lese juryens kommentar til sitt eget bidrag under Mine bidrag.</p>':''}</div>`);
+};
+/* storskjermen i eget vindu */
+const skjerm=()=>`<div style="background:#0b0714;min-height:inherit">${screen(S.kcat,true)}<div class="sctl"><button type="button" class="btn" data-act="kundo">‹ Angre</button><small>${CAT[S.kcat].name} · piltastene eller mellomrom virker også</small><a class="btn" href="#admin-karing">Fjernkontrollen</a><button type="button" class="btn main" data-act="knext">${esc(nextLabel(S.kcat))} ›</button></div></div>`;
+/* admin */
+const RECENT={'Ola Nordmann':'2027-09-01'};
+const MEMBERS=['Ida Berg','Ola Nordmann','Jonas Strand','Marte Lie','Henrik Moe','Sara Nygård','Eline Fjell','Tor Aas','Nora Bakke','Even Holm','Kari Sjø','Mats Dahl'];
+const norm=s=>String(s||'').trim().toLowerCase();
+const mail=n=>norm(n).replace(/ø/g,'o').replace(/å/g,'a').replace(/æ/g,'ae').replace(/\s+/g,'.')+'@eksempel.no';
+const DEADLINE=new Date('2027-10-15');
+const since=e=>RECENT[e.by]||'2025-03-01';
+const okSince=e=>{const m=S.minMonths||0;if(!m)return true;const d=new Date(DEADLINE);d.setMonth(d.getMonth()-m);return new Date(since(e))<=d;};
+const nbDate=s=>new Date(s).toLocaleDateString('nb-NO',{day:'numeric',month:'long',year:'numeric'});
+const memState=e=>e.memOk?'manual':!S.members?'none':S.members.some(m=>norm(m)===norm(e.email||mail(e.by)))?(okSince(e)?'match':'recent'):'miss';
+const autoOk=()=>{let n=0;S.E.forEach(e=>{if(e.st==='wait'&&memState(e)==='match'){e.st='ok';e.pub=true;e.auto=true;n++}});return n;};
+const memChip=e=>{const s=memState(e);return s==='match'?`<span class="st ok">✓ Medlem: e-posten er i medlemslisten${e.auto?', godkjent automatisk':''}</span>`:s==='manual'?`<span class="st ok">✓ Medlem (bekreftet for hånd)</span>`:s==='recent'?`<span class="st wait">! Medlem siden ${nbDate(since(e))}, under ${S.minMonths} mnd før fristen</span>`:s==='miss'?`<span class="st wait">! E-posten ${esc(e.email||mail(e.by))} er ikke i medlemslisten</span>`:`<span class="st wait">Medlemskap ikke sjekket</span>`;};
+const waitN=()=>S.E.filter(e=>e.st==='wait').length;
+const ANAV=[
+ {v:'admin',t:'Oversikt',i:'home'},
+ {g:'1 · INNSENDING'},{v:'admin-bidrag',t:'Bidrag',i:'inbox',cnt:waitN},
+ {g:'2 · JURY'},{v:'admin-jury',t:'Jury',i:'jury'},
+ {g:'3 · KÅRING'},{v:'admin-karing',t:'Kåring',i:'trophy',subs:[['skjerm','Storskjerm ↗'],['stem-sal','Stem i salen ↗']]},
+ {g:'4 · ETTERPÅ'},{v:'admin-publiser',t:'Publiser',i:'globe',long:'Publiser på hpgt.com',hideMobile:true},
+ {v:'admin-mer',t:'Mer',i:'more',more:'Oppsett, tilgang, logg',key:'mer'}
+];
+const adminShell=(cur,main)=>`<div class="adm"><nav class="anav" aria-label="Arrangør"><div class="brand"><a class="logo" href="#start"><span>HPGT</span><span>Arrangør</span></a></div><div class="list">
+ ${ANAV.map(x=>x.g?`<span class="grp-t">${x.g}</span>`:`<a class="it" href="#${x.v}" ${x.key?'data-v="mer"':''} ${x.hideMobile?'data-hm':''} ${cur===x.v?'aria-current="page"':''}>${ic(x.i)}${x.long?`<span class="t s1">${x.t}</span><span class="t s2">${x.long}</span>`:`<span class="t">${x.t}</span>`}${x.cnt&&x.cnt()?`<span class="cnt">${x.cnt()}</span>`:''}${x.more?`<span class="more-l">${x.more}</span>`:''}</a>${x.subs?x.subs.map(([h,s])=>`<a class="sub" href="#${h}">${s}</a>`).join(''):''}`).join('')}
+ </div></nav><main class="amain">${main}</main></div>`;
+const juryLeft=()=>CATS.reduce((a,k)=>a+okCat(k.id).filter(e=>rawSum(e)==null||!e.why.trim()).length,0);
+const nextStep=()=>{
+ const w=waitN(),p=S.phase;
+ if(p===0)return w?{h:`${w} bidrag venter på godkjenning`,p:S.members?'Innsenderen er ikke i medlemslisten, eller er meldt inn for sent. Slå dem opp i Min idrett og godkjenn for hånd.':'Last opp medlemslisten fra KlubbAdmin, så godkjennes bidrag fra medlemmer automatisk.',b:'Gå gjennom bidragene',to:'admin-bidrag'}:{h:'Alle bidrag er behandlet',p:'Når fristen er ute, starter jury og nettstemming. I prototypen trykker du på fase 2 over.',b:'Start jury og nettstemming',act:'phase1'};
+ if(p===1)return S.delivered?{h:'Juryen har levert',p:'Alt er klart til kåringen. Åpne storskjermen på projektoren og fjernkontrollen på mobilen.',b:'Gå til kåringen',to:'admin-karing'}:{h:`Juryen mangler ${juryLeft()} vurderinger`,p:'Juryen har frist 20. november. Nettstemmingen er åpen samtidig.',b:'Se juryen',to:'admin-jury'};
+ if(p===2){const d=CATS.filter(c=>S.k[c.id].ph==='done').length;return d===3?{h:'Alle kategoriene er kåret',p:'Publiser resultatene på hpgt.com.',b:'Publiser',to:'admin-publiser'}:{h:`Kåringen: ${d} av 3 kategorier ferdig`,p:'Fortsett der dere slapp. Storskjermen og fjernkontrollen følger hverandre.',b:'Gå til kåringen',to:'admin-karing'};}
+ return {h:'Resultatene er publisert',p:'Ta en sikkerhetskopi, og slett persondata når sesongen er over.',b:'Se resultatene',to:'resultater'};
+};
+const aOverview=()=>{
+ const p=S.phase,nx=nextStep(),w=waitN(),tot=S.E.filter(e=>e.st!=='gone').length;
+ const todo=[
+  [[1,'Innstillinger og frister','Endre','admin-mer'],[!!S.members,S.members?'Medlemslisten er lastet opp':'Last opp medlemslisten fra KlubbAdmin',S.members?'Se':'Gjør nå','admin-medlemmer'],[1,'Juryen er satt opp','Se jury','admin-jury'],[!w,w?`Godkjenn ${w} bidrag`:'Alle bidrag er behandlet',w?'Gjør nå':'Se','admin-bidrag']],
+  [[!w,'Alle bidrag behandlet','Se','admin-bidrag'],[S.delivered,S.delivered?'Juryen har levert':`Juryen mangler ${juryLeft()} vurderinger`,'Se jury','admin-jury'],[0,'Test storskjermen på projektoren','Åpne','skjerm']],
+  [[S.delivered,'Juryens poeng er levert','Se','admin-jury'],...CATS.map(c=>[S.k[c.id].ph==='done',`Kår ${c.name.toLowerCase()}`,S.k[c.id].ph==='done'?'Ferdig':'Start','admin-karing'])],
+  [[1,'Alle kategorier kåret','Se','resultater'],[S.published,'Publisert på hpgt.com','Se','admin-publiser'],[0,'Ta sikkerhetskopi','Åpne','admin-mer']]
+ ][p];
+ return adminShell('admin',`<div class="ah"><div><h1>Oversikt</h1></div><span class="chip" style="margin-left:auto;background:var(--soft);color:var(--ink)"><i style="background:${['#1f8a5b','#7a4fc0','#d2542f','#1f8a5b'][p]}"></i>${['Innsendingen er åpen','Jury og nettstemming','Kåringen','Resultatene er klare'][p]}</span></div>
+ <ol class="ph" aria-label="Faser">${PH.map((x,i)=>`<li class="${i===p?'on':i<p?'done':''}"><button type="button" data-act="phase" data-p="${i}" aria-pressed="${i===p}"><span class="n">${i<p?'✓':i+1}${i===p?' · NÅ':''}</span><b>${i===3?'Publisering':x.n}</b><small>${x.s}</small><span class="pb"><span style="width:${i<p?100:i===p?60:0}%"></span></span></button></li>`).join('')}</ol>
+ <p class="samp">I prototypen bytter du fase ved å trykke på den. I appen styres fasene av datoene i Innstillinger.</p>
+ <section class="next night"><div><span class="k">NESTE STEG</span><h2>${nx.h}</h2><p>${nx.p}</p></div>${nx.act?`<button type="button" class="btn main big" data-act="${nx.act}">${nx.b}</button>`:`<a class="btn main big" href="#${nx.to}">${nx.b}</a>`}</section>
+ <div class="g2"><section class="card todo"><h2>${['Før juryen starter','Før kåringen','På kåringskvelden','Etter kåringen'][p]}</h2><ul>
+ ${todo.map(([d,t,l,to])=>`<li><span class="c ${d?'y':'n'}">${d?'✓':''}</span>${d?`<span>${t}</span>`:`<b>${t}</b>`}<a class="link" href="#${to}">${l}</a></li>`).join('')}
+ </ul></section>
+ <section class="tiles"><div class="card"><b>${tot}</b><span>bidrag (${CATS.map(c=>`${c.name.toLowerCase()} ${byCat(c.id).filter(e=>e.st!=='gone').length}`).join(', ')})</span></div><div class="card"><b style="color:var(--p)">${w}</b><span>venter på godkjenning</span></div><div class="card"><b>${CATS.reduce((a,c)=>a+okCat(c.id).reduce((s,e)=>s+(S.web[e.id]||0),0),0)}</b><span>stemmer på nett</span></div><div class="card"><b>${CATS.reduce((a,c)=>a+okCat(c.id).reduce((s,e)=>s+(S.sal[e.id]||0),0),0)}</b><span>stemmer i salen</span></div></section></div>`);
+};
+const aEntries=()=>{
+ const tabs=[['wait','Venter'],['ok','Godkjent'],['bad','Avvist']];
+ const list=S.E.filter(q=>q.st===S.qtab);
+ return adminShell('admin-bidrag',`<div class="ah"><div><span class="k">1 · INNSENDING</span><h1>Bidrag</h1></div></div>
+ <div class="seg" role="tablist" aria-label="Status">${tabs.map(([k,t])=>`<button type="button" role="tab" aria-selected="${S.qtab===k}" data-act="qtab" data-k="${k}">${t} (${S.E.filter(q=>q.st===k).length})</button>`).join('')}</div>
+ ${list.length?`<div class="ecards">${list.map(q=>`<article class="card ec">${tb(q)}<div class="b"><span class="k">${CAT[q.cat].name.toUpperCase()} · ${esc(q.by)}${q.mine?' · NY':''}</span><h3>${esc(q.title)}</h3><span class="chk-ok">${esc(q.check)}</span>${memChip(q)}${q.st==='wait'&&!['match','manual'].includes(memState(q))?`<span class="hint" style="font-size:14px">Slå opp ${esc(q.by)} i Min idrett, eller ${S.members?'':`<a href="#admin-medlemmer">last opp medlemslisten</a>`}${S.members?'':' '}${S.members?'bekreft for hånd':'.'}</span><button type="button" class="link" data-act="memok" data-id="${q.id}" style="align-self:flex-start;min-height:36px">Bekreft medlemskap og godkjenn</button>`:''}${q.st==='ok'&&q.pub?`<span class="hint" style="font-size:14px">${ic('globe')} Lagt ut på hpgt.com</span>`:''}
+ ${q.st==='bad'&&q.rej?`<span class="st bad">Avvist: ${esc(q.rej)}</span>`:''}
+ ${S.reject===q.id?`<label class="f">Begrunnelse til deltakeren<textarea id="why">Bildet er for lite. Send inn i full oppløsning.</textarea></label><div class="two"><button type="button" class="btn main" data-act="rejectok" data-id="${q.id}">Avvis</button><button type="button" class="btn" data-act="rejectno">Avbryt</button></div>`
+ :q.st==='wait'?`<div class="two"><button type="button" class="btn main" data-act="approve" data-id="${q.id}">Godkjenn</button><button type="button" class="btn" data-act="reject" data-id="${q.id}">Avvis …</button></div>`
+ :`<div class="two"><button type="button" class="btn" data-act="unq" data-id="${q.id}" ${S.phase>0?'disabled':''}>Flytt til Venter</button></div>`}</div></article>`).join('')}</div>`
+ :`<section class="empty"><h2>${S.qtab==='wait'?'Ingen bidrag venter':'Ingen her'}</h2><p class="hint" style="font-size:16px">${S.qtab==='wait'?'Alt er behandlet. Nye bidrag dukker opp her.':''}</p>${S.qtab==='wait'?'<a class="btn main" href="#admin">Tilbake til oversikten</a>':''}</section>`}`);
+};
+const aJury=()=>adminShell('admin-jury',`<div class="ah"><div><span class="k">2 · JURY</span><h1>Jury</h1></div><a class="btn" href="#jury" style="margin-left:auto">Åpne juryvisningen ↗</a></div>
+ <div class="jg">${CATS.map(c=>{const l=okCat(c.id),d=l.filter(e=>rawSum(e)!=null&&e.why.trim()).length;return `<section class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h2>${c.name}</h2><span class="st ${S.delivered?'ok':d===l.length?'ok':'wait'}">${S.delivered?'✓ Levert':`${d} av ${l.length} vurdert`}</span></div><span class="bar"><span style="width:${l.length?d/l.length*100:0}%;background:${d===l.length?'#1f8a5b':'var(--acc)'}"></span></span></section>`}).join('')}
+ <section class="card"><h2>Juryen</h2><ul>${['Anne','Ole','Siri'].map(x=>`<li><span>${x}</span><span class="hint">Logget inn med Google</span></li>`).join('')}</ul><p class="hint" style="font-size:15px">Jurymedlemmene kan ikke delta i konkurransen.</p><button type="button" class="btn" data-act="toast" data-m="I appen: legg til et jurymedlem med e-post">Legg til medlem</button></section></div>
+ <p class="hint">Juryen logger inn med Google eller en lenke på e-post. Poengene låses når juryen leverer, og ingen kan endre dem etterpå.</p>`);
+const aShow=()=>{
+ const cat=S.kcat,k=S.k[cat],n=okCat(cat).length,fin=k.ph==='done'&&k.pod>=Math.min(3,n);
+ const total=okCat(cat).reduce((a,e)=>a+(S.sal[e.id]||0),0);
+ return adminShell('admin-karing',`<div class="ah"><div><span class="k">3 · KÅRING</span><h1>Kåring</h1></div><a class="btn" href="#skjerm" style="margin-left:auto">Åpne storskjermen ↗</a></div>
+ <div class="kg"><section class="ctl night"><div class="seg" role="tablist" aria-label="Kategori">${CATS.map(c=>`<button type="button" role="tab" aria-selected="${cat===c.id}" data-act="kcat" data-c="${c.id}">${c.name}${S.k[c.id].ph==='done'?' ✓':''}</button>`).join('')}</div>
+ <div class="now"><div class="r"><span class="pill" style="background:${k.ph==='jury'?'#3fe0c5':k.ph==='pub'||k.ph==='open'?'#ff8a6e':'#c9b6ff'};color:#1c1230">${PHN[k.ph]}</span></div>
+ <span style="color:#b0a6c2;font-size:14px">Neste klikk</span><b class="d">${esc(nextLabel(cat))}</b></div>
+ <button type="button" class="go" data-act="knext" ${fin||!n?'disabled':''}><b>${fin?'Kåringen er ferdig':'Neste'}</b><span style="font-size:14px;font-weight:600">${fin?'Vinnerne står på pallen':'Neste steg på storskjermen'}</span></button>
+ <div class="two"><button type="button" class="btn" data-act="kundo" ${S.hist.some(h=>h.cat===cat)?'':'disabled'}>Angre siste steg</button><a class="btn" href="#stem-sal">Stem i salen ↗</a></div>
+ <div class="meta"><span>Salen: <b style="color:var(--p)">${total}</b> stemmer</span><span>Kode: <b>${CODE}</b></span></div>
+ <details style="border-top:1px solid rgba(240,235,247,.12);padding-top:12px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">Oppsett: formel, topp 5, reserve, premier</summary><p style="color:#cdbfe0;font-size:15px;padding-top:8px">Som i dag: plasspoeng 12, 10, 8, 7 … ganget med vektene (jury ×6, nett ×1, salen ×3). Bidragene utenfor topp 5 får poengene samlet i ett klikk, og topp 5 én og én, fra lavest til høyest. Juryens begrunnelse vises før hvert jurypoeng. Reservestemmer for hånd og premier ligger her.</p></details>
+ </section>
+ <section aria-label="Storskjermen"><p class="hint" style="margin-bottom:8px">Storskjermen nå</p><div class="prev">${screen(cat)}</div></section></div>`);
+};
+const aMore=()=>adminShell('admin-mer',`<div class="ah"><div><h1>Mer</h1></div></div>
+ <div class="mer">${[['sliders','Innstillinger','Frister, kategorier, vekter og premier'],['key','Brukere og tilgang','Administratorer og jurygrupper'],['mail','Kontakter','Jury og sponsorer'],['star','Premier','Premiene for hver plass i hver kategori','admin-premier'],['jury','Medlemsliste','Fra KlubbAdmin, for å sjekke at innsenderne er medlemmer','admin-medlemmer'],['box','Sikkerhetskopi og nytt år','Last ned alt, og slett persondata'],['list','Logg','Alt som er endret, og av hvem']].map(([i,t,s,h])=>h?`<a class="mbtn" href="#${h}">${ic(i)}<span><b>${t}</b><small>${s}</small></span></a>`:`<button type="button" data-act="toast" data-m="${t}: samme innhold som i dag, i den nye stilen">${ic(i)}<span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>`);
+const aMembers=()=>{const ent=S.E.filter(e=>e.st!=='gone'),miss=ent.filter(e=>['miss','recent'].includes(memState(e)));return adminShell('admin-mer',`<div class="ah"><div><span class="k"><a href="#admin-mer" style="color:inherit">Mer</a> ›</span><h1>Medlemsliste</h1></div></div>
+ <section class="card" style="padding:22px 24px;display:flex;flex-direction:column;gap:14px"><h2 class="d" style="font-size:28px">${S.members?`${S.members.length} medlemmer, lastet opp ${esc(S.memDate||'i dag')}`:'Ingen medlemsliste ennå'}</h2>
+ <p class="hint" style="font-size:16px">Eksporter medlemmene fra KlubbAdmin til Excel med feltene <b>Fornavn</b>, <b>Etternavn</b>, <b>E-post</b> og <b>innmeldingsdato</b>, og last opp filen her. Bidrag fra en e-postadresse i listen godkjennes automatisk. Er e-posten ikke i listen, eller er innsenderen meldt inn for kort tid før fristen, havner bidraget under Bidrag › Venter, og arrangøren slår opp innsenderen i Min idrett og godkjenner for hånd. Listen lastes opp ved starten av sesongen. Den som melder seg inn senere, godkjennes for hånd, eller du kan laste opp en oppdatert liste.</p>
+ <label class="drop" id="memDrop">${ic('up')}<b>Slipp Excel- eller CSV-filen her, eller <u>velg fil</u></b><span class="hint" style="font-size:15px">Bare navn, e-post og innmeldingsdato brukes. Listen slettes når sesongen avsluttes.</span><input type="file" id="memIn" accept=".xlsx,.xls,.csv" aria-label="Velg medlemsliste"></label>
+ <label class="f" style="max-width:420px">Må ha vært medlem minst (måneder før fristen)<input type="number" id="minM" min="0" max="24" inputmode="numeric" value="${S.minMonths||0}"><small>0 betyr ingen krav. Med ${S.minMonths||0} måneder må innsenderen være meldt inn før ${(()=>{const d=new Date(DEADLINE);d.setMonth(d.getMonth()-(S.minMonths||0));return nbDate(d)})()}.</small></label>
+ <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" data-act="memdemo">Bruk eksempellisten</button>${S.members?'<button type="button" class="btn" data-act="memdel">Slett listen</button>':''}</div></section>
+ ${S.members?`<section class="card todo"><h2>Innsenderne</h2><ul>${[...new Set(ent.map(e=>e.by))].map(n=>{const e=ent.find(x=>x.by===n),s=memState(e);return `<li><span class="c ${s==='miss'||s==='recent'?'n':'y'}">${s==='miss'||s==='recent'?'':'✓'}</span><span>${esc(n)}<br><small class="hint">${esc(e.email||mail(e.by))}</small></span><span class="hint" style="margin-left:auto">${s==='match'?'I listen':s==='manual'?'Bekreftet for hånd':s==='recent'?'Meldt inn '+nbDate(since(e)):'Ikke i listen'}</span></li>`}).join('')}</ul></section>`:''}
+ <p class="samp">${miss.length?`${miss.length} bidrag er fra innsendere som ikke er i listen. De vises med oransje merke under Bidrag.`:'I prototypen leses ikke filen. Eksempellisten viser hvordan det ser ut.'}</p>`);};
+
+const aPrizes=()=>adminShell('admin-mer',`<div class="ah"><div><span class="k"><a href="#admin-mer" style="color:inherit">Mer</a> ›</span><h1>Premier</h1></div></div>
+ <p class="hint" style="font-size:16px">Én premie per linje, med sponsoren etter en skråstrek: <b>Gavekort 1 500 kr / Sponsor A</b>. Den første er hovedpremien: den vises stort på pallen. De andre vises under den. Sponsoren står i parentes bak premien overalt. Sponsorene her er eksempler.</p>
+ <div class="ecards">${CATS.map(c=>`<section class="card" style="padding:18px 20px;display:flex;flex-direction:column;gap:12px"><h2 class="d" style="font-size:24px">${c.name}</h2>${[0,1,2].map(i=>`<label class="f">${i+1}. plass<textarea rows="3" data-prz="${c.id}:${i}">${esc(prz(c.id,i).join('\n'))}</textarea></label>`).join('')}</section>`).join('')}</div>`);
+const aPub=()=>{const d=CATS.filter(c=>S.k[c.id].ph==='done');const pub=S.E.filter(e=>e.st==='ok'&&e.pub);return adminShell('admin-publiser',`<div class="ah"><div><span class="k">4 · ETTERPÅ</span><h1>Publiser på hpgt.com</h1></div></div>
+ <section class="card" style="padding:22px 24px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline"><h2 class="d" style="font-size:28px">Underveis: ${pub.length} bidrag lagt ut</h2><span class="st ok">✓ Automatisk ved godkjenning</span></div>
+ <p class="hint" style="font-size:16px">Hvert godkjente bidrag legges ut på hpgt.com med tittel, navn og lenke, slik dere har gjort før. Avviser du et bidrag senere, fjernes det derfra.</p>
+ <div class="ecards">${CATS.map(c=>`<div style="padding:14px 16px;border-radius:14px;background:var(--soft)"><b>${c.name} (${pub.filter(e=>e.cat===c.id).length})</b><br><span class="hint" style="font-size:15px">${pub.filter(e=>e.cat===c.id).map(e=>esc(e.title)).join(', ')||'Ingen ennå'}</span></div>`).join('')}</div></section>
+ <h2 class="d" style="font-size:30px">Etter kåringen</h2>
+ <section class="empty"><h2>${S.published?'Publisert':d.length?`${d.length} av 3 kategorier er kåret`:'Publiseres etter kåringen'}</h2><p class="hint" style="font-size:16px">Lager en pull request på hpgt.com med vinnerne, bildene og juryens begrunnelser. Du ser en forhåndsvisning først.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#resultater">Se forhåndsvisning</a><button type="button" class="btn main" data-act="publish" ${d.length&&!S.published?'':'disabled'}>Publiser resultatene</button></div></section>`);};
+/* testløypa */
+const TOUR=()=>[
+ ['Send inn et bidrag som deltaker','mine',S.E.some(e=>e.mine)],
+ ['Godkjenn det i Admin › Bidrag','admin-bidrag',S.E.some(e=>e.mine&&e.st==='ok')&&!waitN()],
+ ['Start jury og nettstemming i Admin','admin',S.phase>=1],
+ ['Vurder bidragene som jury, og lever','jury',S.delivered],
+ ['Stem på nett','stem-nett',Object.keys(S.myWeb).length>0],
+ ['Start kåringen fra fjernkontrollen','admin-karing',CATS.some(c=>S.k[c.id].ph!=='ready')],
+ ['Stem i salen med koden på storskjermen','stem-sal',Object.keys(S.mySal).length>0],
+ ['Kår vinnerne helt til pallen','skjerm',CATS.some(c=>S.k[c.id].ph==='done'&&S.k[c.id].pod>=3)],
+ ['Publiser og se resultatene','admin-publiser',S.published]
+];
+function tourHtml(){const t=TOUR(),cur=t.findIndex(x=>!x[2]),dn=t.filter(x=>x[2]).length;
+ if(!S.tourOpen){const c=t[cur];return `<div class="tmin"><span><b>Testløype ${dn}/${t.length}</b>${c?`<br><a href="#${c[1]}">${cur+1}. ${c[0]}</a>`:'<br>Hele kjeden er testet'}</span><button type="button" data-act="tourOpen">Vis alle</button></div>`;}
+ return `<h2>Testløype<button type="button" data-act="tourOpen">Skjul</button></h2><ol>${t.map(([l,h,d],i)=>`<li class="${d?'y':''}${i===cur?' cur':''}"><span class="c">${d?'✓':i+1}</span><span>${l}<small><a href="#${h}">Gå hit</a></small></span></li>`).join('')}</ol><p>Alt skjer i nettleseren din. Ingen filer lastes opp. «Nullstill» øverst starter på nytt.</p>`;}
+const VIEWS={start:landing,slik:landing,regler:landing,'logg-inn':login,'sjekk-epost':sent,mine,jury,'stem-nett':stemNett,'stem-sal':stemSal,resultater:results,skjerm,admin:aOverview,'admin-bidrag':aEntries,'admin-jury':aJury,'admin-karing':aShow,'admin-mer':aMore,'admin-premier':aPrizes,'admin-publiser':aPub,'admin-medlemmer':aMembers};
+let route='start';
+function barH(){const b=document.querySelector('.pbar');if(b)document.documentElement.style.setProperty('--barh',b.offsetHeight+'px')}
+addEventListener('resize',barH);
+function render(keep){barH();
+ const h=location.hash.slice(1),prev=route;route=VIEWS[h]?h:'start';
+ if(h==='regler'&&!keep)toast('Reglene og personvern er uendret i dette forslaget');
+ const pos={};document.querySelectorAll('.srow[data-rid]').forEach(el=>{const r=el.getBoundingClientRect();pos[el.closest('.scr').dataset.k+'|'+el.dataset.rid]={x:r.left,y:r.top}});
+ $('#app').innerHTML=VIEWS[route]();
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.querySelectorAll('.srow[data-rid]').forEach(el=>{const o=pos[el.closest('.scr').dataset.k+'|'+el.dataset.rid];if(!o)return;const r=el.getBoundingClientRect(),dx=o.x-r.left,dy=o.y-r.top;if(Math.abs(dx)+Math.abs(dy)<2)return;el.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:900,easing:'cubic-bezier(.2,.7,.2,1)'});});
+ if(!keep&&prev!==route){if(route==='slik'){const e=document.getElementById('slik-sek');e&&e.scrollIntoView();}else window.scrollTo(0,0);}
+ const grp=route.startsWith('admin')?'admin':route==='skjerm'?'skjerm':route==='jury'?'jury':route.startsWith('stem')?'stem':['mine','logg-inn','sjekk-epost'].includes(route)?'mine':route==='resultater'?'stem':'start';
+ document.querySelectorAll('#pNav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===grp)));
+ const t=$('#tour');t.hidden=!S.tour;if(S.tour)t.innerHTML=tourHtml();
+ $('#tourBtn').setAttribute('aria-pressed',String(!!S.tour));
+ $('#manyBtn').setAttribute('aria-pressed',String(!!S.big));
+ bindDyn();save();
+}
+function juryRefresh(){
+ const done=e=>rawSum(e)!=null&&e.why.trim();
+ document.querySelectorAll('.je').forEach(card=>{const e=S.E.find(x=>x.id===card.dataset.id);card.querySelector('.jsum').innerHTML=`${rawSum(e)??'–'} / 40 ${done(e)?'<span class="st ok" style="font:700 13px Barlow">✓ Ferdig</span>':''}`;});
+ document.querySelectorAll('[data-act=jcat]').forEach(b=>{const k=CAT[b.dataset.c],l=okCat(k.id);b.textContent=`${k.name} ${l.filter(done).length}/${l.length}`;});
+ const all=CATS.reduce((a,k)=>a+okCat(k.id).length,0),dn=CATS.reduce((a,k)=>a+okCat(k.id).filter(done).length,0);
+ const c=$('#jCount');if(c)c.textContent=`${dn} av ${all}`;const d=$('#jDeliver');if(d)d.disabled=!(dn===all&&all);
+ const t=$('#tour');if(S.tour&&t)t.innerHTML=tourHtml();save();
+}
+function bindDyn(){
+ const f=$('#fileIn'),d=$('#drop');
+ if(f){f.addEventListener('change',()=>f.files[0]&&setFile(f.files[0]));
+  d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over')});d.addEventListener('dragleave',()=>d.classList.remove('over'));
+  d.addEventListener('drop',e=>{e.preventDefault();const x=e.dataTransfer.files[0];if(x)setFile(x)});}
+ document.querySelectorAll('[data-prz]').forEach(t=>t.addEventListener('input',()=>{const [c,i]=t.dataset.prz.split(':');S.prizes=S.prizes||JSON.parse(JSON.stringify(PRIZES));S.prizes[c][+i]=t.value.split('\n').map(s=>s.trim()).filter(Boolean);save()}));
+ const mm=$('#minM');if(mm)mm.addEventListener('change',()=>{S.minMonths=Math.max(0,Math.min(24,parseInt(mm.value,10)||0));if(S.members)autoOk();render(true)});
+ const mi=$('#memIn');if(mi)mi.addEventListener('change',()=>{if(mi.files[0]){S.members=MEMBERS.map(mail).concat([S.email||'kari.testesen@eksempel.no']);S.memDate=new Date().toLocaleDateString('nb-NO');autoOk();render(true);toast(`${mi.files[0].name}: ${S.members.length} medlemmer (eksempel, filen leses ikke i prototypen)`)}});
+ const lf=$('#lf');if(lf)lf.addEventListener('submit',e=>{e.preventDefault();S.email=$('#lEmail').value;S.pending=$('#lName').value||'Kari Testesen';go('sjekk-epost')});
+ const cf=$('#cf');if(cf)cf.addEventListener('submit',e=>{e.preventDefault();if($('#cIn').value.replace(/\D/g,'')===CODE.replace(/\D/g,'')){S.salCode=true;render(true)}else $('#cMsg').textContent='Koden stemmer ikke. Se på storskjermen.'});
+ const t=$('#wTitle');if(t)t.addEventListener('input',()=>S.wiz.title=t.value);
+ const l=$('#wLink');if(l)l.addEventListener('input',()=>S.wiz.link=l.value);
+ const o=$('#wOk');if(o)o.addEventListener('change',()=>{S.wiz.ok=o.checked;rw()});
+ document.querySelectorAll('.je').forEach(card=>{const e=S.E.find(x=>x.id===card.dataset.id);
+  card.querySelectorAll('select[data-sc]').forEach(s=>s.addEventListener('change',()=>{e.sc[+s.dataset.sc]=s.value?+s.value:null;juryRefresh()}));
+  const w=card.querySelector('textarea[data-why]');if(w)w.addEventListener('input',()=>{e.why=w.value;juryRefresh()});});
+}
+const fmt=b=>b>1e9?(b/1e9).toFixed(1).replace('.',',')+' GB':b>1e6?Math.round(b/1e6)+' MB':Math.max(1,Math.round(b/1e3))+' kB';
+function setFile(x){const w=S.wiz;w.file={name:x.name,size:fmt(x.size)};if(x.type&&x.type.startsWith('image/'))w.url=URL.createObjectURL(x);if(!w.title)w.title=x.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ');rw()}
+function rw(){const w=$('#wiz');if(w&&route==='mine'){w.innerHTML=wizHtml();bindDyn();save()}else render(true)}
+let timer;
+function tick(){const w=S.wiz;if(!w||w.step!==3||w.paused)return;w.pct=Math.min(100,w.pct+9+Math.random()*10);
+ if(w.pct>=100){const id='u'+(S.nid++);S.E.push({id,cat:w.cat,title:w.title||'Uten tittel',by:S.user||'Kari Testesen',th:'abcd'[S.nid%4],hue:40,sc:[null,null,null,null],why:'',email:S.email||'kari.testesen@eksempel.no',st:'wait',mine:true,check:`✓ ${w.file.name} · ${w.file.size}`});
+  if(w.url)media.set(id,w.url);S.sal[id]=0;S.web[id]=0;S.wiz=null;clearInterval(timer);const au=autoOk();render(true);toast(au?'Sendt inn og godkjent: du står i medlemslisten. Bidraget er lagt ut på hpgt.com.':'Sendt inn. Arrangøren sjekker medlemskapet før bidraget godkjennes.');return}
+ rw()}
+function many(){const N=['Fjellkant','Termikk','Kveldslys','Over Kvæfjord','Toppturen','Skybase','Nordnorsk vår','Utsikt','Vingespiss','Morgenluft'],P=['Anne','Bjørn','Cecilie','Dag','Elin','Frode','Guro','Hans','Ingrid','Jon'],L=['Hansen','Olsen','Berg','Moe','Lie'];
+ for(let i=0;i<34;i++){const id='foto:x'+i;if(S.E.some(e=>e.id===id))continue;const r=(i*7919)%97;S.E.push({id,cat:'foto',title:N[i%10]+' '+(Math.floor(i/10)+2),by:P[i%10]+' '+L[i%5],th:'abcd'[i%4],hue:(i*53)%180,sc:[3+r%7,2+(r>>1)%8,4+r%6,3+(r>>2)%7],why:'Testbidrag.',st:'ok',pub:true,check:'✓ JPEG · full oppløsning'});S.sal[id]=r%23;S.web[id]=(r*3)%61;}
+ S.k.foto=freshK();save();toast('34 testbidrag lagt til i Foto (40 i alt)');}
+function boom(){const k=S.k[S.kcat],n=okCat(S.kcat).length;if(!(k.ph==='done'&&k.pod>0&&n))return;const win=k.pod===Math.min(3,n);if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const C=['#ffd678','#3fe0c5','#ff8a6e','#c9a6ff','#fff'];document.querySelectorAll('.scr').forEach(s=>{const box=document.createElement('div');box.className='conf';box.setAttribute('aria-hidden','true');
+ for(let i=0;i<(win?110:45);i++){const p=document.createElement('i');p.style.left=Math.random()*100+'%';p.style.background=C[i%5];p.style.animationDelay=(Math.random()*.8)+'s';p.style.animationDuration=(2.4+Math.random()*1.6)+'s';p.style.setProperty('--x',(Math.random()*40-20)+'cqi');p.style.setProperty('--r',(Math.random()*720-360)+'deg');box.append(p);}
+ s.append(box);setTimeout(()=>box.remove(),4800);});}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#lb').hidden){$('#lb').hidden=true;return}if(route!=='skjerm'||e.target.closest('input,textarea,select'))return;if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next();save();render(true);boom()}else if(e.key==='ArrowLeft'){undo();render(true)}});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act],[data-go],[data-w]');if(!b||b.disabled)return;
+ if(b.dataset.go){const g=b.dataset.go;go(g==='stem'?(S.phase>=2?'stem-sal':'stem-nett'):g);return}
+ if(b.dataset.w!==undefined){const w=+b.dataset.w;document.querySelectorAll('#pDev button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#frame').style.maxWidth=w?w+'px':'';$('#stage').classList.toggle('framed',!!w);S.dev=w;save();return}
+ const a=b.dataset.act,c=b.dataset.c,id=b.dataset.id,E=id&&S.E.find(x=>x.id===id);
+ if(a==='google'||a==='openlink'){S.user=a==='google'?'Kari Testesen':(S.pending||'Kari Testesen');const to=S.after||'mine';S.after='';go(to)}
+ else if(a==='logout'){S.user=null;go('start')}
+ else if(a==='add'){S.wiz={cat:c,step:0,file:null,title:'',link:'',ok:false,pct:0};render(true);const w=$('#wiz');w&&w.scrollIntoView({block:'nearest'})}
+ else if(a==='demofile'){const w=S.wiz;w.file={name:w.cat==='foto'?'IMG_4821.jpg':'start-tind.mp4',size:w.cat==='foto'?'14 MB':'1,8 GB'};if(!w.title)w.title=w.cat==='foto'?'Lys over Kvæfjord':'Start fra Tinden';rw()}
+ else if(a==='withdraw'){E.st='gone';render(true);toast('Bidraget er trukket tilbake. Plassen er ledig igjen.')}
+ else if(a==='resubmit'){E.st='gone';S.wiz={cat:E.cat,step:0,file:null,title:'',link:'',ok:false,pct:0};render(true)}
+ else if(a==='cancel'){S.wiz=null;render(true)}
+ else if(a==='refile'){S.wiz.file=null;S.wiz.url=null;rw()}
+ else if(a==='next'){S.wiz.step++;rw()}
+ else if(a==='back'){S.wiz.step--;rw()}
+ else if(a==='send'){S.wiz.step=3;S.wiz.pct=0;S.wiz.paused=false;rw();clearInterval(timer);timer=setInterval(tick,400)}
+ else if(a==='pause'){S.wiz.paused=!S.wiz.paused;rw()}
+ else if(a==='abort'){clearInterval(timer);S.wiz=null;render(true);toast('Opplastingen er avbrutt.')}
+ else if(a==='phase'){S.phase=+b.dataset.p;render(true)}
+ else if(a==='phase1'){S.phase=1;render(true);toast('Jury og nettstemming er åpnet.')}
+ else if(a==='qtab'){S.qtab=b.dataset.k;S.reject=null;render(true)}
+ else if(a==='approve'){E.st='ok';E.pub=true;render(true);toast('Godkjent. Bidraget går til juryen og legges ut på hpgt.com.')}
+ else if(a==='memok'){E.memOk=true;E.st='ok';E.pub=true;render(true);toast('Medlemskapet er bekreftet. Bidraget er godkjent og lagt ut på hpgt.com.')}
+ else if(a==='memdemo'){S.members=MEMBERS.map(mail).concat([S.email||'kari.testesen@eksempel.no']);S.memDate=new Date().toLocaleDateString('nb-NO');const n=autoOk();render(true);toast(`Medlemslisten er lastet opp: ${MEMBERS.length} medlemmer.${n?` ${n} bidrag ble godkjent automatisk.`:''}`)}
+ else if(a==='memdel'){S.members=null;render(true);toast('Medlemslisten er slettet.')}
+ else if(a==='reject'){S.reject=id;render(true);const t=$('#why');t&&t.focus()}
+ else if(a==='rejectno'){S.reject=null;render(true)}
+ else if(a==='rejectok'){E.st='bad';E.pub=false;E.rej=$('#why').value;S.reject=null;render(true);toast('Avvist. Deltakeren ser begrunnelsen under Mine bidrag.')}
+ else if(a==='unq'){E.st='wait';E.rej='';render(true)}
+ else if(a==='jcat'){S.jcat=c;render(true)}
+ else if(a==='deliver'){S.delivered=true;render(true);toast('Levert. Poengene er låst.')}
+ else if(a==='vcat'){S.vcat=c;render(true)}
+ else if(a==='vote'){const mode=b.dataset.mode,my=mode==='nett'?S.myWeb:S.mySal,box=mode==='nett'?S.web:S.sal,cat=E.cat;if(my[cat]===id)return;if(my[cat])box[my[cat]]--;box[id]=(box[id]||0)+1;my[cat]=id;render(true);toast(mode==='nett'?'Stemmen er registrert.':'Takk! Stemmen er registrert.')}
+ else if(a==='kcat'){S.kcat=c;render(true)}
+ else if(a==='knext'){next();save();render(true);boom()}
+ else if(a==='kundo'){undo();save();render(true)}
+ else if(a==='publish'){S.published=true;S.phase=3;render(true);toast('Publisert. Resultatene ligger på forsiden og på hpgt.com.')}
+ else if(a==='tour'){S.tour=!S.tour;render(true)}
+ else if(a==='tourOpen'){S.tourOpen=!S.tourOpen;render(true)}
+ else if(a==='many'){const dev=S.dev,t=S.tour;S=fresh(!S.big);S.dev=dev;S.tour=t;save();render(true);toast(S.big?'Mange bidrag: 40 i foto og 12 i film, ferdig vurdert':'Få bidrag: eksempeldataene fra prototypen')}
+ else if(a==='reset'){clearInterval(timer);const dev=S.dev,bg=S.big;S=fresh(bg);S.dev=dev;media.clear();go('start');toast('Prototypen er nullstilt.')}
+ else if(a==='toast'){toast(b.dataset.m)}
+ else if(a==='view'){const lb=$('#lb');$('#lbM').innerHTML=thumb(E);$('#lbT').textContent=E.title;$('#lbS').textContent=`${CAT[E.cat].name} · ${E.by}`;lb.hidden=false;lb.dataset.v=E.cat;$('#lbX').focus()}
+ else if(a==='lbclose'){$('#lb').hidden=true}
+});
+const LOCAL=['dev','tour','wiz','user','after','email','reject','qtab'];
+let bc=null,rx=false;try{bc=new BroadcastChannel('hpgt-proto');bc.onmessage=ev=>{const d=ev.data;if(!d||d.v!==S.v)return;const cur={...S};LOCAL.forEach(k=>delete cur[k]);if(JSON.stringify(cur)===JSON.stringify(d))return;const keep={};LOCAL.forEach(k=>keep[k]=S[k]);const pp=S.k[S.kcat]?.pod,pph=S.k[S.kcat]?.ph;S={...d,...keep};rx=true;render(true);const k=S.k[S.kcat];if(k.ph==='done'&&(k.pod!==pp||pph!=='done'))boom();rx=false;};}catch(e){}
+function save(){const s={...S,wiz:S.wiz&&S.wiz.step===3?null:S.wiz};try{window.claude?.hot?.snapshot(()=>s)}catch(e){}
+ if(bc&&!rx){const o={...S};LOCAL.forEach(k=>delete o[k]);try{bc.postMessage(JSON.parse(JSON.stringify(o)))}catch(e){}}}
+function start(d){
+ if(d&&d.v===6&&d.E)S=Object.assign(fresh(),d);
+ if(S.dev){const b=document.querySelector(`#pDev button[data-w="${S.dev}"]`);b&&b.click()}
+ addEventListener('hashchange',()=>render());render();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+
+</script>
+</body>
+</html>

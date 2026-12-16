@@ -78,8 +78,9 @@ ${body}
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/design.css">
 </head>
-<body${arr ? html` class="arr"` : ""}>
+<body class="${arr ? "arr" : "pub"}">
   <a class="skip" href="#main">Gå til innholdet</a>
   ${arr ? arrNav(path, arr) : html`<nav class="nav" aria-label="Konkurransen"><a class="home" href="https://hpgt.com/">HPGT</a>${NAV.map(
     ([href, label]) => html`<a href="${href}"${href === path ? html` aria-current="page"` : ""}>${label}</a>`,

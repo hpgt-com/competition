@@ -8,6 +8,7 @@ import { readLimited } from "./body.js";
 import { RateLimiter } from "./rate-limit.js";
 import { page, html } from "../pages/html.js";
 import { renderRules, rulesTitle } from "../pages/rules.js";
+import { renderHome } from "../pages/home.js";
 import { renderPrivacy, privacyTitle } from "../pages/privacy.js";
 import { renderLogin, renderLinkSent, renderConfirmLogin, renderLoginFailed, renderGoogleFailed, renderMine, renderLogout } from "../pages/participant.js";
 import { arrPhase } from "../pages/arr.js";
@@ -56,6 +57,7 @@ const reportLimit = new RateLimiter({ limit: 30, windowMs: 60_000 });
 const ROUTES = [
   ["/api/health", { GET: health, HEAD: health }],
   [CSP_REPORT_PATH, { POST: cspReport }],
+  ["/", { GET: homePage, HEAD: homePage }],
   ["/regler", { GET: rulesPage, HEAD: rulesPage }],
   ["/personvern", { GET: privacyPage, HEAD: privacyPage }],
   ["/meld-fra", { GET: reportPage, POST: reportSubmit }],
@@ -153,7 +155,7 @@ export default {
 };
 
 const view = (env, request, title, body, opts = {}) =>
-  htmlPage(env, request, page({ title, body, path: opts.path ?? new URL(request.url).pathname, noindex: opts.noindex, arr: opts.arr }), opts);
+  htmlPage(env, request, page({ title, body, path: opts.path ?? new URL(request.url).pathname, noindex: opts.noindex, arr: opts.arr, description: opts.description }), opts);
 
 // Arrangørsidene (Admin og Kåring): antallene i menyen og fasen i overskriften
 async function arrInfo(env, request) {
@@ -229,6 +231,17 @@ function safePath(value) {
 }
 
 // ---- Regler og personvern ----
+
+// Forsiden: fasen, kategoriene, premiene og sponsorene fra innstillingene (beslutning 0009). Mellomlagres kort, så
+// den tåler mange besøk. Med informasjonskapsel for innlogging lages den uten mellomlagring, med «Mine bidrag».
+async function homePage(request, env) {
+  const { settings } = await loadSettings(env);
+  const loggedIn = !!getCookie(request, "sid") && !!(await currentUser(env, request));
+  return view(env, request, `Foto- og videokonkurransen ${settings.year}`, renderHome(settings, appNow(env, request, settings), { loggedIn }), {
+    cache: loggedIn ? "private, no-store" : "public, max-age=60",
+    description: "Foto- og videokonkurransen til Harstad Hang- og Paragliderklubb: innsending, jury, stemming og kåring.",
+  });
+}
 
 async function rulesPage(request, env) {
   const { settings, groups } = await loadSettings(env);
@@ -1111,7 +1124,7 @@ async function showSettings(request, env) {
   if (v.webAll !== undefined) next.webAll = !!v.webAll;
   if (v.topN !== undefined) next.topN = Number(v.topN);
   if (v.prizes && CATEGORY_IDS.includes(v.prizes.cat) && Array.isArray(v.prizes.list)) {
-    next.prizes[v.prizes.cat] = [0, 1, 2].map((i) => String(v.prizes.list[i] ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 80));
+    next.prizes[v.prizes.cat] = [0, 1, 2].map((i) => String(v.prizes.list[i] ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 200));
   }
   const r = await saveSettings(env, admin, next);
   if (r.errors) return json(env, 400, { error: r.errors.join(". ") });

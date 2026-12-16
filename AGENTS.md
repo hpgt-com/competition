@@ -9,7 +9,7 @@ jury, stemming i salen, kåring på storskjerm og publisering av resultatene på
 Worker med Durable Objects, D1 og R2. Arkitekturen står i [docs/architecture.md](docs/architecture.md), og planen for
 byggingen i [docs/build-plan.md](docs/build-plan.md).
 
-`reference/` inneholder prototypen (`prototype.html`) og spiken for stemmingen (`spike/`). De viser funksjonene,
+`reference/` inneholder prototypen (`prototype.html`), den klikkbare prototypen for den nye designen (`design-2027/`) og spiken for stemmingen (`spike/`). De viser funksjonene,
 tekstene, poengberegningen og beskyttelsene som er avtalt, men koden er ikke produksjonskode: prototypen bruker blant
 annet `innerHTML` og innebygd skript. Bygg på nytt etter retningslinjene, og bruk `reference/` som fasit for oppførsel.
 
@@ -59,6 +59,8 @@ Slik går en endring fra gren til testmiljøet, uten at noen må følge med på 
 - Designet er `reference/prototype.html` (beslutning 0007): `public/assets/site.css` er CSS-en derfra, uendret, og hver
   visning har samme elementer og klasser. Avvik begrunnes i pull requesten og i `test/visual/compare.mjs`, og
   `npm run test:visual` skal være under 1 % per visning.
+- Den nye designen fra desember 2026 (beslutning 0009) ligger i `public/assets/design.css` og `reference/design-2027/`:
+  lilla bakgrunn på sidene for publikum og deltakerne (`body.pub`) og forsiden. `site.css` er fortsatt uendret.
 - Sikkerhetshodene står bare i `src/headers.js`. Bygget skriver `dist/_headers` derfra, og Workeren bruker samme fil.
 - Workeren kjører bare for stiene i `run_worker_first` i `wrangler.jsonc`. Statiske filer går utenom den og teller ikke mot
   døgnkvoten.

@@ -119,3 +119,27 @@ test("kontaktene: oversikt og skjema, og verdier escapes", async () => {
   assert.match(out, /<textarea[^>]*>a&quot;b<\/textarea>/);
   assert.match(out, /id="aAddContact"/);
 });
+
+test("forsiden følger fasen, premiene og sponsorene i innstillingene (beslutning 0009)", async () => {
+  const { renderHome, homePhase, prizeParts } = await import("../src/pages/home.js");
+  const { osloToUtc } = await import("../src/time.js");
+  const s = mergeSettings({ prizes: { foto: ["Gavekort 1 500 kr (Sponsor A) + Klubbjakke (HPGT)", "", ""] }, sponsors: "pgpilot, <Klubb>" });
+  assert.equal(homePhase(s, osloToUtc("2027-10-01T12:00")), 0);
+  assert.equal(homePhase(s, osloToUtc("2027-11-01T12:00")), 1);
+  assert.equal(homePhase(s, osloToUtc("2027-11-27T20:00")), 2);
+  assert.equal(homePhase(s, osloToUtc("2027-12-01T12:00")), 3);
+  assert.deepEqual(prizeParts(s.prizes.foto[0]), ["Gavekort 1 500 kr (Sponsor A)", "Klubbjakke (HPGT)"]);
+  const out = String(renderHome(s, osloToUtc("2027-11-01T12:00")));
+  const t = text(out);
+  assert.match(t, /Juryen vurderer, og nettstemmingen er åpen/);
+  assert.match(t, /Klubbjakke \(HPGT\)/);
+  assert.match(t, /Juryen kan ikke delta/);
+  assert.match(t, /pgpilot/);
+  assert.ok(out.includes("&lt;Klubb&gt;") && !out.includes("<Klubb>"), "sponsorene escapes");
+  assert.ok(!/style="/.test(out), "ingen style-attributter (CSP)");
+  assert.doesNotMatch(text(renderHome(DEFAULT_SETTINGS, osloToUtc("2027-10-01T12:00"))), /Premier|Sponsorer/);
+});
+
+test("reglene sier at styret og sponsorene kan delta, men ikke juryen", () => {
+  assert.match(text(renderRules(DEFAULT_SETTINGS)), /Styret, arrangørene og sponsorene kan delta\. Juryen kan ikke delta\./);
+});
