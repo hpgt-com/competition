@@ -103,7 +103,7 @@ ${body}
 </head>
 <body class="${arr ? "arr" : "pub"}">
   <a class="skip" href="#main">Gå til innholdet</a>
-  ${arr ? arrNav(path, arr) : html`<nav class="nav" aria-label="Konkurransen"><a class="home" href="https://hpgt.com/">HPGT</a>${NAV.map(
+  ${arr ? arrNav(path, arr) : html`<nav class="nav" aria-label="Konkurransen"><a class="home" href="/" aria-label="Foto- og videokonkurransen, til forsiden">HPGT</a>${NAV.map(
     ([href, label]) => html`<a href="${href}"${href === path ? html` aria-current="page"` : ""}>${label}</a>`,
   )}</nav>`}
   <main id="main">
