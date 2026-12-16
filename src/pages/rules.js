@@ -54,7 +54,7 @@ function rulesBody(s, groups) {
     <p>Bidrag sendes inn på påmeldingssiden innen ${formatDate(s.deadline)}. Originalfilen lastes alltid opp, for film og
       reels i tillegg til lenken, slik at bidraget kan vises i best mulig kvalitet på kåringen. Videofiler kan være opptil
       ${formatSize(s.maxVideoMB)} og bilder opptil ${formatSize(s.maxImageMB)}. Arrangøren godkjenner bidragene før de går
-      videre til juryen.</p>
+      videre til juryen. Er e-postadressen i klubbens medlemsliste, godkjennes bidraget automatisk.</p>
 
     <h3 aria-level="2">Krav til innholdet</h3>
     <ul>

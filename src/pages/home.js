@@ -43,7 +43,7 @@ export function renderHome(s, now, { loggedIn = false } = {}) {
   const bars = [["Jury", "j", w.jury], ["Salen", "p", w.hall], ["Nett", "w", w.web]].filter(([, , v]) => v > 0);
   const prizeCats = CATEGORIES.filter((c) => (s.prizes?.[c.id] ?? []).some(Boolean));
   const sponsors = sponsorList(s);
-  return html`<div class="home" id="v-start">
+  return html`<div class="landing" id="v-start">
  <section class="hero"><div class="left">${hero.chip}
   <h1>Foto- og videokonkurransen ${s.year}</h1>
   <p class="lead">For medlemmene i Harstad Hang- og Paragliderklubb. Send inn bilder, filmer og reels fra sesongen. En jury vurderer, alle kan stemme på nett, og vinnerne kåres på ${s.eventName}.</p>

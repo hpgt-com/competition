@@ -60,7 +60,9 @@ const TOUR = [
   ["/stem", "Stem i salen med mobilen"],
   ["/admin/publiser", "Publiser resultatene på hpgt.com"],
 ];
-const tourBox = () => html`<details class="tour" id="tour"><summary>Testløype</summary><p>Testmiljøet. Følg stegene for å prøve hele kjeden. Alt her er testdata.</p><ol>${TOUR.map(([href, label]) => html`<li><a href="${href}">${label}</a></li>`)}</ol></details>`;
+const tourBox = (path) => html`<details class="tour" id="tour" open><summary>Testløype</summary><ol>${TOUR.map(
+  ([href, label]) => html`<li${href.split("#")[0] === path ? html` aria-current="step"` : ""}><span>${label}</span><a href="${href}" aria-label="Gå hit: ${label}">Gå hit</a></li>`,
+)}</ol><p>Testmiljøet. Alt her er testdata, og ingenting påvirker driftsmiljøet.</p></details>`;
 
 export function page({ title, description = "", body, noindex = false, path = "", bare = false, arr = null, tour = false }) {
   // bare: storskjermen, uten meny og bunntekst
@@ -107,7 +109,7 @@ ${body}
   <main id="main">
 ${body}
   </main>
-  ${tour ? tourBox() : ""}
+  ${tour ? tourBox(path) : ""}
   <footer class="site-footer">
     <a href="/meld-fra${path && path !== "/meld-fra" ? html`?side=${path}` : ""}">Meld fra om feil, forslag eller sikkerhetsproblemer</a>
   </footer>
