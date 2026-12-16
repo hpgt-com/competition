@@ -45,6 +45,7 @@ function rulesBody(s, groups) {
     <h3 aria-level="2">Hvem kan delta</h3>
     <ul>
       <li>Et medlem av klubben må være fotograf eller motiv.</li>
+      <li>Styret, arrangørene og sponsorene kan delta. Juryen kan ikke delta.</li>
       <li>Materialet må være tatt mellom ${formatDate(s.periodFrom)} og ${formatDate(s.periodTo)}.</li>
       <li>Hver deltaker kan sende inn ${s.maxPerCat} bidrag per kategori. Samme opptak kan ikke sendes inn i flere kategorier.</li>
     </ul>

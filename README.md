@@ -6,7 +6,7 @@ stemming i salen, kåring på storskjerm og publisering av resultatene på hpgt.
 - [Plan for byggingen](docs/build-plan.md)
 - [Arkitektur](docs/architecture.md) og [beslutninger](docs/decisions/)
 - [Drift](docs/operations.md) og [sikkerhet](docs/security.md)
-- [Prototypen](reference/prototype.html) (åpne filen i en nettleser) og [spiken for stemmingen](reference/spike/README.md)
+- [Prototypen](reference/prototype.html) og [den nye designen](reference/design-2027/index.html) (åpne filene i en nettleser) og [spiken for stemmingen](reference/spike/README.md)
 
 ## Kom i gang
 

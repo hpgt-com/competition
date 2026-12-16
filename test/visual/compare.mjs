@@ -28,23 +28,26 @@ const PARTICIPANT = { email: "kari@example.com", name: "Kari Testesen" };
 
 // Visningene: id-en er fanen i prototypen (#id), app er adressen i appen, as er hvem som er logget inn. name skiller
 // flere tilstander av samme visning, now er klokken (ellers kåringskvelden), og proto setter tilstanden i prototypen.
+// pub: siden har den lilla bakgrunnen for publikum og deltakerne (body.pub i design.css, beslutning 0009). Prototypen
+// får samme stilark og klasse før skjermbildet, så elementene og klassene sammenlignes fortsatt.
 export const VIEWS = [
-  { id: "stem", app: "/stem" },
-  { id: "nett", app: "/stem-nett" },
+  { id: "stem", app: "/stem", pub: true },
+  { id: "nett", app: "/stem-nett", pub: true },
   // Avvik på tavla: når juryene gir poeng gruppe for gruppe, har appen én kolonne per jurygruppe (maks 3) med navnet over
   // og gruppen som gir poeng markert, der prototypen legger poengene sammen i én Jury-kolonne. Arrangøren ville se hvem
   // som ga hvilke poeng. I bildet her vises begrunnelsen over tavla, så kolonnene er ikke med. Testen i
   // test/show.test.js sjekker at summen av kolonnene er juryens poeng i prototypen, steg for steg.
   { id: "skjerm", app: "/skjerm", as: "admin" },
-  { id: "jury", app: "/jury", as: "jury" },
+  { id: "jury", app: "/jury", as: "jury", pub: true },
   { id: "kontroll", app: "/kontroll", as: "admin" },
-  { id: "fjern", app: "/fjernkontroll", as: "admin" },
-  { id: "deltaker", app: "/delta" },
+  { id: "fjern", app: "/fjernkontroll", as: "admin", pub: true },
+  { id: "deltaker", app: "/delta", pub: true },
   {
     id: "deltaker",
     name: "deltaker-innlogget",
     app: "/mine",
     as: "participant",
+    pub: true,
     now: BEFORE_DEADLINE,
     // Prototypen logges inn med skjemaet sitt («Fortsett med Google» er simulert der)
     proto: async (page, { name, email }) => {
@@ -57,8 +60,8 @@ export const VIEWS = [
   // Oversikten for arrangøren (#admin i prototypen). De andre sidene i Admin har innhold som bare finnes i appen
   // (Access, Google, GitHub), og sammenlignes ikke. Menyen til venstre er med i bildet.
   { id: "admin", app: "/admin", as: "admin" },
-  { id: "regler", app: "/regler" },
-  { id: "personvern", app: "/personvern" },
+  { id: "regler", app: "/regler", pub: true },
+  { id: "personvern", app: "/personvern", pub: true },
 ];
 const WIDTHS = [400, 1280];
 const THEMES = ["light", "dark"];
@@ -340,6 +343,10 @@ async function main() {
           await routePrototype(proto);
           await proto.clock.setFixedTime(now);
           await proto.goto(`${protoUrl}#${view.id}`);
+          if (view.pub) {
+            await proto.addStyleTag({ path: join(root, "public", "assets", "design.css") });
+            await proto.evaluate(() => document.body.classList.add("pub"));
+          }
           if (view.proto) await view.proto(proto, PARTICIPANT);
           for (const t of texts) await proto.evaluate(writeTexts, t);
           for (const [sel, h] of htmls) await proto.evaluate(([q, v]) => { const el = document.querySelector(q); if (el && v !== null) el.innerHTML = v; }, [sel, h]);

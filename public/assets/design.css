@@ -1,0 +1,94 @@
+/* design.css: den nye designen fra desember 2026 (beslutning 0009, reference/design-2027/). Lastes etter site.css på
+   alle sidene. site.css er fortsatt CSS-en fra reference/prototype.html, uendret. Her står bare det som er nytt:
+   lilla nattebakgrunn på sidene for publikum og deltakerne (body.pub), menyen øverst og forsiden. Arrangørsidene
+   (body.arr) og storskjermen er ikke berørt her. */
+
+/* ---- Sidene for publikum og deltakerne: lilla natt, som storskjermen ----
+   color-scheme:dark gjør at fargene i site.css (light-dark()) blir de mørke. Kortene er litt gjennomsiktige, så
+   bakgrunnen skinner gjennom. */
+body.pub{color-scheme:dark;--card:rgba(28,19,41,.86);--line:rgba(240,235,247,.14);--soft:rgba(240,235,247,.06);
+  background:#0b0714 radial-gradient(120% 90% at 85% 0%,#3a1a55 0%,#1a0d2b 50%,#0b0714 100%) fixed;min-height:100vh}
+html:has(body.pub){background:#0b0714}
+body.pub .nav{background:rgba(11,7,20,.72);border-bottom-color:rgba(240,235,247,.1);backdrop-filter:blur(8px)}
+body.pub .nav a{color:#f0ebf7}
+body.pub .nav a[aria-current=page]{background:#c9a6ff;color:#1c1230}
+body.pub .nav .home{display:inline-flex;gap:10px;color:#f0ebf7;font:800 15px "Barlow Condensed",sans-serif;padding-left:0}
+body.pub .nav .home::before{content:"HPGT";width:34px;height:34px;border-radius:9px;background:#c9a6ff;color:#1c1230;display:grid;place-items:center;font:800 12px "Barlow Condensed",sans-serif}
+body.pub .nav .home{font-size:0;margin-right:auto}
+body.pub .nav .home::after{content:"Foto- og videokonkurransen";font:800 18px "Barlow Condensed",sans-serif;color:#f0ebf7;align-self:center}
+@media(max-width:700px){body.pub .nav .home::after{display:none}}
+body.pub .nav .home::before{font-size:12px}
+body.pub .btn.main{background:#c9a6ff;border-color:#c9a6ff;color:#1c1230}
+body.pub .site-footer{border-top:1px solid rgba(240,235,247,.1)}
+body.pub .site-footer a{color:#b0a6c2}
+body.pub .vote h1,body.pub .doc h1{font-weight:800}
+body.pub .vote h1{font-size:clamp(40px,8vw,56px)}
+body.pub input,body.pub select,body.pub textarea{background:#0f0918;border-color:rgba(240,235,247,.22);color:#f0ebf7}
+
+/* ---- Forsiden (/): samme uttrykk som kåringen ---- */
+.home{max-width:1240px;margin:0 auto;padding:0 20px 24px;color:#f0ebf7}
+@media(min-width:700px){.home{padding:0 40px 32px}}
+.home a{color:#c9a6ff}
+.home .btn{background:transparent;color:#f0ebf7;border-color:rgba(240,235,247,.35)}
+.home .btn.main{background:#c9a6ff;color:#1c1230;border-color:#c9a6ff}
+.home .btn.big{min-height:56px;font-size:18px;padding:14px 28px;border-radius:14px}
+.home .chip{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;font-weight:700;font-size:14px;white-space:nowrap}
+.home .chip i{width:9px;height:9px;border-radius:50%;background:currentColor}
+.home .chip.teal{background:rgba(63,224,197,.12);border:1px solid rgba(63,224,197,.45);color:#3fe0c5}
+.home .chip.coral{background:rgba(255,138,110,.14);border:1px solid rgba(255,138,110,.5);color:#ff8a6e}
+.home .chip.lil{background:rgba(201,166,255,.14);border:1px solid rgba(201,166,255,.5);color:#c9a6ff}
+.home .hero{display:grid;gap:32px;padding:32px 0 40px}
+.home .hero h1{font-size:clamp(42px,6.4vw,92px);overflow-wrap:anywhere;hyphens:auto;font-weight:800;line-height:.95;margin:0}
+.home .hero .lead{font-size:clamp(17px,2vw,21px);color:#cdbfe0;max-width:620px;margin:0}
+.home .hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
+.home .hero .left{display:flex;flex-direction:column;gap:20px;align-items:flex-start}
+.home .hero .note{color:#b0a6c2;margin:0}
+.home .hero .note b{color:#f0ebf7}
+@media(min-width:900px){.home .hero{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:56px;padding:64px 0}}
+.home .scene{border-radius:24px;overflow:hidden;background:#1c1329;border:1px solid rgba(240,235,247,.1)}
+.home .scene svg{display:block;width:100%;height:auto}
+.home .weights{padding:20px 24px 24px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px 14px;align-items:center}
+.home .weights h2{grid-column:1/-1;font-size:28px;text-align:left}
+.home .weights .pill{padding:3px 14px;border-radius:999px;font-weight:800;font-size:14px;text-align:center}
+.home .weights .bar{height:12px;border-radius:999px;background:rgba(240,235,247,.1);overflow:hidden}
+.home .weights .bar span{display:block;height:100%;border-radius:999px}
+.home .weights .bar .v0{width:0%}.home .weights .bar .v10{width:10%}.home .weights .bar .v20{width:20%}.home .weights .bar .v30{width:30%}.home .weights .bar .v40{width:40%}.home .weights .bar .v50{width:50%}.home .weights .bar .v60{width:60%}.home .weights .bar .v70{width:70%}.home .weights .bar .v80{width:80%}.home .weights .bar .v90{width:90%}.home .weights .bar .v100{width:100%}
+.home .weights b{font:800 24px "Barlow Condensed",sans-serif}
+.home .pill.j,.home .bar .j{background:#3fe0c5;color:#06201c}.home .pill.p,.home .bar .p{background:#ff8a6e;color:#2b0d06}.home .pill.w,.home .bar .w{background:#c9b6ff;color:#1c1230}
+.home .phases{list-style:none;margin:0 0 40px;padding:0;display:grid;gap:10px}
+.home .phases li{padding:16px 18px;border-radius:16px;background:rgba(240,235,247,.04);border:1px solid rgba(240,235,247,.12);display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.home .phases li .n{font:800 32px/1 "Barlow Condensed",sans-serif;color:#8d82a0}
+.home .phases li small{display:block;color:#b0a6c2;font-size:14px}
+.home .phases li.now{background:rgba(201,166,255,.14);border:2px solid #c9a6ff}
+.home .phases li.now .n{color:#c9a6ff}
+.home .phases li.done .n{color:#3fe0c5}
+.home .phases .now-t{justify-self:start;padding:3px 10px;border-radius:999px;background:#c9a6ff;color:#1c1230;font-weight:800;font-size:12px}
+@media(min-width:700px){.home .phases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1100px){.home .phases{grid-template-columns:repeat(4,minmax(0,1fr))}.home .phases li{grid-template-columns:1fr auto;align-items:start}.home .phases li>span:nth-child(2){grid-column:1/-1}}
+.home .sec{padding:24px 0 40px;display:flex;flex-direction:column;gap:18px}
+.home .sec>h2{font-size:clamp(32px,5vw,48px);font-weight:800}
+.home .sec>.hint{color:#b0a6c2;margin:0}
+.home .cats3{display:grid;gap:14px}
+.home .cats3 article{padding:22px;border-radius:18px;background:#1c1329;border:1px solid rgba(240,235,247,.1);display:flex;flex-direction:column;gap:8px}
+.home .cats3 h3{font-size:30px;font-weight:800}
+.home .cats3 p{color:#cdbfe0;margin:0}
+.home .cats3 small{color:#b0a6c2;margin-top:auto}
+.home .cats3 svg{width:34px;height:34px;fill:none;stroke:#c9a6ff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:700px){.home .cats3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.home .how{display:grid;gap:16px;align-items:center}
+.home .how div{display:flex;gap:14px;align-items:flex-start}
+.home .how div>b{flex:none;width:42px;height:42px;border-radius:50%;background:#3fe0c5;color:#06201c;display:grid;place-items:center;font:800 22px "Barlow Condensed",sans-serif}
+.home .how span span{color:#cdbfe0}
+@media(min-width:1000px){.home .how{grid-template-columns:repeat(3,minmax(0,1fr)) auto}}
+.home .przl,.home .who{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.home .przl>div,.home .who li{padding:18px 20px;border-radius:18px;background:rgba(240,235,247,.07)}
+.home .przl h3{font:800 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
+.home .przl ol{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}
+.home .przl li{display:flex;flex-direction:column;gap:4px}
+.home .przl li>b{color:#ffd678;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
+.home .who li{display:flex;flex-direction:column;gap:6px}
+.home .who li b{font:800 22px/1.1 "Barlow Condensed",sans-serif}
+.home .who li span{color:#cdbfe0}
+.home .sponsors{display:flex;flex-wrap:wrap;gap:10px}
+.home .sponsors span{padding:10px 18px;border-radius:14px;background:rgba(240,235,247,.08);font:800 22px "Barlow Condensed",sans-serif}
+@media(prefers-reduced-motion:reduce){.home *{transition:none!important;animation:none!important}}

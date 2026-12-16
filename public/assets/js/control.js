@@ -242,7 +242,7 @@ function render(v) {
   if (pk !== prizeKey && !$("cPrizes").contains(document.activeElement)) {
     prizeKey = pk;
     $("cPrizes").replaceChildren(...[0, 1, 2].map((i) => {
-      const input = el("input", { type: "text", maxlength: "80", "data-i": String(i), value: v.settings.prizes[i] ?? "", placeholder: "F.eks. gavekort 1 000 kr" });
+      const input = el("input", { type: "text", maxlength: "200", "data-i": String(i), value: v.settings.prizes[i] ?? "", placeholder: "F.eks. gavekort 1 000 kr (sponsor)" });
       input.addEventListener("change", () => settings({ prizes: { cat: v.cat, list: [...$("cPrizes").querySelectorAll("input")].map((x) => x.value) } }));
       return el("label", { class: "f" }, `${i + 1}. plass`, input);
     }));

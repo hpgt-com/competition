@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { setup, watchErrors, cspViolations, axe, DESKTOP, MOBILE, NARROW } from "./helpers.mjs";
 
 const PAGES = [
-  { path: "/", status: 200, heading: "Foto- og videokonkurransen" },
+  { path: "/", status: 200, heading: "Foto- og videokonkurransen 2027" },
   { path: "/regler", status: 200, heading: "Regler for Foto- og videokonkurransen 2027" },
   { path: "/personvern", status: 200, heading: "Personvernerklæring" },
   { path: "/meld-fra", status: 200, heading: "Meld fra" },
@@ -77,7 +77,7 @@ test("siden virker uten JavaScript", async () => {
   try {
     const page = await context.newPage();
     await page.goto(env.origin + "/", { waitUntil: "load" });
-    assert.equal(await page.locator("h1").textContent(), "Foto- og videokonkurransen");
+    assert.equal(await page.locator("h1").textContent(), "Foto- og videokonkurransen 2027");
   } finally {
     await context.close();
   }

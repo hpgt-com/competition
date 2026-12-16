@@ -29,7 +29,7 @@ test("405 med Allow, 404 under /api/, ellers statiske filer", async () => {
   assert.equal(res.status, 405);
   assert.equal(res.headers.get("allow"), "GET, HEAD");
   assert.equal((await call("/api/x")).status, 404);
-  assert.equal(await (await call("/")).text(), "asset");
+  assert.equal(await (await call("/assets/site.css")).text(), "asset");
 });
 
 test("helsesjekken tåler at databasen mangler", async () => {

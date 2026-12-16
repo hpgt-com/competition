@@ -14,7 +14,7 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash",
-    "run_worker_first": ["/api/*", "/regler", "/personvern", "/delta", "/logg-inn", "/logg-inn/*", "/logg-ut", "/mine", "/mine/*", "/send-inn", "/admin", "/admin/*", "/jury", "/jury/*", "/stem-nett", "/stem-nett/*", "/stem", "/ws/*", "/skjerm", "/skjerm/*", "/kontroll", "/fjernkontroll", "/meld-fra"]
+    "run_worker_first": ["/", "/api/*", "/regler", "/personvern", "/delta", "/logg-inn", "/logg-inn/*", "/logg-ut", "/mine", "/mine/*", "/send-inn", "/admin", "/admin/*", "/jury", "/jury/*", "/stem-nett", "/stem-nett/*", "/stem", "/ws/*", "/skjerm", "/skjerm/*", "/kontroll", "/fjernkontroll", "/meld-fra"]
   },
   // Hver natt: sletting av personopplysninger når fristen er passert (src/worker/lifecycle.js)
   "triggers": { "crons": ["17 3 * * *"] },

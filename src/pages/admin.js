@@ -159,8 +159,9 @@ export function renderAdminSettings({ settings: s, errors = [], msg, info, testP
    </div>
    <div class="panel">
     <h3 aria-level="2">Premier</h3>
-    <p class="stat">Vises under hver plass på pallen. La feltet stå tomt hvis premien ikke skal vises.</p>
-    <div class="scroll" tabindex="0" role="region" aria-label="Premier"><table><thead><tr><th>Kategori</th><th>1. plass</th><th>2. plass</th><th>3. plass</th></tr></thead><tbody>${CATEGORIES.map((c) => html`<tr><td>${c.name}</td>${[0, 1, 2].map((i) => html`<td><input type="text" id="p-${c.id}-${i}" name="prize_${c.id}_${i}" maxlength="80" value="${s.prizes[c.id][i]}" placeholder="F.eks. gavekort" aria-label="${c.name}, ${i + 1}. plass"></td>`)}</tr>`)}</tbody></table></div>
+    <p class="stat">Vises på forsiden, under hver plass på pallen og i resultatlisten. Skriv sponsoren i parentes, og skill flere premier med +, for eksempel «Gavekort 1 500 kr (Sponsor) + Klubbjakke (HPGT)». La feltet stå tomt hvis premien ikke skal vises.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Premier"><table><thead><tr><th>Kategori</th><th>1. plass</th><th>2. plass</th><th>3. plass</th></tr></thead><tbody>${CATEGORIES.map((c) => html`<tr><td>${c.name}</td>${[0, 1, 2].map((i) => html`<td><input type="text" id="p-${c.id}-${i}" name="prize_${c.id}_${i}" maxlength="200" value="${s.prizes[c.id][i]}" placeholder="F.eks. gavekort (sponsor)" aria-label="${c.name}, ${i + 1}. plass"></td>`)}</tr>`)}</tbody></table></div>
+    <label class="f" for="s-sponsors">Sponsorer (vises på forsiden, skilt med komma)<input type="text" id="s-sponsors" name="sponsors" maxlength="200" value="${s.sponsors}"></label>
    </div>
    <div class="acts"><button type="submit" class="btn main">Lagre innstillingene</button></div>
   </form>`, msg, info);
@@ -181,7 +182,7 @@ export function renderAdminLog(rows, info) {
 export function settingsFromForm(form, current) {
   const num = (k) => (form.has(k) && form.get(k) !== "" ? Number(form.get(k)) : NaN);
   const str = (k) => String(form.get(k) ?? "").trim();
-  const prizes = Object.fromEntries(CATEGORIES.map((c) => [c.id, [0, 1, 2].map((i) => str(`prize_${c.id}_${i}`).slice(0, 80))]));
+  const prizes = Object.fromEntries(CATEGORIES.map((c) => [c.id, [0, 1, 2].map((i) => str(`prize_${c.id}_${i}`).slice(0, 200))]));
   return {
     ...current,
     year: num("year"),
@@ -207,6 +208,7 @@ export function settingsFromForm(form, current) {
     webAll: form.get("webAll") === "1",
     topN: num("topN"),
     prizes,
+    sponsors: str("sponsors").slice(0, 200),
   };
 }
 
