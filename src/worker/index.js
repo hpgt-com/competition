@@ -11,7 +11,7 @@ import { renderRules, rulesTitle } from "../pages/rules.js";
 import { renderPrivacy, privacyTitle } from "../pages/privacy.js";
 import { renderLogin, renderLinkSent, renderConfirmLogin, renderLoginFailed, renderGoogleFailed, renderMine, renderLogout } from "../pages/participant.js";
 import { arrPhase } from "../pages/arr.js";
-import { renderAdminHome, renderAdminTilgang, renderAdminEntries, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm, renderAdminPublish, renderPublishPreview, renderAdminYear } from "../pages/admin.js";
+import { renderAdminHome, renderAdminTilgang, renderAdminContacts, renderAdminEntries, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm, renderAdminPublish, renderPublishPreview, renderAdminYear } from "../pages/admin.js";
 import { buildPage, pagePath, mediaDir } from "../publish.js";
 import { renderPreview } from "../preview.js";
 import { publicationData, parseInclude } from "./publication.js";
@@ -32,6 +32,7 @@ import {
 } from "./jury.js";
 import { myVotes, castVote, webTotals } from "./webvote.js";
 import { adminRole, listAdmins, adminCandidates, addAdmin, removeAdmin } from "./admins.js";
+import { parseContactForm, listContacts, createContact, updateContact, deleteContact } from "./contacts.js";
 import { osloToUtc } from "../time.js";
 import { audit } from "./audit.js";
 import { CATEGORY_IDS, CATEGORIES } from "../settings.js";
@@ -74,6 +75,9 @@ const ROUTES = [
   ["/admin", { GET: adminHome }],
   ["/admin/tilgang", { GET: adminAccess, POST: adminAccessAdd }],
   ["/admin/tilgang/fjern", { POST: adminAccessRemove }],
+  ["/admin/kontakter", { GET: adminContacts, POST: adminContactCreate }],
+  [/^\/admin\/kontakter\/([0-9a-f-]{36})$/, { POST: adminContactUpdate }],
+  [/^\/admin\/kontakter\/([0-9a-f-]{36})\/slett$/, { POST: adminContactDelete }],
   ["/admin/bidrag", { GET: adminEntries }],
   [/^\/admin\/bidrag\/([0-9a-f-]{36})$/, { POST: adminDecide }],
   [/^\/admin\/bidrag\/([0-9a-f-]{36})\/fil$/, { GET: adminFile }],
@@ -550,6 +554,39 @@ async function adminAccess(request, env) {
   const { owners, admins } = await listAdmins(env);
   const candidates = admin.role === "owner" ? await adminCandidates(env) : [];
   return arrView(env, request, "Brukere og tilgang", renderAdminTilgang({ groups: await listGroups(env), owners, admins, candidates, me: admin, msg: adminMsg(request) }, info), info);
+}
+
+// Kontakter for jury og sponsorer (Admin → Kontakter). Alle administratorer kan endre dem, og alt logges.
+async function adminContacts(request, env) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  const info = await arrInfo(env, request);
+  return arrView(env, request, "Kontakter", renderAdminContacts({ contacts: await listContacts(env), msg: adminMsg(request) }, info), info);
+}
+
+async function adminContactCreate(request, env) {
+  const { admin, form, response } = await adminForm(request, env);
+  if (response) return response;
+  const parsed = parseContactForm(form);
+  if (parsed.error) return redirect(env, `/admin/kontakter?feil=${encodeURIComponent(parsed.error)}`);
+  await createContact(env, admin, parsed.value);
+  return redirect(env, "/admin/kontakter?ok=1");
+}
+
+async function adminContactUpdate(request, env, id) {
+  const { admin, form, response } = await adminForm(request, env);
+  if (response) return response;
+  const parsed = parseContactForm(form);
+  if (parsed.error) return redirect(env, `/admin/kontakter?feil=${encodeURIComponent(parsed.error)}`);
+  const r = await updateContact(env, admin, id, parsed.value);
+  return redirect(env, r.error ? `/admin/kontakter?feil=${encodeURIComponent(r.error)}` : "/admin/kontakter?ok=1");
+}
+
+async function adminContactDelete(request, env, id) {
+  const { admin, response } = await adminForm(request, env);
+  if (response) return response;
+  const r = await deleteContact(env, admin, id);
+  return redirect(env, r.error ? `/admin/kontakter?feil=${encodeURIComponent(r.error)}` : "/admin/kontakter?ok=1");
 }
 
 // Bare eierne legger til og fjerner administratorer. Skjemaet har en valgliste over registrerte brukere og et

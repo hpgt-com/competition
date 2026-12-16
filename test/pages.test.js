@@ -104,3 +104,13 @@ test("reglene viser lengden på reels fra innstillingene", () => {
   assert.match(text(renderRules(DEFAULT_SETTINGS)), /Reel, 9:16, 15–45 sekunder/);
   assert.match(text(renderRules(mergeSettings({ reelsMaxSec: 30 }))), /Reel, 9:16, 15–30 sekunder/);
 });
+
+test("kontaktene: oversikt og skjema, og verdier escapes", async () => {
+  const { renderAdminContacts } = await import("../src/pages/admin.js");
+  const c = { id: "11111111-1111-1111-1111-111111111111", kind: "sponsor", status: "sendt", name: "<Termikk>", person: "", email: "post@example.com", note: "a\"b", sent_at: "2026-12-16T16:00:00Z", replied_at: null, updated_at: "2026-12-16T16:00:00Z", updated_by: "eier@example.com" };
+  const out = String(renderAdminContacts({ contacts: [c] }, { settings: DEFAULT_SETTINGS, nav: {} }));
+  assert.match(text(out), /&lt;Termikk&gt; Sponsor Sendt 16\.12\. kl\. 17:00 –/);
+  assert.match(out, /action="\/admin\/kontakter\/11111111-1111-1111-1111-111111111111\/slett"/);
+  assert.match(out, /<textarea[^>]*>a&quot;b<\/textarea>/);
+  assert.match(out, /id="aAddContact"/);
+});
