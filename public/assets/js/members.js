@@ -34,7 +34,13 @@ async function unzip(buf, wanted) {
   return out;
 }
 
-const xmlText = (s) => s.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+// Tekst i XML: innholdet i <t>-elementene (eller hele verdien når den ikke har elementer), med entitetene dekodet i én omgang.
+const ENTITIES = { lt: "<", gt: ">", quot: '"', apos: "'", amp: "&" };
+const decodeXml = (s) => s.replace(/&(lt|gt|quot|apos|amp);/g, (_, e) => ENTITIES[e]);
+const xmlText = (s) => {
+  const parts = [...s.matchAll(/<t(?:\s[^>]*)?>([^<]*)<\/t>/g)].map((m) => m[1]);
+  return decodeXml(parts.length ? parts.join("") : s.includes("<") ? "" : s);
+};
 const colIndex = (ref) => [...ref.replace(/\d+/g, "")].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1;
 
 async function readXlsx(buf) {
