@@ -343,3 +343,5 @@ body.adm-body{margin:0}
 .d27 .spl .wbt{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}
 .d27 .spl .sprm{margin-top:8px;display:flex;justify-content:flex-end}
 .d27 .spl .lgb b{color:inherit;font-size:13px;text-align:center;overflow-wrap:anywhere}
+/* Menyen i admin blir stående når siden rulles: til venstre på nettbrett og PC, nederst på mobil (d27.css) */
+@container app (min-width:700px){.d27 .anav{position:sticky;top:0;align-self:start;height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain}}

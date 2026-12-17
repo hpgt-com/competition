@@ -57,7 +57,7 @@ klasser som i den klikkbare prototypen i `reference/design-2027/`:
   (`/#resultater`) når en kategori er kåret, fordi en ny adresse også måtte inn i brannmurregelen.
 - Admin har menyen til venstre (nederst på mobil) med gruppene 1–4 og «Mer» (`/admin/mer`) for oppsettet. Bidrag har
   fanene Venter, Godkjent og Avvist (`?vis=`). Kåring har fjernkontrollen øverst og resten av innstillingene under.
-  Mer har de samme punktene som prototypen. Premiene og sponsorene har en egen side (`/admin/premier`) med én boks per
+  Menyen blir stående når siden rulles (til venstre fra 700 px, nederst på mobil). Mer har de samme punktene som prototypen. Premiene og sponsorene har en egen side (`/admin/premier`) med én boks per
   plass og én premie per linje («Gavekort / Sponsor» eller «Gavekort (Sponsor)»), og kravet til medlemstid står på
   Medlemsliste. Menyen har Storskjerm og Stem i salen under Kåring (fjernkontrollen åpnes fra Kåring).
 - Avvik fra prototypen: knappen «Neste» på Kåring viser hva neste klikk gjør (prototypen skriver det over knappen),
