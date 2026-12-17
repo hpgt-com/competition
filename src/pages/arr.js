@@ -185,33 +185,43 @@ export function renderAdminAccess({ groups, owners = [], admins = [], candidates
   ];
   const presetBtns = (a, i) => html`<div class="pre"><span class="hint">Ferdige oppsett:</span>${PRESETS.map(([n, , d], pi) => html`<span class="tipw"><button type="submit" class="pill" name="preset" value="${n}" aria-pressed="${presetName(a.areas) === n ? "true" : "false"}" aria-describedby="tp${i}-${pi}">${n}</button><span class="tip" role="tooltip" id="tp${i}-${pi}">${d}</span></span>`)}</div>`;
   const desc = (areas) => PRESETS.find(([n]) => n === presetName(areas))?.[2] ?? `Har tilgang til: ${AREAS.filter(([k]) => areas.includes(k)).map(([, t]) => t).join(", ")}.`;
-  const areaBoxes = (a, i) => html`<fieldset class="areas"><legend class="sr">Tilgang for ${a.email}</legend>${AREAS.map(([k, t, d]) => html`<label class="ar"><input type="checkbox" name="areas" value="${k}"${a.areas.includes(k) ? html` checked` : ""}${isOwner ? "" : html` disabled`}><span><b>${t}</b><small>${d}</small></span></label>`)}</fieldset>`;
-  return html`<div class="panel" data-asec="tilgang">
+  // Avkrysningene for delene, som små brikker. Hva delen gir tilgang til, står i forklaringen under listen.
+  const areaBoxes = (a) => html`<fieldset class="areas"><legend class="sr">Tilgang for ${a.email}</legend>${AREAS.map(([k, t]) => html`<label class="ar"><input type="checkbox" name="areas" value="${k}"${a.areas.includes(k) ? html` checked` : ""}><span>${t}</span></label>`)}</fieldset>`;
+  // Delene personen har, som brikker på raden
+  const chips = (areas) => html`<span class="achips">${AREAS.filter(([k]) => areas.includes(k)).map(([k, t, d]) => html`<span class="ach" title="${d}">${t}</span>`)}</span>`;
+  // Én kompakt rad per person: adressen, rollen og delene. «Endre» folder ut oppsettene, delene og «Fjern» (beslutning
+  // 0009: avvik fra prototypen, der hver person var et stort kort, fordi listen tok for mye plass).
+  return html`<div class="panel accp" data-asec="tilgang">
    <h3 aria-level="2">Administratorer</h3>
-   <p class="stat">Hver person får tilgang til de delene av admin de trenger. De logger inn på /admin med engangskode på e-post gjennom Cloudflare Access, og ser bare sine deler i menyen. Tilgangen gjelder bare i dette miljøet. Eierne står i oppsettet til appen, har alltid alt og kan ikke fjernes her. Bare eierne kan gi og endre tilgang, og alle endringer logges.</p>
-   <div class="acc-legend"><ul>${AREAS.map(([k, t, d]) => html`<li>${iconSet()[AREA_ICONS[k]]}<span><b>${t}</b><small>${d}</small></span></li>`)}<li>${iconSet().key}<span><b>Brukere og tilgang</b><small>Bare eierne kan endre den</small></span></li></ul></div>
-  </div>
-  <div class="acc" data-asec="tilgang">
-   ${owners.map((e) => html`<section class="panel accu"><div class="acch"><span><b>${e}</b><small class="hint">Eier · alt, også tilgangen</small></span></div></section>`)}
-   ${admins.map((a, i) => html`<section class="panel accu" aria-label="${a.email}">
-    <div class="acch"><span><b>${a.email}</b><small class="hint">${presetName(a.areas)} · lagt til ${a.added_at.slice(0, 10)} av ${a.added_by}</small></span>${isOwner ? html`<form method="post" action="/admin/tilgang/fjern" class="acca"><input type="hidden" name="email" value="${a.email}"><button type="submit" class="btn sm" aria-label="Fjern ${a.email} som administrator">Fjern</button></form>` : ""}</div>
-    ${isOwner ? html`<form method="post" action="/admin/tilgang/deler" class="accf" aria-label="Tilgang for ${a.email}"><input type="hidden" name="email" value="${a.email}">
-     ${presetBtns(a, i)}
-     <p class="adesc">${desc(a.areas)}</p>
-     ${areaBoxes(a, i)}
-     <div class="acts"><button type="submit" class="btn sm main">Lagre delene</button></div>
-    </form>` : html`<p class="adesc">${desc(a.areas)}</p>`}
-   </section>`)}
+   <p class="stat">Hver person ser bare sine deler av admin, og logger inn på /admin med engangskode på e-post. Eierne har alltid alt. Bare eierne kan gi og endre tilgang, og alle endringer logges. Tilgangen gjelder bare i dette miljøet.</p>
+   <ul class="accl">
+   ${owners.map((e) => html`<li class="accr"><span class="awho"><b>${e}</b></span><span class="parts"><span class="st ok">Eier</span><span class="achips"><span class="ach">Alt, også tilgangen</span></span></span></li>`)}
+   ${admins.map((a, i) => html`<li class="accr" aria-label="${a.email}">
+    <span class="awho"><b>${a.email}</b><small>Lagt til ${shortDay(a.added_at)} av ${a.added_by}</small></span>
+    <span class="parts"><span class="st">${presetName(a.areas)}</span>${chips(a.areas)}</span>
+    ${isOwner ? html`<details class="acced"><summary class="btn sm"><span aria-hidden="true"><span class="o">Endre</span><span class="c">Lukk</span></span><span class="sr">Endre tilgang for ${a.email}</span></summary>
+     <form method="post" action="/admin/tilgang/deler" class="accf" aria-label="Tilgang for ${a.email}"><input type="hidden" name="email" value="${a.email}">
+      ${presetBtns(a, i)}
+      ${areaBoxes(a)}
+      <div class="acts"><button type="submit" class="btn sm main">Lagre delene</button><button type="submit" class="btn sm" formaction="/admin/tilgang/fjern" aria-label="Fjern ${a.email} som administrator">Fjern tilgangen</button></div>
+     </form>
+    </details>` : html`<span class="sr">${desc(a.areas)}</span>`}
+   </li>`)}
+   </ul>
+   <details class="alegend"><summary>Hva delene og oppsettene gir tilgang til</summary>
+    <ul>${AREAS.map(([k, t, d]) => html`<li>${iconSet()[AREA_ICONS[k]]}<span><b>${t}</b><small>${d}</small></span></li>`)}<li>${iconSet().key}<span><b>Brukere og tilgang</b><small>Bare eierne kan endre den</small></span></li></ul>
+    <p class="n">${PRESETS.map(([n, , d]) => html`<b>${n}:</b> ${d}<br>`)}</p>
+   </details>
   </div>
   <div class="panel" data-asec="tilgang">
    ${isOwner ? html`<h3 aria-level="2">Gi en ny person tilgang</h3>
-   <form method="post" action="/admin/tilgang" class="form" id="aAddAdmin">
+   <form method="post" action="/admin/tilgang" class="form addadm" id="aAddAdmin">
     <label class="f">Registrert bruker<select name="user"><option value="">Velg en deltaker eller et jurymedlem</option>${candidates.map((u) => html`<option value="${u.email}">${u.name ? `${u.name} (${u.email})` : u.email}</option>`)}</select></label>
     <label class="f">Eller en annen e-postadresse<input type="email" name="email" maxlength="254" autocomplete="off"></label>
-    <label class="f">Tilgang<select name="preset" aria-describedby="aPreD">${PRESETS.map(([n]) => html`<option value="${n}"${n === "Administrator" ? html` selected` : ""}>${n}</option>`)}</select></label>
+    <label class="f">Tilgang<select name="preset">${PRESETS.map(([n]) => html`<option value="${n}"${n === "Administrator" ? html` selected` : ""}>${n}</option>`)}</select></label>
     <div class="acts"><button type="submit" class="btn main">Gi tilgang</button></div>
    </form>
-   <p class="n" id="aPreD">${PRESETS.map(([n, , d]) => html`<b>${n}:</b> ${d}<br>`)}Du kan justere delene etterpå. Personen får ingen e-post fra appen: si fra selv at de kan logge inn på /admin med engangskode til adressen. Fjernes noen, mister de tilgangen ved neste forespørsel.</p>` : html`<p class="n">Du er administrator. Be en av eierne om å gi eller endre tilgang.</p>`}
+   <p class="n">Delene kan justeres etterpå med «Endre». Personen får ingen e-post fra appen: si fra selv at de kan logge inn på /admin med engangskode til adressen.</p>` : html`<p class="n">Du er administrator. Be en av eierne om å gi eller endre tilgang.</p>`}
   </div>
   <div class="panel" data-asec="tilgang">
    <h3 aria-level="2">Jury og deltakere</h3>

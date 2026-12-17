@@ -74,3 +74,8 @@ nettbrett og PC, til gjennomgang for øyet, fordi prototypen har egne eksempelda
 - En endring i utseendet gjøres i `reference/design-2027/` og kopieres med `node scripts/design-css.mjs`, eller i
   `design.css` når den bare gjelder appen.
 - Endringer i oppførsel og poeng gjøres fortsatt i `reference/prototype.html` først.
+
+Avvik (desember 2026): «Brukere og tilgang» viser én kompakt rad per person med rollen og delene som brikker. «Endre»
+folder ut de ferdige oppsettene, delene og «Fjern tilgangen», og forklaringen på delene ligger sammenfoldet under
+listen. Prototypen viste et stort kort per person, som tok for mye plass. Kontaktlisten (Admin › Kontakter) sorteres
+med Ja øverst, og de som har sagt nei står i en sammenfoldet liste under tabellen.

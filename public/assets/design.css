@@ -384,3 +384,31 @@ body.adm-body{margin:0}
 .d27 .addc summary h3{display:inline}
 .d27 .addc summary::before{content:"+";font-weight:700;margin-right:6px}
 .d27 .addc[open] summary::before{content:"– "}
+/* Brukere og tilgang: én kompakt rad per person, «Endre» folder ut delene (avvik fra prototypen, se beslutning 0009) */
+.d27 .accl{list-style:none;margin:6px 0 0;padding:0}
+.d27 .accr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 96px;gap:6px 16px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.d27 .accr .awho{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.d27 .accr .awho small{color:var(--mut);font-size:12px}
+.d27 .accr .parts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-start;text-align:left}
+.d27 .acced .c,.d27 .acced[open] .o{display:none}
+.d27 .acced[open] .c{display:inline}
+.d27 .acced .acts{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.d27 .achips{display:inline-flex;flex-wrap:wrap;gap:4px}
+.d27 .ach{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--ink)}
+.d27 .acced{justify-self:end}
+.d27 .acced>summary{list-style:none;cursor:pointer}
+.d27 .acced>summary::-webkit-details-marker{display:none}
+.d27 .acced[open]{grid-column:1/-1;justify-self:stretch;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:12px;background:var(--soft)}
+.d27 .acced[open]>summary{align-self:flex-start}
+.d27 .acced .accf{display:flex;flex-direction:column;gap:10px}
+.d27 .acced .areas{display:flex;flex-wrap:wrap;gap:6px;border:0;margin:0;padding:0}
+.d27 .acced .ar{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card, #fff);font-size:14px;cursor:pointer}
+.d27 .acced .acca{margin:0}
+.d27 .alegend{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.d27 .alegend summary{cursor:pointer;font-weight:600;color:var(--mut)}
+.d27 .alegend ul{list-style:none;padding:0;margin:10px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.d27 .alegend li{display:flex;gap:10px;align-items:flex-start}
+.d27 .alegend li span{display:flex;flex-direction:column}
+.d27 .alegend small{color:var(--mut)}
+@container app (min-width:900px){.d27 .addadm{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.8fr) auto;align-items:end}.d27 .addadm .acts{margin:0}}
+@container app (max-width:699px){.d27 .accr{grid-template-columns:minmax(0,1fr) auto}.d27 .accr .parts{grid-column:1/-1;grid-row:2}.d27 .accr .acced{grid-row:1;grid-column:2}.d27 .acced[open]{grid-row:3;grid-column:1/-1}}
