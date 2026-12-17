@@ -29,6 +29,7 @@ innebygd skript, publiseres ikke, og er bare fasit for oppførsel.
 
 | `/delta`, `/logg-inn`, `/logg-inn/epost`, `/logg-ut` | `GET`, `POST` | Innlogging med lenke på e-post. Turnstile, skjult robotfelt, 3 lenker per adresse i timen (D1) og 10 per IP i timen (minnet). Lenken er engangs og gyldig i 30 minutter, og brukes først når knappen trykkes |
 | `/logg-inn/google`, `/logg-inn/google/svar` | `GET` | Innlogging med Google (beslutning 0006): OpenID Connect med PKCE (S256), state og nonce. State er bundet til nettleseren med informasjonskapselen `oauth` (HttpOnly, Secure, SameSite=Lax, bare stien `/logg-inn/google`, 10 minutter) og lagres som hash i D1, og kan brukes én gang. ID-tokenet hentes direkte fra Google med klienthemmeligheten, og utsteder, mottaker, utløp, nonce og `email_verified` sjekkes. Bare `openid email profile` |
+| `/logg-inn/microsoft`, `/logg-inn/microsoft/svar` | `GET` | Innlogging med Microsoft (beslutning 0010), med samme kode og beskyttelser som Google, mot `login.microsoftonline.com/common`. Informasjonskapselen `oauth` gjelder bare stien `/logg-inn/microsoft`, og state lagres som hash sammen med tilbyderen, så et svar kan bare brukes hos den tilbyderen det ble startet for. Utstederen må være `https://login.microsoftonline.com/{tid}/v2.0` for tenanten i tokenet, og e-posten godtas bare fra en personlig konto eller med `xms_edov` sann (domenet bekreftet av eieren av tenanten), ellers kunne en annen tenant logget inn som et jurymedlem. Bare `openid email profile` |
 | `/meld-fra` | `GET`, `POST` | «Meld fra»: Turnstile (action `meldfra`), skjult robotfelt, 5 meldinger per IP på 10 minutter (minnet), `Origin` fra egen side. Blir en sak i det private repoet `form-submissions` med et token som bare kan lage saker der. Meldingen står i en kodeblokk, så den ikke kan lage lenker eller bilder i saken |
 | `/mine`, `/send-inn` (videre til `/mine`), `/mine/:id/trekk`, `/logg-ut` | `GET`, `POST` | Krever økt. Ellers videre til innlogging |
 | `/api/entries`, `/api/entries/:id/parts`, `/api/entries/:id/parts/:n`, `/api/entries/:id/complete` | `POST`, `GET`, `PUT` | Krever økt og eget bidrag. Frist og maks per kategori kontrolleres på serveren. Hver del må ha nøyaktig avtalt størrelse |
@@ -56,7 +57,7 @@ Alle forespørsler som endrer noe, krever `Origin` fra egen side. Kroppen leses 
 ### Testmodus
 
 Ende-til-ende-testene starter Workeren med `--var E2E_TEST_MODE:1`. Da godtar Turnstile tokenet `test-pass`, og admin
-godtar e-posten i `X-Test-Admin`. Den visuelle sammenligningen setter klokken for datoene i innstillingene med `X-Test-Now`. Innloggingen med Google godtar koden «test.» fulgt av påstandene, uten nettverk, men sjekker dem som ellers. «Meld fra» skriver saken til konsollen i stedet for å sende den til GitHub. Modusen virker bare når forespørselen gjelder `localhost` eller `127.0.0.1`
+godtar e-posten i `X-Test-Admin`. Den visuelle sammenligningen setter klokken for datoene i innstillingene med `X-Test-Now`. Innloggingen med Google og Microsoft godtar koden «test.» fulgt av påstandene, uten nettverk, men sjekker dem som ellers. «Meld fra» skriver saken til konsollen i stedet for å sende den til GitHub. Modusen virker bare når forespørselen gjelder `localhost` eller `127.0.0.1`
 (`src/worker/http.js`), og bygget stopper hvis `E2E_TEST_MODE` står i `wrangler.jsonc`.
 
 Andre metoder gir 405 med `Allow`, og ukjente stier under `/api/` gir 404 uten detaljer
@@ -71,6 +72,7 @@ forespørselen.
 | `CLOUDFLARE_ACCOUNT_ID` | Samme miljøer | Ikke hemmelig, men følger tokenet |
 | `GITHUB_APP_PRIVATE_KEY` | Secret på Workeren `competition` | Nøkkelen til GitHub-appen «HPGT Competition», som har Contents og Pull requests (skrive) på hpgt-web og Issues (skrive) på form-submissions. Hvert token varer én time og gjelder bare ett av repoene, med bare rettighetene den ene oppgaven trenger |
 | `GOOGLE_CLIENT_SECRET` | Secret på Workerne `competition` og `competition-staging` | Hemmeligheten til OAuth-klienten «konkurranse.hpgt.com» i Google Cloud-prosjektet `hpgt-competition`. Klient-ID-en står i `wrangler.jsonc` (`GOOGLE_CLIENT_ID`) |
+| `MICROSOFT_CLIENT_SECRET` | Secret på Workerne `competition` og `competition-staging` | Klienthemmeligheten til app-registreringen «Foto- og videokonkurransen – HPGT» i Microsoft Entra, med utløpsdato (høyst 24 måneder). Klient-ID-en står i `wrangler.jsonc` (`MICROSOFT_CLIENT_ID`) |
 | `RESEND_API_KEY` | Secret på Workerne `competition` og `competition-staging` | API-nøkkel i Resend med bare *Sending access* for domenet hpgt.com. Uten den brukes Cloudflare Email Service |
 | `TURNSTILE_SECRET` | Secret på Workerne `competition` og `competition-staging` | Hemmeligheten til Turnstile-widgeten «konkurranse.hpgt.com». Settes i Cloudflare, aldri i repoet |
 

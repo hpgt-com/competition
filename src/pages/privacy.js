@@ -26,8 +26,8 @@ function privacyBody(s) {
 
     <h3 aria-level="2">Hva vi samler inn</h3>
     <ul>
-      <li><b>Deltakere:</b> navn, e-postadresse og bidragene, med lenker og filer. Logger du inn med Google,
-        får vi navnet og e-postadressen fra Google-kontoen din, ikke noe annet.</li>
+      <li><b>Deltakere:</b> navn, e-postadresse og bidragene, med lenker og filer. Logger du inn med Google eller
+        Microsoft, får vi navnet og e-postadressen fra kontoen din, ikke noe annet.</li>
       <li><b>Medlemslisten:</b> e-postadressen og innmeldingsdatoen til klubbens medlemmer, fra klubbens medlemsregister
         (KlubbAdmin i Min idrett), for å sjekke at den som sender inn, er medlem. Ikke navn.</li>
       <li><b>Juryen:</b> navn på medlemmene, en e-postadresse per jurygruppe og poengene med begrunnelser.</li>
@@ -61,8 +61,8 @@ function privacyBody(s) {
     <h3 aria-level="2">Hvem som har tilgang</h3>
     <p>De som administrerer konkurransen for klubben. Juryen ser bidragene, men ikke e-postadresser. Løsningen driftes hos
       Cloudflare som databehandler for klubben. Databasen ligger i EU. Innloggingslenker sendes med Resend.
-      Logger du inn med Google, ser Google at du logger inn her.
-      Meldinger fra «Meld fra» lagres hos GitHub. Cloudflare, GitHub, Google og Resend er amerikanske selskaper, så opplysninger kan bli
+      Logger du inn med Google eller Microsoft, ser de at du logger inn her.
+      Meldinger fra «Meld fra» lagres hos GitHub. Cloudflare, GitHub, Google, Microsoft og Resend er amerikanske selskaper, så opplysninger kan bli
       overført til USA, under EUs rammeverk for overføring av personopplysninger til USA (EU–US Data Privacy
       Framework).</p>
 
