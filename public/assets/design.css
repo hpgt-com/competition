@@ -130,7 +130,9 @@ body.pub{margin:0}
 .landing .who li b{font:800 22px/1.1 "Barlow Condensed",sans-serif}
 .landing .who li span{color:#cdbfe0}
 .landing .sponsors{display:flex;flex-wrap:wrap;gap:10px}
-.landing .sponsors span{padding:10px 18px;border-radius:14px;background:rgba(240,235,247,.08);font:800 22px "Barlow Condensed",sans-serif}
+.landing .sponsors a{color:inherit;text-decoration:underline;text-decoration-color:rgba(240,235,247,.35);text-underline-offset:4px}
+.landing .sponsors a:hover{text-decoration-color:currentColor}
+.landing .sponsors :is(span,a){padding:10px 18px;border-radius:14px;background:rgba(240,235,247,.08);font:800 22px "Barlow Condensed",sans-serif}
 @media(prefers-reduced-motion:reduce){.landing *{transition:none!important;animation:none!important}}
 
 /* ---- Storskjermen: flere premier på samme plass (beslutning 0009) ---- */
