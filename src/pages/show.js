@@ -95,6 +95,7 @@ export function renderScreen() {
    <div class="jqr" id="jQr"></div>
    <div><h3 aria-level="2">Koble til avstemmingen</h3><p id="jText">Skann QR-koden, eller gå til <b id="jUrl">stem.hpgt.com</b> og skriv inn koden.</p><span class="hl">Kode</span><b class="jcode" id="jCode"></b><span class="jconn" id="jConn"></span></div>
   </div>
+  <div class="thanks" id="thanks"><div class="brand" id="thBrand"></div><h2>Takk til juryen og sponsorene</h2><p class="sub">Uten dere hadde vi ikke kunnet ha konkurransen</p><p class="gl" id="thJuryH">Juryen</p><div class="tg" id="thJury"></div><p class="gl" id="thSpH">Sponsorene</p><div class="tg" id="thGrid"></div><p class="end">Og takk til alle som sendte inn, stemte og var med på kåringen!</p></div>
   <div class="ov" id="ov">
    <div class="ovwrap"><div class="ovm" id="ovMedia"></div><button type="button" class="ovnav prev" id="ovPrev" aria-label="Forrige bidrag">‹</button><button type="button" class="ovnav next" id="ovNext" aria-label="Neste">›</button></div>
    <div class="ovt"><div><div class="ovk" id="ovKick"></div><h3 id="ovTitle"></h3><p id="ovBy"></p><div class="ovwhy" id="ovWhy"></div><div class="ovsoon" id="ovSoon"></div></div><div class="ovside" id="ovSide"></div></div>
@@ -107,7 +108,7 @@ export function renderScreen() {
    <button type="button" class="btn" id="sAll">Alle vinnere</button>
    <button type="button" class="btn" id="sFull">Fullskjerm</button>
    <span class="corner" id="sCorner"></span>
-   <span class="hint">← → / peker blar og angrer · Q stor QR · V alle vinnere · B pause · F fullskjerm</span>
+   <span class="hint">← → / peker blar og angrer · Q stor QR · V alle vinnere · T takk til juryen og sponsorene · B pause · F fullskjerm</span>
   </div>
  </div>
 </section>
@@ -141,6 +142,7 @@ export function renderControl({ testReset = false } = {}) {
     <button type="button" class="btn" id="cCountX" hidden>Avbryt nedtelling</button>
     <button type="button" class="btn" id="cJoin">Vis QR-kode på skjermen</button>
     <button type="button" class="btn" id="cHallNew" hidden>Ny kode for salen</button>
+    <button type="button" class="btn" id="cThanks" hidden>Vis takk til juryen og sponsorene</button>
    </div>
    <p class="msg" id="cMsg" role="status"></p>
    <div class="meta" id="cStat">Kobler til …</div>

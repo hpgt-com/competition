@@ -500,6 +500,12 @@ function render(v) {
     $("jCode").textContent = fmtHall(v.hallCode);
     $("jConn").textContent = v.voters ? `${v.voters} tilkoblet` : "Ingen tilkoblet ennå";
   }
+  // Takk til juryen og sponsorene: logoene i et rutenett som tåler mange små sponsorer
+  // Pause og stor QR-kode vises over takkeskjermen
+  const thanking = !!v.showThanks && !v.pause && !v.showJoin && v.sponsors.length + v.thanksJury.length > 0;
+  scr.classList.toggle("thanking", thanking);
+  if (thanking) renderThanks(v, title);
+  else thKey = "";
   renderOverlay(v);
   if (pre) {
     countdown();
@@ -517,6 +523,26 @@ function render(v) {
   } else renderBoard(v);
   requestAnimationFrame(fit);
   preload(v.files);
+}
+
+let thKey = "";
+function renderThanks(v, title) {
+  $("thBrand").textContent = `HPGT · ${title}`;
+  const k = JSON.stringify([v.thanksJury, v.sponsors]);
+  if (k === thKey) return;
+  thKey = k;
+  // Samme størrelse på rutene for juryen og sponsorene, og rutenettet krymper med antall rader så alt får plass
+  const n = Math.max(v.sponsors.length, v.thanksJury.length);
+  const cols = n <= 4 ? n : n <= 6 ? 3 : n <= 8 ? 4 : n <= 15 ? 5 : 6;
+  const rows = Math.ceil(v.sponsors.length / cols) + Math.ceil(v.thanksJury.length / cols);
+  const tile = (s) => el("div", { class: "tl" }, el("div", { class: `lg${s.white ? " wb" : ""}`, title: s.name },
+    s.logo ? el("img", { src: s.logo, alt: s.name }) : el("span", { text: s.name })));
+  for (const [grid, head, list] of [[$("thJury"), $("thJuryH"), v.thanksJury], [$("thGrid"), $("thSpH"), v.sponsors]]) {
+    grid.style.setProperty("--n", String(cols));
+    grid.style.setProperty("--r", String(rows));
+    grid.hidden = head.hidden = !list.length;
+    grid.replaceChildren(...list.map(tile));
+  }
 }
 
 // ---- Mange bidrag: tavla og rutene krympes så alt får plass i vinduet ----

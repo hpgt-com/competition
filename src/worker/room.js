@@ -11,6 +11,7 @@ import { DurableObject } from "cloudflare:workers";
 import { score } from "../scoring.js";
 import { mergeSettings, SETTINGS_KEY, CATEGORIES, CATEGORY_IDS, reelsLength } from "../settings.js";
 import { freshCategory, next, visible, juryColumns, pendingReason, podium, nextLabel, hallOpen, revealStarted, announcement, nowText, phaseText, categoryDone, followingCategory } from "../show.js";
+import { sponsorList, juryList } from "../sponsors.js";
 
 const MAX_VOTER_SOCKETS = 2000;
 const MAX_SOCKETS_PER_IP = 600; // hele salen deler ofte én IP bak wifi
@@ -61,6 +62,11 @@ export class VoteRoom extends DurableObject {
   async settings() {
     const value = await this.env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(SETTINGS_KEY).first("value");
     return mergeSettings(value ? JSON.parse(value) : null);
+  }
+
+  // Jurygruppene på takkeskjermen, med logoene fra innstillingene
+  async juryGroups() {
+    return (await this.env.DB.prepare("SELECT id, name FROM jury_groups ORDER BY created_at").all()).results;
   }
 
   opts(settings) {
@@ -222,6 +228,7 @@ export class VoteRoom extends DurableObject {
         if (!CATEGORY_IDS.includes(args.cat)) return { error: "Ukjent kategori" };
         st.cat = args.cat;
         st.last = null;
+        st.showThanks = false;
         break;
       }
       case "open": {
@@ -317,6 +324,12 @@ export class VoteRoom extends DurableObject {
         break;
       }
       case "next": {
+        // Takkeskjermen er det siste i kåringen. Er den vist midt i kåringen (T), tas den bort først, som pausen.
+        if (st.showThanks) {
+          if (categoryDone(c) && !followingCategory(included(st), st.cats, cat)) return { error: "Kåringen er ferdig" };
+          st.showThanks = false;
+          break;
+        }
         // Pause, stor QR-kode og alle vinnere tas bort først, som next() i prototypen
         if (st.pause || st.showJoin || st.showAll) {
           st.pause = false;
@@ -332,7 +345,13 @@ export class VoteRoom extends DurableObject {
             if (st.cats[to].entries.length) break;
             to = followingCategory(included(st), st.cats, to);
           }
-          if (!to) return { error: "Alle kategoriene i kåringen er kåret" };
+          if (!to) {
+            // Vinneren i siste kategori er kåret: takk til juryen og sponsorene, hvis det er noen
+            if (!sponsorList(settings).length && !(await this.juryGroups()).length) return { error: "Alle kategoriene i kåringen er kåret" };
+            st.showThanks = true;
+            await log("Viste takk til juryen og sponsorene");
+            break;
+          }
           st.cat = to;
           st.last = null;
           st.pause = false;
@@ -353,6 +372,10 @@ export class VoteRoom extends DurableObject {
         break;
       }
       case "undo": {
+        if (st.showThanks) {
+          st.showThanks = false;
+          break;
+        }
         if (st.pause || st.showJoin || st.showAll) {
           st.pause = false;
           st.showJoin = false;
@@ -384,6 +407,12 @@ export class VoteRoom extends DurableObject {
         break;
       case "all":
         st.showAll = !st.showAll;
+        break;
+      case "thanks":
+        // Takk til juryen og sponsorene, også midt i kåringen
+        if (!st.showThanks && !sponsorList(settings).length && !(await this.juryGroups()).length) return { error: "Ingen jury eller sponsorer å takke" };
+        st.showThanks = !st.showThanks;
+        if (st.showThanks) await log("Viste takk til juryen og sponsorene");
         break;
       case "refresh":
         // Innstillingene er endret: send visningen på nytt
@@ -465,6 +494,8 @@ export class VoteRoom extends DurableObject {
     const settings = await this.settings();
     const opts = this.opts(settings);
     const c = st.cats[st.cat];
+    const juryGroups = await this.juryGroups();
+    const thanks = sponsorList(settings).length + juryGroups.length > 0;
     const data = this.get(`data:${st.cat}`, { entries: [], groups: [] });
     const result = this.get(`result:${st.cat}`, null);
     const byId = Object.fromEntries(data.entries.map((e) => [e.id, e]));
@@ -539,6 +570,10 @@ export class VoteRoom extends DurableObject {
       phase: c.phase,
       pause: st.pause,
       showJoin: st.showJoin,
+      showThanks: !!st.showThanks,
+      // Logoene vises bare på storskjermen, i «Takk til juryen og sponsorene»
+      sponsors: sponsorList(settings).map((s) => ({ name: s.name, logo: s.logo ? `/skjerm/sponsor/${s.logo}` : "", white: s.white })),
+      thanksJury: juryList(juryGroups, settings).map((s) => ({ ...s, logo: s.logo ? `/skjerm/sponsor/${s.logo}` : "" })),
       closeAt: c.closeAt,
       voters: this.ctx.getWebSockets("voter").length,
       hallVotes,
@@ -554,6 +589,7 @@ export class VoteRoom extends DurableObject {
       podium: podium(c, result).map((p) => ({ ...p, title: byId[p.id]?.title ?? "", by: byId[p.id]?.by ?? "", total: totals[p.id] ?? 0, fileType: byId[p.id]?.fileType ?? "" })),
       label: categoryDone(c) && followingCategory(included(st), st.cats, st.cat)
         ? `Videre til neste kategori: ${catName(followingCategory(included(st), st.cats, st.cat))}`
+        : categoryDone(c) && thanks && !st.showThanks ? "Takk til juryen og sponsorene"
         : nextLabel(c, result, opts, Object.fromEntries(data.groups.map((g) => [g.id, g.name]))),
       prepared: c.entries.length > 0,
       manual: !!this.get(`manual:${st.cat}`, null),

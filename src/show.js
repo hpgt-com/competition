@@ -305,6 +305,7 @@ export function nowText(st, c, d, ann, now = Date.now()) {
   if (st.pause) return "Pauseskjerm";
   if (st.showJoin) return "Stor QR-kode";
   if (st.showAll) return "Alle vinnere";
+  if (st.showThanks) return "Takk til juryen og sponsorene";
   const n = c.entries.length;
   const cn = d.catName;
   let t;

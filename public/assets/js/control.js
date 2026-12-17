@@ -59,6 +59,7 @@ const bind = (id, action, args) => $(id).addEventListener("click", () => run(act
 bind("cOpen", "open");
 bind("cCountX", "uncount");
 bind("cJoin", "join");
+bind("cThanks", "thanks");
 bind("cNext", "next");
 bind("cAllJ", "alljury");
 bind("cUndo", "undo");
@@ -199,6 +200,8 @@ function render(v) {
   $("cCountX").hidden = !(v.phase === "open" && v.closeAt && !closed);
   $("cJoin").textContent = v.showJoin ? "Skjul QR-koden på skjermen" : "Vis QR-kode på skjermen";
   $("cHallNew").hidden = !v.hallCode;
+  $("cThanks").hidden = !(v.sponsors?.length || v.thanksJury?.length);
+  $("cThanks").textContent = v.showThanks ? "Skjul takkeskjermen" : "Vis takk til juryen og sponsorene";
   $("cNext").textContent = v.label;
   $("cPh").textContent = PHASE[v.phase];
   $("cNext").disabled = !n || v.label === "Kåringen er ferdig";

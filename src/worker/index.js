@@ -3,6 +3,7 @@
 // den tar imot. Feil metode gir 405 med Allow, og ukjent sti under /api/ gir 404.
 //
 // Alle forespørsler som endrer noe, krever Origin fra egen side (sameOrigin) og en kropp med tak.
+import { sponsorList, logoType, LOGO_MAX_BYTES } from "../sponsors.js";
 import { CSP_REPORT_PATH } from "../headers.js";
 import { readLimited } from "./body.js";
 import { RateLimiter } from "./rate-limit.js";
@@ -98,6 +99,10 @@ const ROUTES = [
   [/^\/admin\/jury\/([0-9a-f-]{36})\/paaminn$/, { POST: adminJuryRemind }],
   ["/admin/innstillinger", { GET: adminSettings, POST: adminSettingsSave }],
   ["/admin/premier", { GET: adminPrizes, POST: adminPrizesSave }],
+  ["/admin/premier/sponsor", { POST: adminSponsorSave }],
+  ["/admin/premier/sponsor/ny", { POST: adminSponsorAdd }],
+  ["/admin/premier/sponsor/fjern", { POST: adminSponsorRemove }],
+  ["/admin/jury/logo", { POST: adminJuryLogo }],
   ["/admin/testfase", { POST: adminTestPhase }],
   ["/admin/logg", { GET: adminLog }],
   ["/admin/mer", { GET: adminMore }],
@@ -113,6 +118,7 @@ const ROUTES = [
   ["/skjerm", { GET: screenPage }],
   ["/skjerm/qr.svg", { GET: screenQr }],
   [/^\/skjerm\/fil\/([0-9a-f-]{36})$/, { GET: screenFile }],
+  [/^\/skjerm\/sponsor\/([0-9a-f-]{36})$/, { GET: sponsorLogo }],
   ["/kontroll", { GET: controlPage }],
   ["/fjernkontroll", { GET: remotePage }],
   ["/api/show", { POST: showCommand }],
@@ -948,6 +954,119 @@ async function adminPrizes(request, env) {
   return arrView(env, request, "Premier", renderAdminPrizes({ settings, msg: adminMsg(request), info }), info);
 }
 
+// Logoene til sponsorene (Admin › Premier) og jurygruppene (Admin › Jury). Skjemaet er multipart fordi logoen lastes opp
+// i samme skjema. Logoen lagres i R2 under sponsors/, bare PNG, JPEG eller WebP (sjekket på de første bytene), opptil
+// 1 MB. Den gamle logoen slettes. Alt lagres i innstillingene, så det logges som andre endringer.
+async function logoForm(request, env) {
+  if (!sameOrigin(request)) return { response: json(env, 403, { error: "origin" }) };
+  const { admin, response } = await requireAdmin(request, env);
+  if (response) return { response };
+  const type = (request.headers.get("content-type") ?? "").split(";")[0].trim();
+  if (type !== "multipart/form-data") return { response: json(env, 415, { error: "type" }) };
+  // Uten Content-Length ville hele kroppen blitt lest før størrelsen kan sjekkes
+  const length = request.headers.get("content-length");
+  if (length === null || !/^\d+$/.test(length)) return { response: json(env, 411, { error: "length" }) };
+  if (Number(length) > LOGO_MAX_BYTES + 20_000) return { error: "Logoen kan være opptil 1 MB" };
+  try { return { admin, form: await request.formData() }; } catch { return { response: json(env, 400, { error: "body" }) }; }
+}
+
+// Ny logo fra skjemaet, eller fjernet logo. Gir { logo, oldKey } eller { error }.
+async function logoUpload(env, form, old) {
+  const file = form.get("logo");
+  if (file && typeof file === "object" && file.size > 0) {
+    if (file.size > LOGO_MAX_BYTES) return { error: "Logoen kan være opptil 1 MB" };
+    const bytes = await file.arrayBuffer();
+    const ct = logoType(bytes);
+    if (!ct) return { error: "Logoen må være PNG, JPEG eller WebP" };
+    const id = crypto.randomUUID();
+    await env.MEDIA.put(`sponsors/${id}`, bytes, { httpMetadata: { contentType: ct } });
+    return { logo: id, oldKey: old ? `sponsors/${old}` : null };
+  }
+  if (form.get("removeLogo") === "1" && old) return { logo: "", oldKey: `sponsors/${old}` };
+  return { logo: old ?? "", oldKey: null };
+}
+
+async function saveLogoSettings(env, admin, next, up, old, back) {
+  const r = await saveSettings(env, admin, next);
+  if (r.errors) {
+    if (up.logo && up.logo !== old) await env.MEDIA.delete(`sponsors/${up.logo}`);
+    return redirect(env, `${back.split("#")[0]}?feil=${encodeURIComponent(r.errors[0])}#${back.split("#")[1]}`);
+  }
+  if (up.oldKey) await env.MEDIA.delete(up.oldKey);
+  return redirect(env, `${back.split("#")[0]}?ok=1#${back.split("#")[1]}`);
+}
+
+async function adminSponsorSave(request, env) {
+  const back = "/admin/premier#sponsorer";
+  const f = await logoForm(request, env);
+  if (f.response) return f.response;
+  if (f.error) return redirect(env, `/admin/premier?feil=${encodeURIComponent(f.error)}#sponsorer`);
+  const { settings } = await loadSettings(env);
+  const name = String(f.form.get("name") ?? "");
+  if (!sponsorList(settings).some((s) => s.name === name)) return redirect(env, `/admin/premier?feil=${encodeURIComponent("Ukjent sponsor")}#sponsorer`);
+  const old = settings.sponsorInfo[name] ?? {};
+  const up = await logoUpload(env, f.form, old.logo);
+  if (up.error) return redirect(env, `/admin/premier?feil=${encodeURIComponent(up.error)}#sponsorer`);
+  const info = { url: String(f.form.get("url") ?? "").trim().slice(0, 200), white: f.form.get("white") === "1", logo: up.logo };
+  if (!info.url) delete info.url;
+  if (!info.logo) delete info.logo;
+  return saveLogoSettings(env, f.admin, { ...settings, sponsorInfo: { ...settings.sponsorInfo, [name]: info } }, up, old.logo, back);
+}
+
+// Logo og hvit bakgrunn for én jurygruppe
+async function adminJuryLogo(request, env) {
+  const back = "/admin/jury#jurylogo";
+  const f = await logoForm(request, env);
+  if (f.response) return f.response;
+  if (f.error) return redirect(env, `/admin/jury?feil=${encodeURIComponent(f.error)}#jurylogo`);
+  const { settings } = await loadSettings(env);
+  const id = String(f.form.get("group") ?? "");
+  if (!(await listGroups(env)).some((g) => g.id === id)) return redirect(env, `/admin/jury?feil=${encodeURIComponent("Ukjent jurygruppe")}#jurylogo`);
+  const old = settings.juryInfo[id] ?? {};
+  const up = await logoUpload(env, f.form, old.logo);
+  if (up.error) return redirect(env, `/admin/jury?feil=${encodeURIComponent(up.error)}#jurylogo`);
+  const info = { white: f.form.get("white") === "1", logo: up.logo };
+  if (!info.logo) delete info.logo;
+  return saveLogoSettings(env, f.admin, { ...settings, juryInfo: { ...settings.juryInfo, [id]: info } }, up, old.logo, back);
+}
+
+// Sponsorer uten premie: legges til og fjernes med navn
+async function adminSponsorAdd(request, env) {
+  const { admin, form, response } = await adminForm(request, env);
+  if (response) return response;
+  const { settings } = await loadSettings(env);
+  const name = String(form.get("name") ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
+  if (!name) return redirect(env, `/admin/premier?feil=${encodeURIComponent("Skriv navnet på sponsoren")}#sponsorer`);
+  if (sponsorList(settings).some((s) => s.name === name)) return redirect(env, `/admin/premier?feil=${encodeURIComponent("Sponsoren står allerede i listen")}#sponsorer`);
+  const r = await saveSettings(env, admin, { ...settings, extraSponsors: [...settings.extraSponsors, name] });
+  return redirect(env, r.errors ? `/admin/premier?feil=${encodeURIComponent(r.errors[0])}#sponsorer` : "/admin/premier?ok=1#sponsorer");
+}
+
+async function adminSponsorRemove(request, env) {
+  const { admin, form, response } = await adminForm(request, env);
+  if (response) return response;
+  const { settings } = await loadSettings(env);
+  const name = String(form.get("name") ?? "");
+  if (!settings.extraSponsors.includes(name)) return redirect(env, `/admin/premier?feil=${encodeURIComponent("Bare sponsorer uten premie kan fjernes her. Fjern sponsoren fra premien i stedet.")}#sponsorer`);
+  const info = { ...settings.sponsorInfo };
+  const logo = info[name]?.logo;
+  delete info[name];
+  const r = await saveSettings(env, admin, { ...settings, extraSponsors: settings.extraSponsors.filter((n) => n !== name), sponsorInfo: info });
+  if (!r.errors && logo) await env.MEDIA.delete(`sponsors/${logo}`);
+  return redirect(env, r.errors ? `/admin/premier?feil=${encodeURIComponent(r.errors[0])}#sponsorer` : "/admin/premier?ok=1#sponsorer");
+}
+
+// Logoen til en sponsor, for storskjermen og Admin › Premier
+async function sponsorLogo(request, env, id) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  const object = await env.MEDIA.get(`sponsors/${id}`);
+  if (!object) return json(env, 404, { error: "not_found" });
+  return new Response(object.body, {
+    headers: headers(env, { "Content-Type": object.httpMetadata?.contentType ?? "application/octet-stream", "Content-Length": String(object.size), "Content-Disposition": "inline", "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff" }),
+  });
+}
+
 async function adminPrizesSave(request, env) {
   const { admin, form, response } = await adminForm(request, env);
   if (response) return response;
@@ -1260,7 +1379,7 @@ async function remotePage(request, env) {
   return view(env, request, "Fjernkontroll", renderRemote(), { noindex: true, plain: true });
 }
 
-const SHOW_ACTIONS = ["prepare", "include", "category", "open", "countdown", "uncount", "newcode", "manual", "next", "undo", "prev", "repeat", "skip", "alljury", "clearvotes", "pause", "join", "all"];
+const SHOW_ACTIONS = ["prepare", "include", "category", "open", "countdown", "uncount", "newcode", "manual", "next", "undo", "prev", "repeat", "skip", "alljury", "clearvotes", "pause", "join", "all", "thanks"];
 
 async function showCommand(request, env) {
   if (!sameOrigin(request)) return json(env, 403, { error: "origin" });

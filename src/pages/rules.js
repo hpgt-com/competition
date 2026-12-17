@@ -1,7 +1,7 @@
 // Reglene for året, laget fra innstillingene og jurygruppene. Samme innhold og oppbygging som rulesHTML og visningen
 // «Regler» i reference/prototype.html (docPage i html.js).
 import { html, docPage } from "./html.js";
-import { CATEGORIES, formatDate, formatSize, groupShare, categoryFormat } from "../settings.js";
+import { CATEGORIES, formatDate, formatSize, groupShare, categoryFormat, eventWhen } from "../settings.js";
 import { weights } from "../scoring.js";
 
 export function rulesTitle(s) {
@@ -32,7 +32,7 @@ function rulesBody(s, groups) {
   return html`
     <h2>${rulesTitle(s)}</h2>
     <p>Harstad Hang- og Paragliderklubb arrangerer Foto- og videokonkurransen ${s.year}. Vinnerne kåres
-      ${formatDate(s.eventDate)}.</p>
+      ${eventWhen(s)}.</p>
 
     <h3 aria-level="2">Kategorier</h3>
     <div class="scroll" tabindex="0" role="region" aria-label="Kategorier"><table>

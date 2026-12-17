@@ -334,3 +334,12 @@ body.adm-body{margin:0}
 .d27 .lead-h{font-size:16px;max-width:80ch}
 .d27 .ah>.btn{margin-left:auto}
 .d27 .mkrav{display:flex;flex-direction:column;gap:12px;max-width:420px;margin-top:8px}
+/* Sponsorene under Admin › Premier: ett skjema per sponsor (logo, lenke, hvit bakgrunn) i stedet for raden i prototypen */
+.d27 .spl li{display:block}
+.d27 .spl .spf-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.d27 .spl .spf-row .lgb{flex:0 0 150px}
+.d27 .spl .spf-row .spn{flex:1 1 200px}
+.d27 .spl .spf-row .spu{flex:1 1 240px}
+.d27 .spl .wbt{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}
+.d27 .spl .sprm{margin-top:8px;display:flex;justify-content:flex-end}
+.d27 .spl .lgb b{color:inherit;font-size:13px;text-align:center;overflow-wrap:anywhere}

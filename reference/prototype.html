@@ -156,6 +156,21 @@ textarea{resize:vertical}
 .screen.podiuming .shead{margin-bottom:0}
 .screen.podiuming .shead h2{font-size:clamp(36px,4vw,56px)}
 .screen.allwinning .allwin{display:block}
+.thanks{display:none;max-width:1400px;margin:0 auto;min-height:calc(100vh - 160px);flex-direction:column;align-items:center;justify-content:center;gap:2vh;text-align:center}
+.screen.thanking .shead,.screen.thanking #sOpen,.screen.thanking #sBoard,.screen.thanking .ov,.screen.thanking .podium,.screen.thanking .allwin{display:none!important}
+.screen.thanking .thanks{display:flex}
+.thanks .brand{color:#cdbfe0;font-size:max(11px,1.4vw);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.thanks h2{font:800 max(28px,min(7vw,11vh))/1 "Barlow Condensed",sans-serif;color:#fff;margin:0}
+.thanks .sub{color:#cdbfe0;font-size:max(13px,min(1.9vw,3.2vh));margin:0}
+.thanks .tg{--g:min(2vw,3vh);display:flex;flex-wrap:wrap;justify-content:center;gap:var(--g);width:100%;max-width:min(130vh,calc(var(--n) * 36vh / var(--r) * 2.4))}
+.thanks .tg[hidden],.thanks .gl[hidden]{display:none}
+.thanks .gl{color:#cdbfe0;font-size:max(10px,min(1.1vw,2vh));font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin:1vh 0 -1vh}
+.thanks .tl{flex:0 0 calc((100% - (var(--n) - 1) * var(--g)) / var(--n));min-width:0}
+.thanks .lg{color:#fff;border-radius:1.6vw;width:100%;aspect-ratio:8/3;display:grid;place-items:center;padding:1.4vw;box-sizing:border-box}
+.thanks .lg.wb{background:#fff;color:#1c1230;box-shadow:0 1vh 3vh rgba(0,0,0,.35)}
+.thanks .lg img{width:100%;height:100%;display:block;object-fit:contain}
+.thanks .lg span{font:800 max(13px,min(1.5vw,2.6vh))/1.1 "Barlow Condensed",sans-serif;overflow-wrap:anywhere}
+.thanks .end{color:#ffd678;font:800 max(15px,min(2.4vw,4vh)) "Barlow Condensed",sans-serif;margin:1vh 0 0}
 .pods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:clamp(10px,2vw,26px);margin-top:18px}
 .pod{display:grid;gap:12px;align-content:end}
 .pcard{display:grid;gap:6px;text-align:center;min-height:10px}
@@ -512,6 +527,7 @@ body.arr #v-admin .grid2{display:contents}
   <div class="podium" id="podium"><div class="pods" id="pods"></div></div>
   <div class="spot" id="spot"><div class="srays"></div><div class="smedia" id="spMedia"></div><div class="stext"><div class="ovk" id="spKick"></div><h2 id="spTitle"></h2><p id="spBy"></p><div class="spp" id="spPts"></div><div class="pz" id="spPrize"></div></div></div>
   <div class="allwin" id="allwin"><div class="brand" style="color:#b9a8d0" id="awBrand"></div><h2 style="font-size:clamp(40px,5vw,64px);font-weight:800" id="awTitle">Vinnerne</h2><div class="awgrid" id="awGrid"></div><p class="awthanks" id="awThanks"></p></div>
+  <div class="thanks" id="thanks"><div class="brand" id="thBrand"></div><h2>Takk til juryen og sponsorene</h2><p class="sub">Uten dere hadde vi ikke kunnet ha konkurransen</p><p class="gl" id="thJuryH">Juryen</p><div class="tg" id="thJury"></div><p class="gl" id="thSpH">Sponsorene</p><div class="tg" id="thGrid"></div><p class="end">Og takk til alle som sendte inn, stemte og var med på kåringen!</p></div>
   <div class="pause" id="pause"><div><div class="brand" style="color:#b9a8d0" id="pBrand"></div><h2 id="pText">Vi er straks tilbake</h2><p id="pSub"></p></div></div>
   <div class="join" id="join">
    <div class="jqr" id="jQr"></div>
@@ -529,7 +545,7 @@ body.arr #v-admin .grid2{display:contents}
    <button class="btn" id="sAll">Alle vinnere</button>
    <button class="btn" id="sFull">Fullskjerm</button>
    <span class="corner" id="sCorner"></span>
-   <span class="hint">← → / peker blar og angrer · Q stor QR · V alle vinnere · B pause · F fullskjerm</span>
+   <span class="hint">← → / peker blar og angrer · Q stor QR · V alle vinnere · T takk til juryen og sponsorene · B pause · F fullskjerm</span>
   </div>
  </div>
 </section>
@@ -1132,7 +1148,7 @@ function next(){
  else return;
  push();
 }
-function prev(){if(state.pause){state.pause=false;push();return;}if(state.showJoin||state.showAll){state.showJoin=false;state.showAll=false;push();return;}const c=cur();if(!locked(c)&&c.show>=0){c.show--;push();}else if(!locked(c)&&c.presented){c.presented=false;c.show=c.entries.length-1;push();}else undo();}
+function prev(){if(state.showThanks){state.showThanks=false;push();return;}if(state.pause){state.pause=false;push();return;}if(state.showJoin||state.showAll){state.showJoin=false;state.showAll=false;push();return;}const c=cur();if(!locked(c)&&c.show>=0){c.show--;push();}else if(!locked(c)&&c.presented){c.presented=false;c.show=c.entries.length-1;push();}else undo();}
 function nextLabel(c){
  const n=c.entries.length,TN=state.topN??5,bk=len=>TN>0&&len>TN?len-TN:0;
  if(!locked(c)&&!c.presented)return c.show<n-1?`Vis bidrag ${c.show+2} av ${n}`:'Avslutt presentasjonen';
@@ -1300,6 +1316,11 @@ function renderScreen(){
     if(view()==='skjerm'){burst(180);setTimeout(()=>fountain(140),700);setTimeout(()=>burst(160),1500);}}}
   else $('#spot').dataset.k='';
   $('#sAll').textContent=aw?'Skjul alle vinnere':'Alle vinnere';$('#screen').classList.toggle('allwinning',aw);
+  // Takk til juryen og sponsorene (T): sponsorene står i parentes bak premien, og juryen er jurygruppene. Appen viser den etter vinneren i siste kategori.
+  {const sp=[...new Set(Object.values(state.prizes||{}).flat().flatMap(x=>String(x||'').split('+').map(p=>(p.match(/\(([^()]+)\)\s*$/)||[])[1]||'')).map(x=>x.trim()).filter(Boolean))],jr=G_().map(g=>g.name),th=!!state.showThanks&&sp.length+jr.length>0;
+   $('#screen').classList.toggle('thanking',th);
+   if(th){const n=Math.max(sp.length,jr.length),cols=n<=4?n:n<=6?3:n<=8?4:n<=15?5:6,rows=Math.ceil(sp.length/cols)+Math.ceil(jr.length/cols);$('#thBrand').textContent='HPGT · '+(state.title||DS.anon.title);
+    for(const [g,h,l] of [[$('#thJury'),$('#thJuryH'),jr],[$('#thGrid'),$('#thSpH'),sp]]){g.style.setProperty('--n',cols);g.style.setProperty('--r',rows);g.hidden=h.hidden=!l.length;g.innerHTML=l.map(x=>`<div class="tl"><div class="lg" title="${esc(x)}"><span>${esc(x)}</span></div></div>`).join('');}}}
   if(aw){const allDone=CATS.every(kc=>state.cats[kc.id].phase==='done');$('#awBrand').textContent='HPGT · '+(state.title||DS.anon.title);$('#awTitle').textContent=allDone?'Gratulerer til alle vinnerne!':'Vinnerne så langt';const MED=['#ffd678','#d9dde6','#e0a675'];
    const key='aw'+CATS.map(kc=>state.cats[kc.id].phase+(state.cats[kc.id].pod||0)).join('')+JSON.stringify(state.prizes||{});
    if($('#allwin').dataset.k!==key){const was=$('#allwin').dataset.k;$('#allwin').dataset.k=key;
@@ -1979,7 +2000,7 @@ document.addEventListener('click',ev=>{
  else if(t.id==='eSample'){state=normalize(sampleState($('#eDs').value));for(const key in my)delete my[key];resetForm();push();}
  else if(t.id==='sFull')toggleFull();
 });
-document.addEventListener('keydown',ev=>{if(view()!=='skjerm'||(ev.target.closest&&ev.target.closest('video,input,textarea,select'))||(ev.key===' '&&ev.target.closest&&ev.target.closest('button')))return;if(ev.key==='ArrowRight'||ev.key===' '||ev.key==='PageDown'||ev.key==='ArrowDown'){ev.preventDefault();next();}else if(ev.key==='ArrowLeft'||ev.key==='PageUp'||ev.key==='ArrowUp'){ev.preventDefault();prev();}else if(ev.key==='b'||ev.key==='B'||ev.key==='.'){ev.preventDefault();state.pause=!state.pause;push();}else if(ev.key==='f'||ev.key==='F'){toggleFull();}else if(ev.key==='q'||ev.key==='Q'){toggleJoin();}else if(ev.key==='v'||ev.key==='V'){state.showAll=!state.showAll;push();}else if(ev.key==='Escape'&&state.showJoin){toggleJoin(false);}});
+document.addEventListener('keydown',ev=>{if(view()!=='skjerm'||(ev.target.closest&&ev.target.closest('video,input,textarea,select'))||(ev.key===' '&&ev.target.closest&&ev.target.closest('button')))return;if(ev.key==='ArrowRight'||ev.key===' '||ev.key==='PageDown'||ev.key==='ArrowDown'){ev.preventDefault();next();}else if(ev.key==='ArrowLeft'||ev.key==='PageUp'||ev.key==='ArrowUp'){ev.preventDefault();prev();}else if(ev.key==='b'||ev.key==='B'||ev.key==='.'){ev.preventDefault();state.pause=!state.pause;push();}else if(ev.key==='f'||ev.key==='F'){toggleFull();}else if(ev.key==='q'||ev.key==='Q'){toggleJoin();}else if(ev.key==='v'||ev.key==='V'){state.showAll=!state.showAll;push();}else if(ev.key==='t'||ev.key==='T'){state.showThanks=!state.showThanks;push();}else if(ev.key==='Escape'&&state.showJoin){toggleJoin(false);}});
 $('#cSound').addEventListener('change',e=>{state.sound=e.target.checked;if(state.sound)ac();push();});
 $('#cWebAll').addEventListener('change',e=>{state.webAll=e.target.checked;push();});
 $('#cTop').addEventListener('change',e=>{const v=parseInt(e.target.value,10);state.topN=Number.isFinite(v)?Math.max(0,Math.min(20,v)):5;e.target.value=state.topN;push();});

@@ -1,7 +1,8 @@
 // Forsiden (/): samme uttrykk som kåringen, med fasen konkurransen er i, kategoriene, premiene og hvem som kan delta.
 // Designet er forsiden i reference/design-2027/ (beslutning 0009). Lages på serveren fra innstillingene.
 import { html } from "./html.js";
-import { CATEGORIES, formatDate, categoryFormat } from "../settings.js";
+import { CATEGORIES, formatDate, categoryFormat, eventWhen } from "../settings.js";
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 import { osloToUtc, osloEndOfDay } from "../time.js";
 import { weights } from "../scoring.js";
 
@@ -23,16 +24,6 @@ const SCENE = html`<svg viewBox="0 0 600 300" aria-hidden="true"><defs><linearGr
 
 // Premiene for en plass, som admin har skrevet dem. Flere premier skilles med «+», og sponsoren står i parentes.
 export const prizeParts = (text) => String(text ?? "").split(/\s+\+\s+/).map((p) => p.trim()).filter(Boolean);
-// Sponsorene, skilt med komma. En sponsor kan ha en https-adresse etter navnet, og blir da en lenke til bedriften.
-export const sponsorList = (s) =>
-  String(s.sponsors ?? "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => {
-    const m = x.match(/^(.*?)\s*(https:\/\/\S+)$/);
-    if (!m) return { name: x, url: "" };
-    let url = "";
-    try { const u = new URL(m[2]); if (u.protocol === "https:" && !u.username && !u.password) url = u.href; } catch {}
-    return { name: m[1].trim() || (url ? new URL(url).hostname : x), url };
-  });
-
 export function renderHome(s, now, { loggedIn = false, results = {} } = {}) {
   const p = homePhase(s, now);
   const w = weights(s);
@@ -45,17 +36,16 @@ export function renderHome(s, now, { loggedIn = false, results = {} } = {}) {
   const phases = [
     ["Innsending", `Til ${formatDate(s.deadline)}`],
     ["Jury og nettstemming", `${formatDate(s.webFrom)} til ${formatDate(s.webTo)}`],
-    ["Kåring", formatDate(s.eventDate)],
+    ["Kåring", cap(eventWhen(s, { prep: false }))],
     ["Resultater", "På hpgt.com etter kåringen"],
   ];
   const bars = [["Jury", "j", w.jury], ["Salen", "p", w.hall], ["Nett", "w", w.web]].filter(([, , v]) => v > 0);
   const prizeCats = CATEGORIES.filter((c) => (s.prizes?.[c.id] ?? []).some(Boolean));
-  const sponsors = sponsorList(s);
   const resultCats = CATEGORIES.filter((c) => results[c.id]?.length);
   return html`<div class="landing" id="v-start">
  <section class="hero"><div class="left">${hero.chip}
   <h1>Foto- og videokonkurransen ${s.year}</h1>
-  <p class="lead">For medlemmene i Harstad Hang- og Paragliderklubb. Send inn bilder, filmer og reels fra sesongen. En jury vurderer, alle kan stemme på nett, og vinnerne kåres ${formatDate(s.eventDate)}.</p>
+  <p class="lead">For medlemmene i Harstad Hang- og Paragliderklubb. Send inn bilder, filmer og reels fra sesongen. En jury vurderer, alle kan stemme på nett, og vinnerne kåres ${eventWhen(s)}.</p>
   <div class="ctas">${hero.cta}${loggedIn ? html`<a class="btn big" href="/mine">Mine bidrag</a>` : ""}<a class="btn big" href="/regler">Les reglene</a></div>
   <p class="note">${hero.note}</p></div>
   <div class="scene">${SCENE}
@@ -76,7 +66,6 @@ export function renderHome(s, now, { loggedIn = false, results = {} } = {}) {
   <p class="hint">Alle detaljene står i <a href="/regler">reglene</a>.</p></section>
  <section class="sec" id="resultater" aria-labelledby="hRes"><h2 id="hRes">Resultater</h2>
   ${resultCats.length ? html`<div class="res">${resultCats.map((c) => html`<section class="card"><h3>${c.name}</h3>${results[c.id].map((r, i) => html`<div class="r"><span class="m m${i + 1}">${i + 1}</span><span class="th">${r.image ? html`<img src="/stem-nett/bilde/${r.id}" alt="" loading="lazy">` : html`<span class="vid">${c.id === "reels" ? "Reel" : "Film"}</span>`}</span><span><b>${r.title}</b><br><span class="hint">${r.by}${s.prizes?.[c.id]?.[i] ? ` · ${prizeParts(s.prizes[c.id][i]).join(", ")}` : ""}</span></span><b class="d">${r.total}</b></div>`)}</section>`)}</div>`
-    : html`<p class="hint">Vinnerne kåres ${formatDate(s.eventDate)}, og resultatene vises her og på hpgt.com etterpå.</p>`}</section>
- ${sponsors.length ? html`<section class="sec" aria-labelledby="hSponsor"><h2 id="hSponsor">Sponsorer</h2><div class="sponsors">${sponsors.map((x) => (x.url ? html`<a href="${x.url}" rel="sponsored noopener">${x.name}</a>` : html`<span>${x.name}</span>`))}</div></section>` : ""}
+    : html`<p class="hint">Vinnerne kåres ${eventWhen(s)}, og resultatene vises her og på hpgt.com etterpå.</p>`}</section>
 </div>`;
 }

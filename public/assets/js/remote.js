@@ -21,11 +21,11 @@ for (const b of $("rTabs").querySelectorAll("button")) b.addEventListener("click
 function render(v) {
   for (const b of $("rTabs").querySelectorAll("button")) b.className = b.dataset.cat === v.cat ? "on" : "";
   $("rNow").textContent = v.nowText;
-  $("rNextTxt").textContent = v.pause ? "Fjern pauseskjermen" : v.showJoin ? "Skjul QR-koden" : v.showAll ? "Skjul alle vinnere" : v.label;
+  $("rNextTxt").textContent = v.pause ? "Fjern pauseskjermen" : v.showJoin ? "Skjul QR-koden" : v.showAll ? "Skjul alle vinnere" : v.showThanks && v.label !== "Kåringen er ferdig" ? "Skjul takkeskjermen" : v.label;
   $("rNext").textContent = "Neste";
   const special = v.pause || v.showJoin || v.showAll;
   $("rNext").disabled = (v.count === 0 || v.label === "Kåringen er ferdig") && !special;
-  $("rPrev").disabled = !v.canUndo && !special;
+  $("rPrev").disabled = !v.canUndo && !special && !v.showThanks;
   $("rQr").classList.toggle("on", !!v.showJoin);
   $("rPause").classList.toggle("on", !!v.pause);
   $("rAll").classList.toggle("on", !!v.showAll);
