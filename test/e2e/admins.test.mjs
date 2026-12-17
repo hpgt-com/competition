@@ -95,3 +95,16 @@ test("en godkjenner ser bare bidragene, og eieren kan endre delene", async () =>
   assert.match(log, /La til administrator\s*leder@example\.com/);
   assert.match(log, /Endret tilgang\s*leder@example\.com/);
 });
+
+test("menyen i admin blir stående når siden rulles: til venstre på PC og nettbrett, nederst på mobil", async () => {
+  for (const [w, h] of [[1440, 900], [820, 1180], [390, 844]]) {
+    const page = await (await env.newContext({ extraHTTPHeaders: { "x-test-admin": "admin@example.com" }, viewport: { width: w, height: h } })).newPage();
+    await page.goto(`${env.origin}/admin/innstillinger`);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const [top, bottom, scrolled] = await page.locator(".anav").evaluate((e) => { const b = e.getBoundingClientRect(); return [b.top, b.bottom, scrollY]; });
+    assert.ok(scrolled > 200, `${w}: siden ruller`);
+    if (w >= 700) assert.equal(Math.round(top), 0, `${w}: menyen står øverst`);
+    assert.equal(Math.round(bottom), h, `${w}: menyen når bunnen av vinduet`);
+    await page.context().close();
+  }
+});
