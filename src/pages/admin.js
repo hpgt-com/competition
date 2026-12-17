@@ -445,33 +445,67 @@ function contactFields(prefix, c = {}) {
   </div>`;
 }
 
-export function renderAdminContacts({ contacts, msg = null }, info) {
-  const day = (iso) => (iso ? shortDate(iso) : "–");
-  // Én knapp per hake: trykket betyr krysset av, og datoen står under. «–» der haken ikke gjelder typen.
-  const tick = (c, step, at) => {
-    const def = CONTACT_STEPS[step];
-    if (!def.kinds.includes(c.kind)) return "–";
-    const done = stepDone(c, step);
-    return html`<form method="post" action="/admin/kontakter/${c.id}/hake" class="tick"><input type="hidden" name="step" value="${step}"><input type="hidden" name="on" value="${done ? "0" : "1"}"><button type="submit" class="btn sm${done ? " main" : ""}" aria-pressed="${done ? "true" : "false"}" aria-label="${def.label}: ${c.name}">${done ? "✓ " : ""}${def.label}</button>${done && at ? html`<br><span class="n">${day(at)}</span>` : ""}</form>`;
+// Filtrene i kontaktlisten: type og status, fra adressen (?type=sponsor&vis=ja)
+export const CONTACT_FILTERS = {
+  ja: ["Ja", (c) => c.status === "ja"],
+  venter: ["Venter på svar", (c) => c.status === "sendt"],
+  ikke: ["Ikke spurt", (c) => c.status === "planlagt"],
+  nei: ["Nei", (c) => c.status === "nei" || c.status === "ingen"],
+};
+const STATUS_BADGE = { planlagt: ["Ikke spurt", ""], sendt: ["Venter på svar", "wait"], ja: ["Ja", "ok"], nei: ["Nei", "bad"], ingen: ["Ikke svart", "bad"] };
+
+// Kontakter for jury og sponsorer: én kompakt tabell med status, haker og datoer, filter øverst, og skjemaet for én
+// kontakt når «Endre» er trykket. Bare i databasen.
+export function renderAdminContacts({ contacts, msg = null, filter = {}, edit = null }, info) {
+  const type = Object.hasOwn(CONTACT_KINDS, filter.type) ? filter.type : "";
+  const vis = Object.hasOwn(CONTACT_FILTERS, filter.vis) ? filter.vis : "";
+  const qs = (t, v, extra = "") => {
+    const q = new URLSearchParams();
+    if (t) q.set("type", t);
+    if (v) q.set("vis", v);
+    const str = q.toString();
+    return `/admin/kontakter${str || extra ? "?" : ""}${str}${str && extra ? "&" : ""}${extra}`;
   };
-  const groups = Object.entries(CONTACT_KINDS).map(([kind, label]) => [label, contacts.filter((c) => c.kind === kind)]).filter(([, list]) => list.length);
+  const here = qs(type, vis);
+  const day = (iso) => (iso ? shortDate(iso).replace(/ kl\. .*$/, "") : "");
+  const ofType = contacts.filter((c) => !type || c.kind === type);
+  const shown = ofType.filter((c) => !vis || CONTACT_FILTERS[vis][1](c));
+  // Én liten knapp per hake: ✓ og datoen når den er krysset av, ○ ellers. «–» der haken ikke gjelder typen.
+  const tick = (c, step, at, text = "") => {
+    const def = CONTACT_STEPS[step];
+    if (!def.kinds.includes(c.kind)) return html`<span class="n" aria-hidden="true">–</span>`;
+    const done = stepDone(c, step);
+    return html`<form method="post" action="/admin/kontakter/${c.id}/hake${here.slice("/admin/kontakter".length)}" class="tick"><input type="hidden" name="step" value="${step}"><input type="hidden" name="on" value="${done ? "0" : "1"}"><button type="submit" class="tk${done ? " on" : ""}${text ? ` ${step}` : ""}" aria-pressed="${done ? "true" : "false"}"${at ? html` title="${shortDate(at)}"` : ""}><span aria-hidden="true">${done ? "✓" : text || "○"}${done && text ? ` ${text}` : ""}${done && at ? html` <span class="d">${day(at)}</span>` : ""}</span><span class="sr">${def.label}: ${c.name}${done && at ? `, ${day(at)}` : ""}</span></button></form>`;
+  };
+  const chip = (href, label, n, on) => html`<a class="chip${on ? " on" : ""}" href="${href}"${on ? html` aria-current="true"` : ""}>${label} <span>${String(n)}</span></a>`;
+  const editing = edit ? contacts.find((c) => c.id === edit) : null;
+  const sponsors = contacts.filter((c) => c.kind === "sponsor");
   return adminPage("/admin/kontakter", html`
-  <div class="panel">
-   <h3 aria-level="2">Kontakter</h3>
-   <p class="stat">Hvem dere tenker å spørre som jury og sponsor. Trykk på et steg for å krysse det av, og trykk igjen for å fjerne haken. Datoen settes når dere krysser av. Kontaktene ligger bare i databasen, ikke i repoet eller på den offentlige siden, og bare administratorer ser dem. Endringer står i loggen.</p>
-   ${contacts.length ? html`<div class="scroll" tabindex="0" role="region" aria-label="Kontakter"><table><thead><tr><th>Hvem</th><th>Type</th><th>Spurt</th><th>Svar</th><th>Logo</th><th>Premie avtalt</th><th>Premie mottatt</th></tr></thead><tbody>${contacts.map((c) => html`<tr><td>${c.name}${c.person ? html`<br><span class="n">${c.person}</span>` : ""}</td><td>${CONTACT_KINDS[c.kind]}</td><td>${tick(c, "spurt", c.sent_at)}</td><td>${tick(c, "ja", c.status === "ja" && c.replied_at)} ${tick(c, "nei", c.status === "nei" && c.replied_at)}${c.status === "ingen" ? html`<br><span class="n">Ikke svart</span>` : ""}</td><td>${tick(c, "logo", c.logo_at)}</td><td>${tick(c, "avtalt", c.prize_agreed_at)}</td><td>${tick(c, "mottatt", c.prize_received_at)}</td></tr>`)}</tbody></table></div>` : html`<p class="n">Ingen kontakter ennå.</p>`}
+  <div class="panel ctop">
+   <p class="stat">Hvem dere spør som jury og sponsor. Trykk på en hake for å krysse den av, og trykk igjen for å fjerne den. Datoen settes når dere krysser av. Bare administratorer ser kontaktene, og endringene står i loggen.</p>
+   ${sponsors.length ? html`<p class="csum"><b>Sponsorer:</b> ${String(sponsors.filter((c) => c.status === "ja").length)} har sagt ja · logo fra ${String(sponsors.filter((c) => c.logo_at).length)} · ${String(sponsors.filter((c) => c.prize_received_at).length)} premier mottatt · ${String(sponsors.filter((c) => c.status === "sendt").length)} venter på svar</p>` : ""}
+   <nav class="chips" aria-label="Type">${chip(qs("", vis), "Alle", contacts.length, !type)}${Object.entries(CONTACT_KINDS).map(([k, l]) => chip(qs(k, vis), l, contacts.filter((c) => c.kind === k).length, type === k))}</nav>
+   <nav class="chips" aria-label="Status">${chip(qs(type, ""), "Alle", ofType.length, !vis)}${Object.entries(CONTACT_FILTERS).map(([k, [l, f]]) => chip(qs(type, k), l, ofType.filter(f).length, vis === k))}</nav>
   </div>
-  ${groups.map(([label, list]) => html`<div class="panel">
-   <h3 aria-level="2">${label}</h3>
-   <div class="jgrid">${list.map((c) => html`<div class="gcard">
-    <form method="post" action="/admin/kontakter/${c.id}" class="gform" aria-label="Endre ${c.name}">${contactFields(`c-${c.id}`, c)}<div class="acts"><button type="submit" class="btn sm main">Lagre</button></div></form>
-    <p class="n">Sist endret ${day(c.updated_at)} av ${c.updated_by}</p>
-    <form method="post" action="/admin/kontakter/${c.id}/slett"><button type="submit" class="btn sm" aria-label="Slett ${c.name}">Slett</button></form>
-   </div>`)}</div>
-  </div>`)}
-  <form method="post" action="/admin/kontakter" class="panel gform" id="aAddContact" aria-label="Ny kontakt">
-   <h3 aria-level="2">Ny kontakt</h3>
-   ${contactFields("new")}
-   <div class="acts"><button type="submit" class="btn main">Legg til kontakten</button></div>
-  </form>`, msg, info);
+  ${editing ? html`<div class="panel" id="endre">
+   <form method="post" action="/admin/kontakter/${editing.id}${here.slice("/admin/kontakter".length)}" class="gform" aria-label="Endre ${editing.name}">
+    <h3 aria-level="2">Endre ${editing.name}</h3>
+    ${contactFields(`c-${editing.id}`, editing)}
+    <div class="acts"><button type="submit" class="btn main">Lagre</button><a class="btn" href="${here}#k-${editing.id}">Avbryt</a></div>
+   </form>
+   <p class="n">Sist endret ${shortDate(editing.updated_at)} av ${editing.updated_by}</p>
+   <form method="post" action="/admin/kontakter/${editing.id}/slett${here.slice("/admin/kontakter".length)}"><button type="submit" class="btn sm" aria-label="Slett ${editing.name}">Slett kontakten</button></form>
+  </div>` : ""}
+  <div class="panel">
+   ${shown.length ? html`<div class="scroll" tabindex="0" role="region" aria-label="Kontakter"><table class="ctab"><thead><tr><th scope="col">Hvem</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Spurt</th><th scope="col">Svar</th><th scope="col">Logo</th><th scope="col">Premie avtalt</th><th scope="col">Premie mottatt</th><th scope="col"><span class="sr">Endre</span></th></tr></thead><tbody>${shown.map((c) => {
+     const [label, cls] = STATUS_BADGE[c.status] ?? [c.status, ""];
+     return html`<tr id="k-${c.id}"${editing?.id === c.id ? html` class="sel"` : ""}><td class="cwho"><b>${c.name}</b>${c.person || c.email ? html`<span class="n">${[c.person, c.email].filter(Boolean).join(" · ")}</span>` : ""}${c.note ? html`<span class="note" title="${c.note}">${c.note}</span>` : ""}</td><td data-l="Type">${CONTACT_KINDS[c.kind]}</td><td data-l="Status"><span class="st${cls ? ` ${cls}` : ""}">${label}</span></td><td data-l="Spurt">${tick(c, "spurt", c.sent_at)}</td><td data-l="Svar"><div class="ans">${tick(c, "ja", c.status === "ja" && c.replied_at, "Ja")}${tick(c, "nei", c.status === "nei" && c.replied_at, "Nei")}</div></td>${CONTACT_STEPS.logo.kinds.includes(c.kind) ? html`<td data-l="Logo">${tick(c, "logo", c.logo_at)}</td>` : html`<td class="na">${tick(c, "logo", c.logo_at)}</td>`}${c.kind === "sponsor" ? html`<td data-l="Premie avtalt">${tick(c, "avtalt", c.prize_agreed_at)}</td><td data-l="Premie mottatt">${tick(c, "mottatt", c.prize_received_at)}</td>` : html`<td class="na">${tick(c, "avtalt", c.prize_agreed_at)}</td><td class="na">${tick(c, "mottatt", c.prize_received_at)}</td>`}<td class="ed"><a href="${qs(type, vis, `endre=${c.id}`)}#endre"><span aria-hidden="true">Endre</span><span class="sr">Endre ${c.name}</span></a></td></tr>`;
+   })}</tbody></table></div>` : html`<p class="n">${contacts.length ? "Ingen kontakter med dette filteret." : "Ingen kontakter ennå."}</p>`}
+  </div>
+  <details class="panel addc"${contacts.length ? "" : html` open`}><summary><h3 aria-level="2">Ny kontakt</h3></summary>
+   <form method="post" action="/admin/kontakter" class="gform" id="aAddContact" aria-label="Ny kontakt">
+    ${contactFields("new")}
+    <div class="acts"><button type="submit" class="btn main">Legg til kontakten</button></div>
+   </form>
+  </details>`, msg, info);
 }

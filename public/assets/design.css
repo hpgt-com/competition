@@ -345,3 +345,31 @@ body.adm-body{margin:0}
 .d27 .spl .lgb b{color:inherit;font-size:13px;text-align:center;overflow-wrap:anywhere}
 /* Menyen i admin blir stående når siden rulles: til venstre på nettbrett og PC, nederst på mobil (d27.css) */
 @container app (min-width:700px){.d27 .anav{position:sticky;top:0;align-self:start;height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain}}
+/* Kontaktene: kompakt tabell med små haker, filter som brikker, notatet på én linje */
+.d27 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.d27 .chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.d27 .chip span{color:var(--mut);font-weight:500}
+.d27 .chip.on{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.d27 .chip.on span{color:inherit;opacity:.8}
+.d27 .csum{margin:8px 0 0;font-size:14px}
+.d27 .ctab{font-size:14px}
+.d27 .ctab th,.d27 .ctab td{padding:6px 8px;vertical-align:middle;white-space:nowrap}
+.d27 .ctab td.cwho{white-space:normal;min-width:180px;max-width:320px}
+.d27 .ctab .cwho b,.d27 .ctab .cwho .n,.d27 .ctab .cwho .note{display:block}
+.d27 .ctab td.cwho{color:var(--ink)}
+.d27 .ctab .cwho b{color:var(--ink)}
+.d27 .ctab .cwho .n{font-size:12px;color:var(--mut)}
+.d27 .ctab .cwho .note{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:300px}
+.d27 .ctab tr.sel td{background:var(--soft)}
+.d27 .ctab .tick{display:inline}
+.d27 .ctab .ans{display:flex;gap:4px}
+.d27 .ctab td.ed a{font-weight:600;font-size:14px;padding:6px 4px}
+@container app (max-width:699px){.d27 .ctab,.d27 .ctab tbody,.d27 .ctab tr{display:block}.d27 .ctab thead,.d27 .ctab td.na{display:none}.d27 .ctab tr{padding:10px 0;border-bottom:1px solid var(--line)}.d27 .ctab td{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:3px 0;border:0;white-space:normal}.d27 .ctab td[data-l]::before{content:attr(data-l);color:var(--mut);font-size:13px}.d27 .ctab td.cwho{display:block;max-width:none}.d27 .ctab .cwho .note{white-space:normal;max-width:none}.d27 .ctab td.ed{justify-content:flex-end}}
+.d27 .tk{min-width:32px;min-height:32px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--mut);font:600 13px/1 inherit;cursor:pointer}
+.d27 .tk.on{background:var(--okbg);border-color:transparent;color:var(--ok)}
+.d27 .tk.on.nei{background:color-mix(in srgb,var(--bad) 14%,var(--card));color:var(--bad)}
+.d27 .tk .d{font-weight:500}
+.d27 .addc summary{cursor:pointer;list-style:none}
+.d27 .addc summary h3{display:inline}
+.d27 .addc summary::before{content:"+";font-weight:700;margin-right:6px}
+.d27 .addc[open] summary::before{content:"– "}

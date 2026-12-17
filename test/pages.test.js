@@ -129,19 +129,31 @@ test("reglene viser lengden på reels fra innstillingene", () => {
   assert.match(text(renderRules(mergeSettings({ reelsMaxSec: 30 }))), /Reel, 9:16, 15–30 sekunder/);
 });
 
-test("kontaktene: oversikt og skjema, og verdier escapes", async () => {
+test("kontaktene: kompakt tabell med status og haker, filter, skjema bare for den som endres, og verdier escapes", async () => {
   const { renderAdminContacts } = await import("../src/pages/admin.js");
   const c = { id: "11111111-1111-1111-1111-111111111111", kind: "sponsor", status: "sendt", name: "<Termikk>", person: "", email: "post@example.com", note: "a\"b", sent_at: "2026-12-16T16:00:00Z", replied_at: null, updated_at: "2026-12-16T16:00:00Z", updated_by: "eier@example.com" };
-  const out = String(renderAdminContacts({ contacts: [c] }, { settings: DEFAULT_SETTINGS, nav: {} }));
-  assert.match(text(out), /&lt;Termikk&gt; Sponsor ✓ Spurt 16\.12\. kl\. 17:00 Ja Nei Logo mottatt Premie avtalt Premie mottatt/);
-  assert.match(out, /aria-pressed="true" aria-label="Spurt: &lt;Termikk&gt;"/);
+  const j = { ...c, id: "22222222-2222-2222-2222-222222222222", kind: "jury", status: "ja", name: "Fotoklubben", replied_at: "2026-12-17T10:00:00Z", note: "" };
+  const info = { settings: DEFAULT_SETTINGS, nav: {} };
+  const vis = (o) => text(String(o).replace(/<span class="sr">.*?<\/span>/g, ""));
+  const out = String(renderAdminContacts({ contacts: [c, j] }, info));
+  assert.match(vis(out), /&lt;Termikk&gt; post@example\.com a&quot;b Sponsor Venter på svar ✓ 16\.12\. Ja Nei ○ ○ ○ Endre/);
+  assert.match(vis(out), /Fotoklubben post@example\.com Jury Ja ✓ 16\.12\. ✓ Ja 17\.12\. Nei ○ – – Endre/);
+  assert.match(out, /aria-pressed="true" title="[^"]+"><span aria-hidden="true">✓ <span class="d">16\.12\.<\/span><\/span><span class="sr">Spurt: &lt;Termikk&gt;, 16\.12\.<\/span>/);
   assert.match(out, /<input type="hidden" name="step" value="logo"><input type="hidden" name="on" value="1">/);
-  const jury = String(renderAdminContacts({ contacts: [{ ...c, kind: "jury", status: "ingen" }] }, { settings: DEFAULT_SETTINGS, nav: {} }));
-  assert.doesNotMatch(jury, /value="avtalt"/, "premie gjelder bare sponsorer");
-  assert.match(text(jury), /Ikke svart/);
-  assert.match(out, /action="\/admin\/kontakter\/11111111-1111-1111-1111-111111111111\/slett"/);
-  assert.match(out, /<textarea[^>]*>a&quot;b<\/textarea>/);
+  assert.match(text(out), /Sponsorer: 0 har sagt ja · logo fra 0 · 0 premier mottatt · 1 venter på svar/);
+  assert.doesNotMatch(out, /<textarea[^>]*name="note"[^>]*>a/, "skjemaet vises bare når en kontakt endres");
   assert.match(out, /id="aAddContact"/);
+  // Filter: bare sponsorer, bare ja
+  assert.doesNotMatch(String(renderAdminContacts({ contacts: [c, j], filter: { type: "sponsor" } }, info)), /Fotoklubben<\/b>/);
+  const ja = String(renderAdminContacts({ contacts: [c, j], filter: { vis: "ja" } }, info));
+  assert.match(ja, /Fotoklubben<\/b>/);
+  assert.doesNotMatch(ja, /&lt;Termikk&gt;<\/b>/);
+  assert.match(ja, /href="\/admin\/kontakter\?vis=ja&amp;endre=22222222-2222-2222-2222-222222222222#endre"/);
+  assert.match(ja, /action="\/admin\/kontakter\/22222222-2222-2222-2222-222222222222\/hake\?vis=ja"/, "hakene beholder filteret");
+  // Endre: skjemaet for den ene kontakten, med slett
+  const ed = String(renderAdminContacts({ contacts: [c, j], edit: c.id }, info));
+  assert.match(ed, /<textarea[^>]*>a&quot;b<\/textarea>/);
+  assert.match(ed, /action="\/admin\/kontakter\/11111111-1111-1111-1111-111111111111\/slett"/);
 });
 
 test("forsiden følger fasen, premiene og sponsorene i innstillingene (beslutning 0009)", async () => {
