@@ -28,7 +28,7 @@ test("bare foto og reels er med: Neste går fra pallen i foto rett til reels, og
   const runToEnd = async () => {
     for (let i = 0; i < 80; i++) {
       const l = await label();
-      if (/^(Videre til neste kategori|Kåringen er ferdig)/.test(l)) return l;
+      if (/^(Videre til neste kategori|Kåringen er ferdig|Takk til juryen og sponsorene)/.test(l)) return l;
       assert.equal((await cmd("next")).ok, true, l);
       await control.waitForFunction((before) => document.getElementById("cNext").textContent !== before, l);
     }
@@ -38,14 +38,22 @@ test("bare foto og reels er med: Neste går fra pallen i foto rett til reels, og
   await control.locator("#cNext").click();
   await control.locator("#cTabs button.on", { hasText: "Reels" }).waitFor();
   assert.equal(await label(), "Vis bidrag 1 av 6");
-  assert.equal(await runToEnd(), "Kåringen er ferdig");
+  // Eksempeldataene har jurygrupper og sponsorer: etter siste pall kommer takkeskjermen, og så er kåringen ferdig
+  assert.equal(await runToEnd(), "Takk til juryen og sponsorene");
+  assert.equal((await cmd("next")).ok, true);
+  await control.locator("#cNext", { hasText: "Kåringen er ferdig" }).waitFor();
   assert.equal(await control.locator("#cNext").isDisabled(), true);
-  assert.match((await cmd("next")).error ?? "", /Alle kategoriene i kåringen er kåret/);
+  assert.equal(await control.textContent("#cThanks"), "Skjul takkeskjermen");
+  assert.match((await cmd("next")).error ?? "", /Kåringen er ferdig/);
+  // Angre tar bort takkeskjermen
+  assert.equal((await cmd("undo")).ok, true);
+  await control.locator("#cNext", { hasText: "Takk til juryen og sponsorene" }).waitFor();
 
   await control.goto(`${env.origin}/admin/logg`);
   const log = await control.textContent("main");
   assert.match(log, /Kategoriene i kåringen: Foto, Reels/);
   assert.match(log, /Gikk videre til Reels/);
+  assert.match(log, /Viste takk til juryen og sponsorene/);
   assert.doesNotMatch(log, /Klargjorde Film/);
   assert.deepEqual(errors, []);
 });

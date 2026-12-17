@@ -9,6 +9,7 @@ import { shortDate } from "./jury.js";
 import { CONTACT_KINDS, CONTACT_STATUS, CONTACT_STEPS, stepDone } from "../contacts.js";
 import { memberState } from "../members.js";
 import { prizeParts } from "./home.js";
+import { sponsorList, juryList } from "../sponsors.js";
 
 const catName = (id) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
 const dims = (e) => [e.width && e.height ? `${e.width}×${e.height}` : "", typeof e.duration === "number" ? `${Math.round(e.duration)} s` : ""].filter(Boolean).join(", ");
@@ -148,7 +149,8 @@ export function renderAdminJury({ groups, missing, progress = {}, activity = {},
      <div class="acts"><form method="post" action="/admin/jury/${g.id}/inviter"><button type="submit" class="btn">Send invitasjon på e-post</button></form>${closed ? "" : html`<form method="post" action="/admin/jury/${g.id}/paaminn"><button type="submit" class="btn">Send påminnelse</button></form>`}</div>`}
     </section>`)}
     <form method="post" action="/admin/jury" class="card gcard gform"><h2>Ny gruppe</h2>${groupFields("new")}<div class="acts"><button type="submit" class="btn main">Legg til gruppen</button></div></form>
-  </div>`, msg, info, html`<a class="btn ah-act" href="/jury" target="_blank" rel="noopener">Åpne juryvisningen ↗</a>`);
+  </div>
+  ${groups.length ? renderJuryLogos(groups, info?.settings) : ""}`, msg, info, html`<a class="btn ah-act" href="/jury" target="_blank" rel="noopener">Åpne juryvisningen ↗</a>`);
 }
 
 const field = (name, label, value, type = "text", extra = {}) => html`<label class="f${extra.full ? " full" : ""}">${label}<input id="s-${name}" name="${name}" type="${type}" value="${value}"${extra.min !== undefined ? html` min="${extra.min}"` : ""}${extra.max !== undefined ? html` max="${extra.max}"` : ""}${extra.step ? html` step="${extra.step}"` : ""}${extra.optional ? "" : html` required`}${extra.maxlength ? html` maxlength="${extra.maxlength}"` : ""}></label>`;
@@ -177,6 +179,7 @@ export function renderAdminSettings({ settings: s, errors = [], msg, info, testP
       ${field("periodTo", "Materiale til", s.periodTo, "date")}
       ${field("deadline", "Frist for innsending", s.deadline, "datetime-local")}
       ${field("eventDate", "Dato for kåringen", s.eventDate, "date")}
+      ${field("eventText", "Når kåringen skjer, mens datoen er foreløpig (f.eks. «november eller desember». Tom: datoen vises)", s.eventText, "text", { optional: true, maxlength: 60 })}
       ${field("webFrom", "Internettstemmingen åpner", s.webFrom, "date")}
       ${field("webTo", "Internettstemmingen stenger, og juryene leverer innen", s.webTo, "datetime-local")}
       ${field("maxPerCat", "Maks bidrag per kategori per deltaker", s.maxPerCat, "number", { min: 1, max: 5 })}
@@ -239,7 +242,7 @@ export function settingsFromForm(form, current) {
     webFrom: str("webFrom"),
     webTo: str("webTo").slice(0, 16),
     eventDate: str("eventDate"),
-    eventName: str("eventName"),
+    eventText: str("eventText").trim().slice(0, 60),
     maxPerCat: num("maxPerCat"),
     minMemberMonths: num("minMemberMonths"),
     maxVideoMB: num("maxVideoMB"),
@@ -275,13 +278,52 @@ export function prizeFromLines(text) {
 // Sponsoren i parentes sist vises etter en skråstrek i boksene, som i prototypen: «Gavekort 1 500 kr / Sponsor A»
 const slashSponsor = (prize) => prize.replace(/^(.*\S)\s*\(([^()]+)\)$/, "$1 / $2");
 
-// Premiene og sponsorene fra skjemaet på /admin/premier
+// Premiene fra skjemaet på /admin/premier
 export function prizesFromForm(form, current) {
   return {
     ...current,
     prizes: Object.fromEntries(CATEGORIES.map((c) => [c.id, [0, 1, 2].map((i) => prizeFromLines(form.get(`prize_${c.id}_${i}`)))])),
-    sponsors: String(form.get("sponsors") ?? "").trim().slice(0, 600),
   };
+}
+
+// Sponsorene, som kortet «Sponsorene» i den klikkbare prototypen: én rad per sponsor med logo, lenke og hvit bakgrunn.
+// Hver rad er et eget skjema fordi logoen lastes opp (multipart). Uten logo vises navnet.
+// Logoene til jurygruppene, som i kortet «Juryen på storskjermen» i prototypen
+function renderJuryLogos(groups, s) {
+  const list = juryList(groups, s ?? { juryInfo: {} });
+  return html`<section class="card spc" id="jurylogo" aria-labelledby="jlH">
+   <div class="sph"><div><h2 class="d" id="jlH">Juryen på storskjermen</h2><p class="hint">Hver jurygruppe kan ha logo. Juryen vises over sponsorene i «Takk til juryen og sponsorene» etter at vinneren i siste kategori er kåret.</p></div></div>
+   <ul class="spl">${list.map((x, i) => html`<li><form method="post" action="/admin/jury/logo" enctype="multipart/form-data" class="spf-row" aria-label="Logo for ${x.name}">
+     <input type="hidden" name="group" value="${groups[i].id}">
+     <span class="lgb${x.white ? " wb" : ""}">${x.logo ? html`<img src="/skjerm/sponsor/${x.logo}" alt="${x.name}">` : html`<b>${x.name}</b>`}</span>
+     <span class="spn"><b>${x.name}</b><small>Jurygruppe</small></span>
+     <label class="btn spf">${x.logo ? "Bytt logo" : "Velg logo"}<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" aria-label="Logo for ${x.name}"></label>
+     <label class="wbt"><input type="checkbox" name="white" value="1"${x.white ? html` checked` : ""}><span>Hvit bakgrunn</span></label>
+     ${x.logo ? html`<label class="wbt"><input type="checkbox" name="removeLogo" value="1"><span>Fjern logoen</span></label>` : html`<span class="st wait">Mangler logo</span>`}
+     <button type="submit" class="btn main">Lagre</button>
+    </form></li>`)}</ul>
+   <p class="hint">Logoen bør være PNG eller WebP med gjennomsiktig bakgrunn og lys tekst. Kryss av for «Hvit bakgrunn» hvis logoen er mørk. Opptil 1 MB.</p>
+  </section>`;
+}
+
+function renderSponsors(s) {
+  const list = sponsorList(s);
+  const logo = (x) => html`<span class="lgb${x.white ? " wb" : ""}">${x.logo ? html`<img src="/skjerm/sponsor/${x.logo}" alt="${x.name}">` : html`<b>${x.name}</b>`}</span>`;
+  return html`<section class="card spc" id="sponsorer" aria-labelledby="spH">
+   <div class="sph"><div><h2 class="d" id="spH">Sponsorene</h2><p class="hint">Hentes fra premiene over, og du kan legge til sponsorer som ikke har gitt en premie. Last opp logoen og legg inn lenken. Sponsorene vises med logo på storskjermen i «Takk til juryen og sponsorene», etter at vinneren i siste kategori er kåret.</p></div><a class="btn" href="/skjerm" target="_blank" rel="noopener">Åpne storskjermen ↗</a></div>
+   ${list.length ? html`<ul class="spl">${list.map((x, i) => html`<li><form method="post" action="/admin/premier/sponsor" enctype="multipart/form-data" class="spf-row" aria-label="${x.name}">
+     <input type="hidden" name="name" value="${x.name}">
+     ${logo(x)}
+     <span class="spn"><b>${x.name}</b><small>${x.gave.length ? x.gave.join(" · ") : "Uten premie"}</small></span>
+     <label class="f spu">Lenke<input type="url" name="url" inputmode="url" maxlength="200" placeholder="https://firma.no" value="${x.url}"></label>
+     <label class="btn spf">${x.logo ? "Bytt logo" : "Velg logo"}<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" aria-label="Logo for ${x.name}"></label>
+     <label class="wbt"><input type="checkbox" name="white" value="1"${x.white ? html` checked` : ""}><span>Hvit bakgrunn</span></label>
+     ${x.logo ? html`<label class="wbt"><input type="checkbox" name="removeLogo" value="1"><span>Fjern logoen</span></label>` : html`<span class="st wait">Mangler logo</span>`}
+     <button type="submit" class="btn main" id="sp-save-${i}">Lagre</button>
+    </form>${x.extra ? html`<form method="post" action="/admin/premier/sponsor/fjern" class="sprm"><input type="hidden" name="name" value="${x.name}"><button type="submit" class="btn" aria-label="Fjern ${x.name}">Fjern</button></form>` : ""}</li>`)}</ul>` : html`<p class="hint">Ingen sponsorer ennå. Skriv sponsoren etter en skråstrek i premiene over, eller legg til en sponsor uten premie.</p>`}
+   <form method="post" action="/admin/premier/sponsor/ny" class="addu"><label class="f">Sponsor uten premie<input type="text" name="name" maxlength="80" placeholder="Firmanavn" required></label><button type="submit" class="btn main">Legg til</button></form>
+   <p class="hint">Logoen bør være PNG eller WebP med gjennomsiktig bakgrunn og lys tekst, så den synes på den mørke storskjermen. Kryss av for «Hvit bakgrunn» hvis logoen er mørk. Opptil 1 MB.</p>
+  </section>`;
 }
 
 // «Premier» under Mer, som visningen admin-premier i den klikkbare prototypen: ett kort per kategori med én boks per plass
@@ -291,11 +333,9 @@ export function renderAdminPrizes({ settings: s, errors = [], msg, info }) {
   <form method="post" action="/admin/premier" class="prz-form">
    <p class="hint lead-h">Én premie per linje, med sponsoren i parentes eller etter en skråstrek: <b>Gavekort 1 500 kr / Sponsor A</b>. Den første er hovedpremien: den vises stort på pallen. De andre vises under den. Sponsoren står i parentes bak premien overalt: på forsiden, på pallen og i resultatlisten. La boksen stå tom hvis plassen ikke har premie.</p>
    <div class="ecards">${CATEGORIES.map((c) => html`<section class="card prz"><h2 class="d">${c.name}</h2>${[0, 1, 2].map((i) => html`<label class="f">${i + 1}. plass<textarea rows="3" id="p-${c.id}-${i}" name="prize_${c.id}_${i}" maxlength="400">${prizeParts(s.prizes[c.id][i]).map(slashSponsor).join("\n")}</textarea></label>`)}</section>`)}</div>
-   <section class="card prz"><h2 class="d">Sponsorer</h2>
-    <label class="f" for="s-sponsors">Vises nederst på forsiden. Skill sponsorene med komma, og skriv nettadressen etter navnet for å lenke til bedriften, for eksempel «Firmanavn https://firma.no». Sponsorene her er de som vises i egen liste. Sponsoren bak en premie står bare ved premien.<input type="text" id="s-sponsors" name="sponsors" maxlength="600" value="${s.sponsors}"></label>
-   </section>
    <div class="acts"><button type="submit" class="btn main">Lagre premiene</button></div>
-  </form>`, msg, info);
+  </form>
+  ${renderSponsors(s)}`, msg, info);
 }
 
 export function renderAdminPublish({ settings, githubReady, notDone, info }) {

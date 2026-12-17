@@ -159,6 +159,21 @@ textarea{resize:vertical}
 .screen.podiuming .shead{margin-bottom:0}
 .screen.podiuming .shead h2{font-size:clamp(36px,4vw,56px)}
 .screen.allwinning .allwin{display:block}
+.thanks{display:none;max-width:1400px;margin:0 auto;min-height:calc(100vh - 160px);flex-direction:column;align-items:center;justify-content:center;gap:2vh;text-align:center}
+.screen.thanking .shead,.screen.thanking #sOpen,.screen.thanking #sBoard,.screen.thanking .ov,.screen.thanking .podium,.screen.thanking .allwin{display:none!important}
+.screen.thanking .thanks{display:flex}
+.thanks .brand{color:#cdbfe0;font-size:max(11px,1.4vw);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.thanks h2{font:800 max(28px,min(7vw,11vh))/1 "Barlow Condensed",sans-serif;color:#fff;margin:0}
+.thanks .sub{color:#cdbfe0;font-size:max(13px,min(1.9vw,3.2vh));margin:0}
+.thanks .tg{--g:min(2vw,3vh);display:flex;flex-wrap:wrap;justify-content:center;gap:var(--g);width:100%;max-width:min(130vh,calc(var(--n) * 36vh / var(--r) * 2.4))}
+.thanks .tg[hidden],.thanks .gl[hidden]{display:none}
+.thanks .gl{color:#cdbfe0;font-size:max(10px,min(1.1vw,2vh));font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin:1vh 0 -1vh}
+.thanks .tl{flex:0 0 calc((100% - (var(--n) - 1) * var(--g)) / var(--n));min-width:0}
+.thanks .lg{color:#fff;border-radius:1.6vw;width:100%;aspect-ratio:8/3;display:grid;place-items:center;padding:1.4vw;box-sizing:border-box}
+.thanks .lg.wb{background:#fff;color:#1c1230;box-shadow:0 1vh 3vh rgba(0,0,0,.35)}
+.thanks .lg img{width:100%;height:100%;display:block;object-fit:contain}
+.thanks .lg span{font:800 max(13px,min(1.5vw,2.6vh))/1.1 "Barlow Condensed",sans-serif;overflow-wrap:anywhere}
+.thanks .end{color:#ffd678;font:800 max(15px,min(2.4vw,4vh)) "Barlow Condensed",sans-serif;margin:1vh 0 0}
 .pods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:clamp(10px,2vw,26px);margin-top:18px}
 .pod{display:grid;gap:12px;align-content:end}
 .pcard{display:grid;gap:6px;text-align:center;min-height:10px}

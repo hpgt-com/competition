@@ -158,27 +158,16 @@ test("forsiden følger fasen, premiene og sponsorene i innstillingene (beslutnin
   assert.match(t, /Juryen vurderer, og nettstemmingen er åpen/);
   assert.match(t, /Klubbjakke \(HPGT\)/);
   assert.match(t, /Juryen kan ikke delta/);
-  assert.match(t, /Firma/);
-  assert.ok(out.includes("&lt;Klubb&gt;") && !out.includes("<Klubb>"), "sponsorene escapes");
   assert.ok(!/style="/.test(out), "ingen style-attributter (CSP)");
   assert.doesNotMatch(text(renderHome(DEFAULT_SETTINGS, osloToUtc("2027-10-01T12:00"))), /Premier|Sponsorer/);
 });
 
-test("sponsorene kan lenke til bedriften med en https-adresse etter navnet", async () => {
-  const { renderHome, sponsorList } = await import("../src/pages/home.js");
+test("forsiden viser ikke sponsorlisten: sponsorene står ved premiene og på storskjermen", async () => {
+  const { renderHome } = await import("../src/pages/home.js");
   const { osloToUtc } = await import("../src/time.js");
-  const s = mergeSettings({ sponsors: "Firma https://firma.no, Klubben, Farlig javascript:alert(1), Gammel http://example.com, https://example.org/side" });
-  assert.deepEqual(sponsorList(s), [
-    { name: "Firma", url: "https://firma.no/" },
-    { name: "Klubben", url: "" },
-    { name: "Farlig javascript:alert(1)", url: "" },
-    { name: "Gammel http://example.com", url: "" },
-    { name: "example.org", url: "https://example.org/side" },
-  ]);
+  const s = mergeSettings({ sponsors: "Firma https://firma.no", extraSponsors: ["Lille AS"] });
   const out = String(renderHome(s, osloToUtc("2027-10-01T12:00")));
-  assert.ok(out.includes('<a href="https://firma.no/" rel="sponsored noopener">Firma</a>'));
-  assert.ok(out.includes("<span>Klubben</span>"));
-  assert.ok(!out.includes('href="javascript') && !out.includes('href="http:'), "bare https blir lenker");
+  assert.doesNotMatch(out, /hSponsor|Firma|Lille AS/);
 });
 
 test("reglene sier at styret og sponsorene kan delta, men ikke juryen", () => {
@@ -206,10 +195,9 @@ test("premiene skrives én per linje, med sponsoren etter en skråstrek eller i 
   assert.equal(prizeFromLines("A + B"), "A + B", "den gamle måten med + virker fortsatt");
   const form = new FormData();
   form.set("prize_foto_0", "Gavekort / Sponsor A");
-  form.set("sponsors", "Firma https://firma.no");
   const next = prizesFromForm(form, mergeSettings({ year: 2027 }));
   assert.deepEqual(next.prizes.foto, ["Gavekort (Sponsor A)", "", ""]);
-  assert.equal(next.sponsors, "Firma https://firma.no");
+  assert.equal(next.sponsors, "", "den gamle sponsorlisten brukes ikke lenger");
   assert.equal(next.year, 2027, "resten av innstillingene står");
   const out = String(renderAdminPrizes({ settings: mergeSettings({ prizes: { foto: ["A (S) + <B>", "", ""] } }), info: null }));
   assert.ok(out.includes(">A / S\n&lt;B&gt;</textarea>"), "én premie per linje med sponsoren etter skråstrek, og teksten escapes");

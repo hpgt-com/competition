@@ -18,10 +18,17 @@ kjeden med eksempeldata og en testløype.
 - Sidene for publikum og deltakerne har `body.pub`: lilla natt som storskjermen, og fargene i site.css i mørk utgave
   (`color-scheme: dark`). Arrangørsidene (`body.arr`) beholder lys og mørk visning etter innstillingen i nettleseren.
 - Forsiden (`/`) lages av Workeren fra innstillingene (`src/pages/home.js`): fasen konkurransen er i, kategoriene,
-  premiene, hvem som kan delta og sponsorene.
-- Premiene skrives med sponsoren i parentes, og flere premier for samme plass skilles med «+». Sponsorene står i en
-  egen innstilling og vises på forsiden. En sponsor med en https-adresse etter navnet («Firmanavn https://firma.no»)
-  blir en lenke til bedriften (`rel="sponsored noopener"`). Andre adresser vises som tekst.
+  premiene og hvem som kan delta.
+- Premiene skrives med sponsoren i parentes, og flere premier for samme plass skilles med «+». Forsiden har ikke egen
+  sponsorliste (desember 2026): sponsorene står ved premiene. Under Admin › Premier får hver sponsor logo (PNG, JPEG
+  eller WebP på opptil 1 MB, sjekket ut fra de første bytene, aldri SVG), lenke og avkrysning for hvit bakgrunn bak
+  logoen (av som standard), og arrangøren kan legge til sponsorer uten premie (`src/sponsors.js`). Logoene ligger i R2
+  under `sponsors/` og vises bare for administratorer.
+- «Takk til juryen og sponsorene» på storskjermen: jurygruppene øverst og sponsorene under, med logoene i et rutenett
+  som tåler mange små sponsorer (opptil seks per rad). Jurygruppene får logo og hvit bakgrunn under Admin › Jury
+  (`juryInfo` i innstillingene). Skjermen kommer når Neste trykkes etter vinneren i siste kategori, og kan vises når
+  som helst med T eller knappen i Kåring. Angre tar den bort. Prototypen (`reference/prototype.html`) har skjermen med
+  T, men ikke steget etter siste pall, fordi `next()` der er fasiten for kåringen (`test/show.test.js`).
 
 ## Medlemslisten
 Den som sender inn, må være medlem av HPGT i Min idrett. Idrettsforbundets medlems-API er bare for godkjente

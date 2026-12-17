@@ -31,6 +31,7 @@ export function areaFor(pathname) {
   if (/^\/admin\/bidrag\/[^/]+\/fil$/.test(p)) return ["bidrag", "publiser"];
   if (p.startsWith("/admin/bidrag")) return "bidrag";
   if (p.startsWith("/admin/jury")) return "jury";
+  if (/^\/skjerm\/sponsor\//.test(p)) return ["karing", "oppsett", "jury"];
   if (p.startsWith("/skjerm") || p === "/ws/skjerm" || p === "/kontroll" || p === "/fjernkontroll" || p.startsWith("/api/show")) return "karing";
   if (p.startsWith("/admin/publiser") || p === "/api/admin/publish") return "publiser";
   if (["/admin/aar", "/admin/sikkerhetskopi", "/admin/gjenopprett", "/admin/slett", "/admin/nullstill", "/admin/logg"].includes(p)) return "data";

@@ -2,6 +2,7 @@
 // oversikten på /admin. Samme elementer og klasser som i reference/prototype.html (#aSide, #aNav, #aMore, .atop, .aov).
 import { html } from "./html.js";
 import { CATEGORIES, formatDate } from "../settings.js";
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 import { osloToUtc, TEST_PHASES, utcToOslo } from "../time.js";
 import { AREAS, ALL_AREAS, PRESETS, presetName } from "../access.js";
 
@@ -126,7 +127,7 @@ const PHASES = [["inn", "Innsending"], ["jury", "Jury og nettstemming"], ["kaari
 export function renderAdminOverview(data) {
   const { settings: s, phases, phase, now, pendingBy, approvedBy, groups, members = 0, webVotes = 0 } = data;
   const idx = PHASES.findIndex(([k]) => k === phase);
-  const when = { inn: shortDay(s.deadline), jury: `${shortDay(s.webFrom)}–${shortDay(s.webTo)}`, kaaring: formatDate(s.eventDate).replace(/ \d{4}$/, ""), pub: "Etter kåringen" };
+  const when = { inn: shortDay(s.deadline), jury: `${shortDay(s.webFrom)}–${shortDay(s.webTo)}`, kaaring: s.eventText ? cap(s.eventText) : formatDate(s.eventDate).replace(/ \d{4}$/, ""), pub: "Etter kåringen" };
   const pending = CATEGORIES.reduce((n, c) => n + (pendingBy[c.id] ?? 0), 0);
   const delivered = groups.filter((g) => g.delivered).length;
   const allDelivered = groups.length > 0 && delivered === groups.length;

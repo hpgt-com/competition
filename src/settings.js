@@ -1,6 +1,7 @@
 // Innstillingene for året: datoer, grenser, vekter og premier. Standardverdiene er de samme som i prototypen (CFG0 og
 // tilstanden i reference/prototype.html). Lagrede verdier ligger som JSON i D1-tabellen `settings` under nøkkelen
 // SETTINGS_KEY og legges over standardverdiene. Ukjente nøkler ignoreres.
+import { sponsorErrors } from "./sponsors.js";
 
 export const SETTINGS_KEY = "season";
 
@@ -48,6 +49,9 @@ export const DEFAULT_SETTINGS = {
   webFrom: "2027-10-22",
   webTo: "2027-11-20T23:59",
   eventDate: "2027-11-27",
+  // Når kåringen skjer, som tekst, så lenge datoen er foreløpig: «november eller desember» gir «i november eller desember
+  // 2027» der datoen ellers står for deltakerne. Tom tekst: datoen vises. eventDate brukes fortsatt i beregningene.
+  eventText: "november eller desember",
   eventName: "", // brukes ikke lenger: tekstene viser bare datoen for kåringen
   maxPerCat: 1,
   // Hvor mange måneder før fristen innsenderen må ha vært medlem for å bli godkjent automatisk (0: ingen krav)
@@ -67,8 +71,13 @@ export const DEFAULT_SETTINGS = {
   // Topp N i hver runde av avsløringen vises enkeltvis. De andre får poengene samlet først (0: alle enkeltvis).
   topN: 5,
   prizes: { foto: ["", "", ""], film: ["", "", ""], reels: ["", "", ""] },
-  // Sponsorene, skilt med komma, med en https-adresse etter navnet for lenke. Vises på forsiden (beslutning 0009).
+  // Gammel liste over sponsorer (navn med komma). Brukes ikke lenger: sponsorene står ved premiene og i sponsorInfo.
   sponsors: "",
+  // Logo og hvit bakgrunn per jurygruppe (id), for «Takk til juryen og sponsorene» på storskjermen
+  juryInfo: {},
+  // Sponsorene (src/sponsors.js): logo, lenke og hvit bakgrunn per navn, og sponsorer uten premie
+  sponsorInfo: {},
+  extraSponsors: [],
 };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -86,6 +95,8 @@ export function mergeSettings(stored) {
         const list = v[id];
         if (Array.isArray(list)) out.prizes[id] = [0, 1, 2].map((i) => (typeof list[i] === "string" ? list[i] : ""));
       }
+    } else if (Array.isArray(def) || Array.isArray(v)) {
+      if (Array.isArray(def) && Array.isArray(v)) out[key] = v;
     } else if (typeof v === typeof def) {
       out[key] = v;
     }
@@ -105,6 +116,7 @@ export function validateSettings(s) {
   need("webFrom", DATE, "Internettstemmingen åpner");
   need("webTo", DATETIME, "Internettstemmingen stenger");
   need("eventDate", DATE, "Kåringen");
+  if (typeof s.eventText !== "string" || s.eventText.length > 60 || /[<>]/.test(s.eventText)) errors.push("Når kåringen skjer, må være tekst på maks 60 tegn");
   if (errors.length === 0) {
     // Datoene sammenlignes som tekst (YYYY-MM-DD), som gir riktig rekkefølge
     const day = (key) => s[key].slice(0, 10);
@@ -135,6 +147,7 @@ export function validateSettings(s) {
     if (typeof s[key] !== "string" || s[key].length > 200) errors.push(`${key} må være tekst på maks 200 tegn`);
   }
   if (typeof s.sponsors !== "string" || s.sponsors.length > 600) errors.push("sponsors må være tekst på maks 600 tegn");
+  errors.push(...sponsorErrors(s));
   return errors;
 }
 
@@ -153,6 +166,14 @@ export function formatDate(value) {
   if (!m) return value ?? "";
   const text = `${Number(m[3])}. ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
   return m[4] ? `${text} kl. ${m[4]}:${m[5]}` : text;
+}
+
+// Når kåringen skjer, for deltakerne: «i november eller desember 2027» så lenge eventText er satt, ellers «27. november
+// 2027». Med prep: false uten «i».
+export function eventWhen(s, { prep = true } = {}) {
+  const t = String(s.eventText ?? "").trim();
+  if (!t) return formatDate(s.eventDate);
+  return `${prep ? "i " : ""}${t} ${s.year}`;
 }
 
 // Datoen et antall dager etter en dato (YYYY-MM-DD)
