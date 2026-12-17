@@ -67,7 +67,7 @@ export const DEFAULT_SETTINGS = {
   // Topp N i hver runde av avsløringen vises enkeltvis. De andre får poengene samlet først (0: alle enkeltvis).
   topN: 5,
   prizes: { foto: ["", "", ""], film: ["", "", ""], reels: ["", "", ""] },
-  // Sponsorene, skilt med komma. Vises på forsiden (beslutning 0009).
+  // Sponsorene, skilt med komma, med en https-adresse etter navnet for lenke. Vises på forsiden (beslutning 0009).
   sponsors: "",
 };
 
@@ -131,9 +131,10 @@ export function validateSettings(s) {
   if (s.wJ + s.wN > 100) errors.push("Juryen og internett kan til sammen ikke veie mer enn 100 %");
   if (!["rank", "hybrid", "prop"].includes(s.mode)) errors.push("Ukjent poengmodus");
   if (!["group", "all"].includes(s.juryReveal)) errors.push("Ukjent måte å avsløre juryen på");
-  for (const key of ["photoTheme", "eventName", "contact", "sponsors"]) {
+  for (const key of ["photoTheme", "eventName", "contact"]) {
     if (typeof s[key] !== "string" || s[key].length > 200) errors.push(`${key} må være tekst på maks 200 tegn`);
   }
+  if (typeof s.sponsors !== "string" || s.sponsors.length > 600) errors.push("sponsors må være tekst på maks 600 tegn");
   return errors;
 }
 

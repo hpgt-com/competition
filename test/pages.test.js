@@ -140,6 +140,23 @@ test("forsiden følger fasen, premiene og sponsorene i innstillingene (beslutnin
   assert.doesNotMatch(text(renderHome(DEFAULT_SETTINGS, osloToUtc("2027-10-01T12:00"))), /Premier|Sponsorer/);
 });
 
+test("sponsorene kan lenke til bedriften med en https-adresse etter navnet", async () => {
+  const { renderHome, sponsorList } = await import("../src/pages/home.js");
+  const { osloToUtc } = await import("../src/time.js");
+  const s = mergeSettings({ sponsors: "pgpilot https://pgpilot.app, Klubben, Farlig javascript:alert(1), Gammel http://example.com, https://example.org/side" });
+  assert.deepEqual(sponsorList(s), [
+    { name: "pgpilot", url: "https://pgpilot.app/" },
+    { name: "Klubben", url: "" },
+    { name: "Farlig javascript:alert(1)", url: "" },
+    { name: "Gammel http://example.com", url: "" },
+    { name: "example.org", url: "https://example.org/side" },
+  ]);
+  const out = String(renderHome(s, osloToUtc("2027-10-01T12:00")));
+  assert.ok(out.includes('<a href="https://pgpilot.app/" rel="sponsored noopener">pgpilot</a>'));
+  assert.ok(out.includes("<span>Klubben</span>"));
+  assert.ok(!out.includes('href="javascript') && !out.includes('href="http:'), "bare https blir lenker");
+});
+
 test("reglene sier at styret og sponsorene kan delta, men ikke juryen", () => {
   assert.match(text(renderRules(DEFAULT_SETTINGS)), /Styret, arrangørene og sponsorene kan delta\. Juryen kan ikke delta\./);
 });

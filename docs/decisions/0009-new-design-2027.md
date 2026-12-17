@@ -20,7 +20,8 @@ kjeden med eksempeldata og en testløype.
 - Forsiden (`/`) lages av Workeren fra innstillingene (`src/pages/home.js`): fasen konkurransen er i, kategoriene,
   premiene, hvem som kan delta og sponsorene.
 - Premiene skrives med sponsoren i parentes, og flere premier for samme plass skilles med «+». Sponsorene står i en
-  egen innstilling og vises på forsiden.
+  egen innstilling og vises på forsiden. En sponsor med en https-adresse etter navnet («pgpilot https://pgpilot.app»)
+  blir en lenke til bedriften (`rel="sponsored noopener"`). Andre adresser vises som tekst.
 
 ## Medlemslisten
 Den som sender inn, må være medlem av HPGT i Min idrett. Idrettsforbundets medlems-API er bare for godkjente
