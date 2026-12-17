@@ -22,6 +22,13 @@ person til administrator fra admin, så alt kan styres på ett sted, uten å sve
 - `admins` er ikke med i sikkerhetskopien, så en gjenoppretting kan ikke gi tilbake tilgang som er fjernet. Nullstilling
   til neste år og sletting av personopplysninger rører ikke tabellen.
 
+- Oppdelt tilgang (desember 2026): hver administrator har tilgang til delene av admin eierne har krysset av for
+  (Bidrag, Jury, Kåring, Oppsett, Publisering, Sikkerhetskopi og logg), med ferdige oppsett som «Godkjenner» (bare
+  Bidrag), «Kåringsleder» (bare Kåring) og «Administrator» (alt). Delene står i `src/access.js`. Workeren sjekker delen
+  for hver forespørsel ut fra adressen (`areaFor`), og ukjente adresser krever alle delene, så en ny side aldri blir åpen
+  ved en feil. Menyen viser bare delene personen har tilgang til. De som var administratorer fra før, har alt
+  (migrering 0011). Bakgrunn: styrelederen skal godkjenne bidragene mot KlubbAdmin uten å se resten av admin.
+
 ## Konsekvenser
 - Administratorer legges til og fjernes i appen, uten tilgang til Cloudflare.
 - Appen trenger ingen nøkkel som kan endre Access. Den felles Access-gruppen for HPGT kan ikke endres fra appen.

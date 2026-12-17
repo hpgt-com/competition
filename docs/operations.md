@@ -151,7 +151,8 @@ Access bekrefter bare e-postadressen. Hvem som er administrator, avgjør appen (
 
 - **Eierne** står i hemmeligheten `ADMIN_OWNERS` på hver Worker, kommaseparert. De kan ikke fjernes i admin. Planen
   sier minst to, så en eier kan ta over. Mangler hemmeligheten, svarer admin 503.
-- **Administratorene** legges til og fjernes av eierne under Admin → Brukere og tilgang, og gjelder bare i miljøet de
+- **Administratorene** legges til og fjernes av eierne under Admin → Mer → Brukere og tilgang, med tilgang til de delene
+  av admin de trenger (for eksempel «Godkjenner», som bare ser Bidrag). De gjelder bare i miljøet de
   legges til i.
 
 ```bash

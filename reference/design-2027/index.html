@@ -490,6 +490,69 @@ button.slot:hover{border-color:var(--acc)}
 .przl ol{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}
 .przl li{display:flex;flex-direction:column;gap:4px}.przl li>b{color:#ffd678;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
 .przl li span{display:flex;flex-direction:column}.przl small{color:#b0a6c2}
+
+/* «Mer» nederst i menyen på PC: et kort med ikon, forklaring og pil */
+.anav .chev{display:none}
+@container app (min-width:1100px){
+.anav .it[data-v=mer]{display:grid;grid-template-columns:36px 1fr auto;grid-template-rows:auto auto;column-gap:12px;row-gap:0;align-items:center;margin-top:auto;padding:12px;border:1px solid rgba(240,235,247,.12);border-radius:14px;background:rgba(240,235,247,.05)}
+.anav .it[data-v=mer]:hover{background:rgba(240,235,247,.1)}
+.anav .it[data-v=mer] svg{grid-row:span 2;width:20px;height:20px;padding:8px;border-radius:10px;background:rgba(201,166,255,.16);box-sizing:content-box}
+.anav .it[data-v=mer] .t{grid-column:2;line-height:1.2}
+.anav .it[data-v=mer] .more-l{grid-column:2;margin:0;line-height:1.3}
+.anav .it[data-v=mer] .chev{display:block;grid-column:3;grid-row:1/span 2;font-size:22px;color:#b0a6c2}
+.anav .it[data-v=mer][aria-current=page]{background:rgba(201,166,255,.18);border-color:rgba(201,166,255,.35)}
+.anav .it[data-v=mer][aria-current=page] svg{background:rgba(201,166,255,.28);width:20px;padding:8px}
+}
+/* Takk til sponsorene på storskjermen */
+.scr.thx{align-items:center;justify-content:center;text-align:center;gap:2cqh;background:radial-gradient(120% 80% at 50% 0%,#3a1a55 0%,var(--night) 60%)}
+.scr.thx .brand{color:#cdbfe0;font-size:max(11px,1.4cqi);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.scr.thx h2{font:800 max(28px,min(7cqi,11cqh))/1 "Barlow Condensed",sans-serif;color:#fff}
+.scr.thx .sub{color:#cdbfe0;font-size:max(13px,min(1.9cqi,3.2cqh))}
+.scr.thx .tg{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2cqi;width:100%;max-width:150cqh;margin-top:1cqh}
+.scr.thx .tl{display:flex;flex-direction:column;align-items:center;gap:1.2cqh;min-width:0}
+.scr.thx .lg{background:#fff;border-radius:1.6cqi;width:100%;aspect-ratio:8/3;display:grid;place-items:center;padding:1.4cqi;box-sizing:border-box;box-shadow:0 1cqh 3cqh rgba(0,0,0,.35)}
+.scr.thx .lg svg,.scr.thx .lg img{max-width:100%;max-height:100%;display:block}
+.scr.thx .tl small{color:#cdbfe0;font-size:max(10px,min(1.2cqi,2.2cqh));line-height:1.35}
+.scr.thx .end{color:var(--l);font:800 max(15px,min(2.4cqi,4cqh)) "Barlow Condensed",sans-serif;margin-top:1cqh}
+/* Sponsorene under Admin › Premier */
+.spc{padding:20px 24px;display:flex;flex-direction:column;gap:14px}
+.sph{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.sph .btn{flex:none}
+.spl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.spl li{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,260px) auto auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.spl .lgb{background:#fff;border:1px solid var(--line);border-radius:12px;height:56px;display:grid;place-items:center;padding:6px 10px;box-sizing:border-box}
+.spl .lgb svg,.spl .lgb img{max-width:100%;max-height:100%;display:block}
+.spl .spn{display:flex;flex-direction:column;gap:2px;min-width:0}
+.spl .spn small{color:var(--mut);font-size:13px}
+.spl .spu{gap:4px}
+.spl .spf{position:relative;overflow:hidden;white-space:nowrap}
+.spl .spf input{position:absolute;inset:0;opacity:0;cursor:pointer}
+@container app (max-width:899px){.spl li{grid-template-columns:120px minmax(0,1fr);}.spl .spu{grid-column:1/-1}}
+
+.asbar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:60;border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,.35);max-width:calc(100vw - 24px);display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;padding:10px 18px;background:#2a1747;color:#f0ebf7;font-size:15px}
+.asbar .btn{min-height:40px}
+.acc{display:grid;gap:12px}
+.accu{padding:18px 22px;display:flex;flex-direction:column;gap:12px}
+.acch{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.acch>span:first-child{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.acca{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.pre{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:700;cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--ink);color:var(--bg,#fff)}
+.areas{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.ar{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.ar input{width:20px;height:20px}
+.acc-legend ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.acc-legend li{display:flex;gap:10px;align-items:flex-start}.acc-legend li span{display:flex;flex-direction:column}.acc-legend small{color:var(--mut)}
+.addu{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:12px;align-items:end}
+@media(max-width:700px){.addu{grid-template-columns:1fr}.acca{margin-left:0}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:899px){.asbar{bottom:96px;border-radius:16px}}
+.ar span{display:flex;flex-direction:column}.ar small{color:var(--mut);font-size:13px;line-height:1.35}.ar input{margin-top:2px;flex:none}
+.adesc{margin:0;font-size:15px;color:var(--mut);max-width:70ch}
+.tipw{position:relative;display:inline-flex}
+.tip{position:absolute;left:0;bottom:calc(100% + 8px);z-index:40;width:max-content;max-width:280px;padding:10px 12px;border-radius:12px;background:#1d1030;color:#f0ebf7;font-size:14px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.3);opacity:0;visibility:hidden;transition:opacity .15s;pointer-events:none}
+.tipw:hover .tip,.tipw:focus-within .tip{opacity:1;visibility:visible}
+@media(hover:none){.tip{display:none}}
 </style>
 </head>
 <body>
@@ -553,6 +616,13 @@ const PH=[
 const PRIZES={foto:[['Gavekort 1 500 kr / Sponsor A','Klubbjakke / HPGT','Fotobok med bildet / Sponsor B'],['Gavekort 1 000 kr / Sponsor A','Klubbcaps / HPGT'],['Gavekort 500 kr / Sponsor C']],film:[['Gavekort 1 500 kr / Sponsor B','Klubbjakke / HPGT'],['Gavekort 1 000 kr / Sponsor B'],['Gavekort 500 kr / Sponsor C']],reels:[['Gavekort 1 000 kr / Sponsor C','Klubbjakke / HPGT'],['Gavekort 750 kr / Sponsor C'],['Gavekort 500 kr / Sponsor A']]};
 const prz=(cat,i)=>((S.prizes||PRIZES)[cat]||[])[i]||[];
 const pN=s=>s.split(' / ')[0].trim(),pS=s=>(s.split(' / ')[1]||'').trim(),pTxt=s=>pS(s)?`${pN(s)} (${pS(s)})`:pN(s);
+const allP=()=>CATS.flatMap(c=>[0,1,2].flatMap(i=>prz(c.id,i).map(p=>({p,cat:c.id,i}))));
+const sponsors=()=>{const m=new Map();allP().forEach(({p,cat,i})=>{const s=pS(p);if(!s)return;if(!m.has(s))m.set(s,[]);m.get(s).push(`${pN(p)} · ${CAT[cat].name} ${i+1}. plass`)});return [...m].map(([name,gave])=>({name,gave,...((S.spons||{})[name]||{})}))};
+const LCOL=['#5b2a86','#0f7b6c','#c4472b','#1f5fa8','#a8336b','#7a5a0f'];
+const logoPh=(name,i)=>{const c=LCOL[i%LCOL.length],ini=esc(name.replace(/^Sponsor\s+/,'').slice(0,2).toUpperCase());return `<svg viewBox="0 0 240 90" role="img" aria-label="${esc(name)}"><rect x="6" y="17" width="56" height="56" rx="14" fill="${c}"/><text x="34" y="54" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="26" fill="#fff">${ini}</text><text x="76" y="56" font-family="Barlow,sans-serif" font-weight="800" font-size="26" fill="#1c1230">${esc(name)}</text></svg>`};
+const logo=(s,i)=>s.logo?`<img src="${s.logo}" alt="${esc(s.name)}">`:logoPh(s.name,i);
+const allDone=()=>CATS.every(c=>{const k=S.k[c.id],n=okCat(c.id).length;return !n||(k.ph==='done'&&k.pod>=Math.min(3,n))});
+const thanksScreen=fill=>{const sp=sponsors();return `<div class="scrw${fill?' fill':''}"><div class="scr thx" aria-live="polite"><div class="brand">HPGT · Kåring 2027</div><h2>Takk til sponsorene</h2><p class="sub">Premiene i kveld er gitt av</p><div class="tg" style="--n:${Math.min(4,sp.length)}">${sp.map((s,i)=>`<div class="tl"><div class="lg">${logo(s,i)}</div><small>${s.gave.map(esc).join('<br>')}</small></div>`).join('')}</div><p class="end">Og takk til alle som sendte inn, stemte og var med på kåringen!</p></div></div>`};
 const przMore=(cat,i)=>{const x=prz(cat,i).slice(1).map(pTxt);return x.length?(x.length<=2?'+ '+x.join(' og '):`+ ${x.length} premier til`):''};
 const PTS=[12,10,8,7,6,5,4,3,2,1],TOPN=5,MJ=6,MW=1,MP=3,CODE='870 319';
 const SCENE={
@@ -623,7 +693,7 @@ function shown(cat){
 }
 function next(){
  const cat=S.kcat,k=S.k[cat],K=calc(cat),n=K.es.length;if(!n)return;
- if(k.ph==='done'&&k.pod>=Math.min(3,n))return;
+ if(k.ph==='done'&&k.pod>=Math.min(3,n)){if(allDone()&&!S.thanks){S.hist.push({cat,k:JSON.parse(JSON.stringify(k)),th:true});S.thanks=true;}return;}
  S.hist.push({cat,k:JSON.parse(JSON.stringify(k))});if(S.hist.length>60)S.hist.shift();
  if(S.phase<2)S.phase=2;
  if(k.ph==='ready'){k.ph='join';}
@@ -644,7 +714,7 @@ function next(){
   else{k.ph='done';k.pod=0;k.last=null;}}
  else if(k.ph==='done'){k.pod++;}
 }
-function undo(){for(let i=S.hist.length-1;i>=0;i--)if(S.hist[i].cat===S.kcat){S.k[S.kcat]=S.hist.splice(i,1)[0].k;return true;}return false;}
+function undo(){for(let i=S.hist.length-1;i>=0;i--)if(S.hist[i].cat===S.kcat){const h=S.hist.splice(i,1)[0];S.k[S.kcat]=h.k;if(h.th)S.thanks=false;return true;}return false;}
 function nextLabel(cat){
  const k=S.k[cat],K=calc(cat),n=K.es.length;
  if(!n)return 'Ingen godkjente bidrag';
@@ -655,12 +725,13 @@ function nextLabel(cat){
  if(k.ph==='jury'){if(k.jStep>=n)return 'Gå videre til internett';if(k.jStep===0&&bk(n))return `Jurypoengene utenfor topp ${TOPN} (${bk(n)} bidrag)`;return k.sub===0?`Neste bidrag med juryens begrunnelse (${k.jStep+1}/${n})`:`Vis jurypoengene (${k.jStep+1}/${n})`;}
  if(k.ph==='web'){if(k.wStep===0&&bk(n))return `Poengene fra internett utenfor topp ${TOPN} (${bk(n)} bidrag)`;return k.wStep<n?`Neste poeng fra internett (${k.wStep+1}/${n})`:'Gå videre til salen';}
  if(k.ph==='pub'){if(k.pStep===0&&bk(n))return `Poengene fra salen utenfor topp ${TOPN} (${bk(n)} bidrag)`;return k.pStep<n?`Neste poeng fra salen (${k.pStep+1}/${n})`:'Vis endelig resultat';}
- const mx=Math.min(3,n),p=k.pod;if(p>=mx)return 'Kåringen er ferdig';if(p===mx-1)return 'Vis vinneren';return p===0?`Til pallen: ${mx}. plass`:`Vis ${mx-p}. plass`;
+ const mx=Math.min(3,n),p=k.pod;if(p>=mx)return S.thanks?'Kåringen er ferdig':allDone()?'Takk til sponsorene':'Kåringen er ferdig i '+CAT[cat].name.toLowerCase();if(p===mx-1)return 'Vis vinneren';return p===0?`Til pallen: ${mx}. plass`:`Vis ${mx-p}. plass`;
 }
 const PHN={ready:'Klar',join:'Gjør klar mobilen',show:'Presentasjon',open:'Stemmingen i salen er åpen',jury:'Juryens poeng',web:'Poeng fra internett',pub:'Poeng fra salen',done:'Endelig resultat'};
 function qr(){let r='',x=7;const fp=(i,j)=>{for(const[a,b]of[[0,0],[0,14],[14,0]]){const y=i-a,z=j-b;if(y>=0&&y<7&&z>=0&&z<7)return(y===0||y===6||z===0||z===6||(y>1&&y<5&&z>1&&z<5))?1:2;}return 0;};for(let i=0;i<21;i++)for(let j=0;j<21;j++){x=(x*1103515245+12345)&0x7fffffff;const f=fp(i,j);const on=f===1||(f===0&&(x>>9)%2===1);if(on)r+=`<rect x="${j}" y="${i}" width="1.02" height="1.02"/>`;}return `<svg viewBox="0 0 21 21" aria-label="QR-kode til stemmesiden" role="img" fill="#1c1230">${r}</svg>`;}
 const QR=qr();
 function screen(cat,fill){
+ if(S.thanks)return thanksScreen(fill);
  const k=S.k[cat],{K,rows}=shown(cat),n=K.es.length,c=CAT[cat];
  const head=`<div class="sh"><div><div class="brand">HPGT · Kåring 2027</div><h2>${c.name}</h2></div><div class="meta"><span class="ph">${PHN[k.ph]}</span><span><b>Jury 60 %</b> · <i>Nett 10 %</i> · <u>Salen 30 %</u></span></div></div>`;
  let body='';
@@ -717,7 +788,7 @@ const landing=()=>{
   <a class="btn main big" href="#mine">Kom i gang</a></div></section>
  <section class="sec"><h2>Premier</h2><div class="przl">${CATS.map(c=>`<div><h3>${c.name}</h3><ol>${[0,1,2].map(i=>prz(c.id,i).length?`<li><b>${i+1}. plass</b>${prz(c.id,i).map(s=>`<span>${esc(pTxt(s))}</span>`).join('')}</li>`:'').join('')}</ol></div>`).join('')}</div><p class="hint">Premiene og sponsorene er eksempler.</p></section>
  <section class="sec"><h2>Hvem kan delta</h2><ul class="who">
-  <li><b>Medlemmer av HPGT</b><span>Du må være medlem i Min idrett${S.minMonths?`, innmeldt minst ${S.minMonths} måneder før fristen`:''}.</span></li>
+  <li><b>Medlemmer av HPGT</b><span>Du må være medlem i Min idrett${S.minMonths?`, innmeldt minst ${S.minMonths} måneder før fristen`:''}, og du må selv ha tatt og redigert bildet eller filmen du sender inn.</span></li>
   <li><b>Styret, arrangørene og sponsorene</b><span>Kan delta som alle andre. Den som arrangerer, godkjenner ikke sine egne bidrag, og poengene kan ikke endres av noen.</span></li>
   <li><b>Juryen kan ikke delta</b><span>Jurymedlemmene vurderer bidragene og kan ikke sende inn selv. Publikum stemmer på nett og i salen.</span></li></ul></section>
  <footer class="foot"><span>Harstad Hang- og Paragliderklubb</span><a href="#regler">Regler</a><a href="#regler">Personvern</a><a href="#regler">Meld fra om feil</a><a href="https://hpgt.com/">hpgt.com</a></footer>
@@ -832,6 +903,17 @@ const nbDate=s=>new Date(s).toLocaleDateString('nb-NO',{day:'numeric',month:'lon
 const memState=e=>e.memOk?'manual':!S.members?'none':S.members.some(m=>norm(m)===norm(e.email||mail(e.by)))?(okSince(e)?'match':'recent'):'miss';
 const autoOk=()=>{let n=0;S.E.forEach(e=>{if(e.st==='wait'&&memState(e)==='match'){e.st='ok';e.pub=true;e.auto=true;n++}});return n;};
 const memChip=e=>{const s=memState(e);return s==='match'?`<span class="st ok">✓ Medlem: e-posten er i medlemslisten${e.auto?', godkjent automatisk':''}</span>`:s==='manual'?`<span class="st ok">✓ Medlem (bekreftet for hånd)</span>`:s==='recent'?`<span class="st wait">! Medlem siden ${nbDate(since(e))}, under ${S.minMonths} mnd før fristen</span>`:s==='miss'?`<span class="st wait">! E-posten ${esc(e.email||mail(e.by))} er ikke i medlemslisten</span>`:`<span class="st wait">Medlemskap ikke sjekket</span>`;};
+const AREAS=[['bidrag','Bidrag','Se bidragene og godkjenne eller avvise dem','inbox'],['jury','Jury','Jurygruppene, påminnelser og vurderingene','jury'],['karing','Kåring','Fjernkontrollen og storskjermen','trophy'],['oppsett','Oppsett','Innstillinger, premier, kontakter og medlemsliste','sliders'],['publiser','Publisering','Legge ut bidrag og resultater på hpgt.com','globe'],['data','Sikkerhetskopi og logg','Laste ned alt, starte nytt år og lese loggen','box']];
+const ALL=AREAS.map(a=>a[0]);
+const PRESETS=[['Godkjenner',['bidrag'],'Ser bidragene og godkjenner eller avviser dem. Ser navn og e-post til innsenderne for å sjekke medlemskapet. Ingenting annet i admin.'],['Kåringsleder',['karing'],'Styrer kåringen med fjernkontrollen og åpner storskjermen. Ser ikke bidragene som venter, og ingen e-postadresser.'],['Administrator',ALL,'Alt i admin: bidrag, jury, kåring, oppsett, publisering, sikkerhetskopi og logg. Kan ikke endre hvem som har tilgang.']];
+const areaDesc=u=>{const p=PRESETS.find(([n])=>n===preset(u));return p?p[2]:u.areas.length?'Har tilgang til: '+AREAS.filter(a=>u.areas.includes(a[0])).map(a=>a[1]).join(', ')+'.':'Kan logge inn, men ser ingenting i admin.'};
+const USERS0=[{email:'eier@eksempel.no',owner:true},{email:'arrangor@eksempel.no',areas:ALL.slice()},{email:'styreleder@eksempel.no',areas:['bidrag']}];
+const users=()=>S.users||(S.users=JSON.parse(JSON.stringify(USERS0)));
+const me=()=>S.as?users().find(u=>u.email===S.as):null;
+const can=a=>{const u=me();return !u||u.owner||u.areas.includes(a)};
+const VAREA={admin:'oppsett','admin-bidrag':'bidrag','admin-jury':'jury','admin-karing':'karing',skjerm:'karing','admin-publiser':'publiser','admin-mer':'*','admin-premier':'oppsett','admin-medlemmer':'oppsett','admin-tilgang':'owner'};
+const canV=v=>{const a=VAREA[v];if(!a||!S.as)return true;if(a==='owner')return false;if(a==='*')return can('oppsett')||can('data');return can(a)};
+const preset=u=>{const p=PRESETS.find(([,a])=>a.length===u.areas.length&&a.every(x=>u.areas.includes(x)));return p?p[0]:u.areas.length?'Egendefinert':'Ingen tilgang'};
 const waitN=()=>S.E.filter(e=>e.st==='wait').length;
 const ANAV=[
  {v:'admin',t:'Oversikt',i:'home'},
@@ -841,9 +923,12 @@ const ANAV=[
  {g:'4 · ETTERPÅ'},{v:'admin-publiser',t:'Publiser',i:'globe',long:'Publiser på hpgt.com',hideMobile:true},
  {v:'admin-mer',t:'Mer',i:'more',more:'Oppsett, tilgang, logg',key:'mer'}
 ];
-const adminShell=(cur,main)=>`<div class="adm"><nav class="anav" aria-label="Arrangør"><div class="brand"><a class="logo" href="#start"><span>HPGT</span><span>Arrangør</span></a></div><div class="list">
- ${ANAV.map(x=>x.g?`<span class="grp-t">${x.g}</span>`:`<a class="it" href="#${x.v}" ${x.key?'data-v="mer"':''} ${x.hideMobile?'data-hm':''} ${cur===x.v?'aria-current="page"':''}>${ic(x.i)}${x.long?`<span class="t s1">${x.t}</span><span class="t s2">${x.long}</span>`:`<span class="t">${x.t}</span>`}${x.cnt&&x.cnt()?`<span class="cnt">${x.cnt()}</span>`:''}${x.more?`<span class="more-l">${x.more}</span>`:''}</a>${x.subs?x.subs.map(([h,s])=>`<a class="sub" href="#${h}">${s}</a>`).join(''):''}`).join('')}
- </div></nav><main class="amain">${main}</main></div>`;
+const adminShell=(cur,main)=>{const nav=ANAV.filter((x,i)=>x.g?ANAV.slice(i+1).find(y=>y.g||canV(y.v))&&!ANAV.slice(i+1).find(y=>y.g||canV(y.v)).g:canV(x.v));
+ if(!canV(cur))main=`<div class="ah"><div><h1>Ingen tilgang</h1></div></div><section class="card" style="padding:22px 24px"><p style="font-size:17px">Du har ikke tilgang til denne delen av admin. Be en av eierne om tilgang under Mer › Brukere og tilgang.</p></section>`;
+ const as=me();
+ return `${as?`<div class="asbar" role="status"><span>Du ser admin som <b>${esc(as.email)}</b> (${esc(preset(as))})</span><button type="button" class="btn" data-act="asoff">Tilbake til eier</button></div>`:''}<div class="adm"><nav class="anav" aria-label="Arrangør"><div class="brand"><a class="logo" href="#start"><span>HPGT</span><span>Arrangør</span></a></div><div class="list">
+ ${nav.map(x=>x.g?`<span class="grp-t">${x.g}</span>`:`<a class="it" href="#${x.v}" ${x.key?'data-v="mer"':''} ${x.hideMobile?'data-hm':''} ${cur===x.v?'aria-current="page"':''}>${ic(x.i)}${x.long?`<span class="t s1">${x.t}</span><span class="t s2">${x.long}</span>`:`<span class="t">${x.t}</span>`}${x.cnt&&x.cnt()?`<span class="cnt">${x.cnt()}</span>`:''}${x.more?`<span class="more-l">${x.more}</span><span class="chev" aria-hidden="true">›</span>`:''}</a>${x.subs?x.subs.map(([h,s])=>`<a class="sub" href="#${h}">${s}</a>`).join(''):''}`).join('')}
+ </div></nav><main class="amain">${main}</main></div>`};
 const juryLeft=()=>CATS.reduce((a,k)=>a+okCat(k.id).filter(e=>rawSum(e)==null||!e.why.trim()).length,0);
 const nextStep=()=>{
  const w=waitN(),p=S.phase;
@@ -855,7 +940,7 @@ const nextStep=()=>{
 const aOverview=()=>{
  const p=S.phase,nx=nextStep(),w=waitN(),tot=S.E.filter(e=>e.st!=='gone').length;
  const todo=[
-  [[1,'Innstillinger og frister','Endre','admin-mer'],[!!S.members,S.members?'Medlemslisten er lastet opp':'Last opp medlemslisten fra KlubbAdmin',S.members?'Se':'Gjør nå','admin-medlemmer'],[1,'Juryen er satt opp','Se jury','admin-jury'],[!w,w?`Godkjenn ${w} bidrag`:'Alle bidrag er behandlet',w?'Gjør nå':'Se','admin-bidrag']],
+  [[1,'Innstillinger og frister','Endre','admin-mer'],[!!S.members,S.members?'Medlemslisten er lastet opp':'Last opp medlemslisten fra KlubbAdmin',S.members?'Se':'Gjør nå','admin-medlemmer','oppsett'],[1,'Juryen er satt opp','Se jury','admin-jury'],[!w,w?`Godkjenn ${w} bidrag`:'Alle bidrag er behandlet',w?'Gjør nå':'Se','admin-bidrag']],
   [[!w,'Alle bidrag behandlet','Se','admin-bidrag'],[S.delivered,S.delivered?'Juryen har levert':`Juryen mangler ${juryLeft()} vurderinger`,'Se jury','admin-jury'],[0,'Test storskjermen på projektoren','Åpne','skjerm']],
   [[S.delivered,'Juryens poeng er levert','Se','admin-jury'],...CATS.map(c=>[S.k[c.id].ph==='done',`Kår ${c.name.toLowerCase()}`,S.k[c.id].ph==='done'?'Ferdig':'Start','admin-karing'])],
   [[1,'Alle kategorier kåret','Se','resultater'],[S.published,'Publisert på hpgt.com','Se','admin-publiser'],[0,'Ta sikkerhetskopi','Åpne','admin-mer']]
@@ -874,7 +959,7 @@ const aEntries=()=>{
  const list=S.E.filter(q=>q.st===S.qtab);
  return adminShell('admin-bidrag',`<div class="ah"><div><span class="k">1 · INNSENDING</span><h1>Bidrag</h1></div></div>
  <div class="seg" role="tablist" aria-label="Status">${tabs.map(([k,t])=>`<button type="button" role="tab" aria-selected="${S.qtab===k}" data-act="qtab" data-k="${k}">${t} (${S.E.filter(q=>q.st===k).length})</button>`).join('')}</div>
- ${list.length?`<div class="ecards">${list.map(q=>`<article class="card ec">${tb(q)}<div class="b"><span class="k">${CAT[q.cat].name.toUpperCase()} · ${esc(q.by)}${q.mine?' · NY':''}</span><h3>${esc(q.title)}</h3><span class="chk-ok">${esc(q.check)}</span>${memChip(q)}${q.st==='wait'&&!['match','manual'].includes(memState(q))?`<span class="hint" style="font-size:14px">Slå opp ${esc(q.by)} i Min idrett, eller ${S.members?'':`<a href="#admin-medlemmer">last opp medlemslisten</a>`}${S.members?'':' '}${S.members?'bekreft for hånd':'.'}</span><button type="button" class="link" data-act="memok" data-id="${q.id}" style="align-self:flex-start;min-height:36px">Bekreft medlemskap og godkjenn</button>`:''}${q.st==='ok'&&q.pub?`<span class="hint" style="font-size:14px">${ic('globe')} Lagt ut på hpgt.com</span>`:''}
+ ${list.length?`<div class="ecards">${list.map(q=>`<article class="card ec">${tb(q)}<div class="b"><span class="k">${CAT[q.cat].name.toUpperCase()} · ${esc(q.by)}${q.mine?' · NY':''}</span><h3>${esc(q.title)}</h3><span class="chk-ok">${esc(q.check)}</span>${memChip(q)}${q.st==='wait'&&!['match','manual'].includes(memState(q))?`<span class="hint" style="font-size:14px">Slå opp ${esc(q.by)} i Min idrett${!can('oppsett')?' (KlubbAdmin)':S.members?', eller bekreft for hånd':`, eller <a href="#admin-medlemmer">last opp medlemslisten</a> .`}</span><button type="button" class="link" data-act="memok" data-id="${q.id}" style="align-self:flex-start;min-height:36px">Bekreft medlemskap og godkjenn</button>`:''}${q.st==='ok'&&q.pub?`<span class="hint" style="font-size:14px">${ic('globe')} Lagt ut på hpgt.com</span>`:''}
  ${q.st==='bad'&&q.rej?`<span class="st bad">Avvist: ${esc(q.rej)}</span>`:''}
  ${S.reject===q.id?`<label class="f">Begrunnelse til deltakeren<textarea id="why">Bildet er for lite. Send inn i full oppløsning.</textarea></label><div class="two"><button type="button" class="btn main" data-act="rejectok" data-id="${q.id}">Avvis</button><button type="button" class="btn" data-act="rejectno">Avbryt</button></div>`
  :q.st==='wait'?`<div class="two"><button type="button" class="btn main" data-act="approve" data-id="${q.id}">Godkjenn</button><button type="button" class="btn" data-act="reject" data-id="${q.id}">Avvis …</button></div>`
@@ -886,13 +971,13 @@ const aJury=()=>adminShell('admin-jury',`<div class="ah"><div><span class="k">2 
  <section class="card"><h2>Juryen</h2><ul>${['Anne','Ole','Siri'].map(x=>`<li><span>${x}</span><span class="hint">Logget inn med Google</span></li>`).join('')}</ul><p class="hint" style="font-size:15px">Jurymedlemmene kan ikke delta i konkurransen.</p><button type="button" class="btn" data-act="toast" data-m="I appen: legg til et jurymedlem med e-post">Legg til medlem</button></section></div>
  <p class="hint">Juryen logger inn med Google eller en lenke på e-post. Poengene låses når juryen leverer, og ingen kan endre dem etterpå.</p>`);
 const aShow=()=>{
- const cat=S.kcat,k=S.k[cat],n=okCat(cat).length,fin=k.ph==='done'&&k.pod>=Math.min(3,n);
+ const cat=S.kcat,k=S.k[cat],n=okCat(cat).length,fin=k.ph==='done'&&k.pod>=Math.min(3,n)&&(S.thanks||!allDone()),thx=k.ph==='done'&&k.pod>=Math.min(3,n)&&!fin;
  const total=okCat(cat).reduce((a,e)=>a+(S.sal[e.id]||0),0);
  return adminShell('admin-karing',`<div class="ah"><div><span class="k">3 · KÅRING</span><h1>Kåring</h1></div><a class="btn" href="#skjerm" style="margin-left:auto">Åpne storskjermen ↗</a></div>
  <div class="kg"><section class="ctl night"><div class="seg" role="tablist" aria-label="Kategori">${CATS.map(c=>`<button type="button" role="tab" aria-selected="${cat===c.id}" data-act="kcat" data-c="${c.id}">${c.name}${S.k[c.id].ph==='done'?' ✓':''}</button>`).join('')}</div>
  <div class="now"><div class="r"><span class="pill" style="background:${k.ph==='jury'?'#3fe0c5':k.ph==='pub'||k.ph==='open'?'#ff8a6e':'#c9b6ff'};color:#1c1230">${PHN[k.ph]}</span></div>
  <span style="color:#b0a6c2;font-size:14px">Neste klikk</span><b class="d">${esc(nextLabel(cat))}</b></div>
- <button type="button" class="go" data-act="knext" ${fin||!n?'disabled':''}><b>${fin?'Kåringen er ferdig':'Neste'}</b><span style="font-size:14px;font-weight:600">${fin?'Vinnerne står på pallen':'Neste steg på storskjermen'}</span></button>
+ <button type="button" class="go" data-act="knext" ${fin||!n?'disabled':''}><b>${fin?'Kåringen er ferdig':thx?'Takk til sponsorene':'Neste'}</b><span style="font-size:14px;font-weight:600">${fin?(S.thanks?'Sponsorene vises på storskjermen':'Vinnerne står på pallen'):thx?'Alle premiene er delt ut. Vis sponsorene med logo':'Neste steg på storskjermen'}</span></button>
  <div class="two"><button type="button" class="btn" data-act="kundo" ${S.hist.some(h=>h.cat===cat)?'':'disabled'}>Angre siste steg</button><a class="btn" href="#stem-sal">Stem i salen ↗</a></div>
  <div class="meta"><span>Salen: <b style="color:var(--p)">${total}</b> stemmer</span><span>Kode: <b>${CODE}</b></span></div>
  <details style="border-top:1px solid rgba(240,235,247,.12);padding-top:12px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">Oppsett: formel, topp 5, reserve, premier</summary><p style="color:#cdbfe0;font-size:15px;padding-top:8px">Som i dag: plasspoeng 12, 10, 8, 7 … ganget med vektene (jury ×6, nett ×1, salen ×3). Bidragene utenfor topp 5 får poengene samlet i ett klikk, og topp 5 én og én, fra lavest til høyest. Juryens begrunnelse vises før hvert jurypoeng. Reservestemmer for hånd og premier ligger her.</p></details>
@@ -900,7 +985,17 @@ const aShow=()=>{
  <section aria-label="Storskjermen"><p class="hint" style="margin-bottom:8px">Storskjermen nå</p><div class="prev">${screen(cat)}</div></section></div>`);
 };
 const aMore=()=>adminShell('admin-mer',`<div class="ah"><div><h1>Mer</h1></div></div>
- <div class="mer">${[['sliders','Innstillinger','Frister, kategorier, vekter og premier'],['key','Brukere og tilgang','Administratorer og jurygrupper'],['mail','Kontakter','Jury og sponsorer'],['star','Premier','Premiene for hver plass i hver kategori','admin-premier'],['jury','Medlemsliste','Fra KlubbAdmin, for å sjekke at innsenderne er medlemmer','admin-medlemmer'],['box','Sikkerhetskopi og nytt år','Last ned alt, og slett persondata'],['list','Logg','Alt som er endret, og av hvem']].map(([i,t,s,h])=>h?`<a class="mbtn" href="#${h}">${ic(i)}<span><b>${t}</b><small>${s}</small></span></a>`:`<button type="button" data-act="toast" data-m="${t}: samme innhold som i dag, i den nye stilen">${ic(i)}<span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>`);
+ <div class="mer">${[['sliders','Innstillinger','Frister, kategorier, vekter og premier',null,'oppsett'],['key','Brukere og tilgang','Hvem som har tilgang til hva','admin-tilgang','owner'],['mail','Kontakter','Jury og sponsorer',null,'oppsett'],['star','Premier','Premiene for hver plass i hver kategori','admin-premier','oppsett'],['jury','Medlemsliste','Fra KlubbAdmin, for å sjekke at innsenderne er medlemmer','admin-medlemmer'],['box','Sikkerhetskopi og nytt år','Last ned alt, og slett persondata',null,'data'],['list','Logg','Alt som er endret, og av hvem',null,'data']].filter(x=>x[4]==='owner'?!S.as:can(x[4])).map(([i,t,s,h])=>h?`<a class="mbtn" href="#${h}">${ic(i)}<span><b>${t}</b><small>${s}</small></span></a>`:`<button type="button" data-act="toast" data-m="${t}: samme innhold som i dag, i den nye stilen">${ic(i)}<span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>`);
+const aAccess=()=>{const U=users();return adminShell('admin-tilgang',`<div class="ah"><div><span class="k"><a href="#admin-mer" style="color:inherit">Mer</a> ›</span><h1>Brukere og tilgang</h1></div></div>
+ <p class="hint" style="font-size:16px;max-width:70ch">Hver person får tilgang til de delene av admin de trenger. De logger inn på /admin med en engangskode til e-posten sin og ser bare sine deler i menyen. Tilgangen gjelder bare i miljøet den er gitt i, og alle endringer logges. Juryen logger inn på /jury og legges inn under Jury, ikke her.</p>
+ <section class="card acc-legend" style="padding:18px 22px"><h2 class="d" style="font-size:22px;margin-bottom:8px">Delene av admin</h2><ul>${AREAS.map(([k,t,s,i])=>`<li>${ic(i)}<span><b>${t}</b><small>${s}</small></span></li>`).join('')}<li>${ic('key')}<span><b>Brukere og tilgang</b><small>Bare eierne. Eierne står i oppsettet til appen og kan ikke fjernes her.</small></span></li></ul></section>
+ <div class="acc">${U.map((u,ix)=>u.owner?`<section class="card accu"><div class="acch"><span><b>${esc(u.email)}</b><small class="hint">Eier · alt, også tilgangen</small></span></div></section>`:`<section class="card accu" data-u="${ix}"><div class="acch"><span><b>${esc(u.email)}</b><small class="hint">${esc(preset(u))}</small></span><span class="acca"><button type="button" class="btn" data-act="asuser" data-u="${ix}">Se admin som denne</button><button type="button" class="btn" data-act="urem" data-u="${ix}">Fjern</button></span></div>
+  <div class="pre"><span class="hint">Ferdige oppsett:</span>${PRESETS.map(([n,,d],pi)=>`<span class="tipw"><button type="button" class="pill" data-act="upre" data-u="${ix}" data-p="${pi}" aria-pressed="${preset(u)===n}" aria-describedby="tp${ix}-${pi}">${n}</button><span class="tip" role="tooltip" id="tp${ix}-${pi}">${d}</span></span>`).join('')}</div>
+  <p class="adesc">${esc(areaDesc(u))}</p>
+  <fieldset class="areas"><legend class="sr">Tilgang for ${esc(u.email)}</legend>${AREAS.map(([k,t,s])=>`<label class="ar"><input type="checkbox" data-ua="${ix}:${k}" ${u.areas.includes(k)?'checked':''}><span><b>${t}</b><small>${s}</small></span></label>`).join('')}</fieldset></section>`).join('')}</div>
+ <section class="card" style="padding:18px 22px;display:flex;flex-direction:column;gap:12px"><h2 class="d" style="font-size:22px">Gi en ny person tilgang</h2>
+  <div class="addu"><label class="f">E-postadresse<input type="email" id="uMail" autocomplete="off" placeholder="navn@eksempel.no"></label><label class="f">Tilgang<select id="uPre" aria-describedby="uPreD">${PRESETS.map(([n],pi)=>`<option value="${pi}">${n}</option>`).join('')}</select></label><button type="button" class="btn main" data-act="uadd">Gi tilgang</button></div>
+  <small class="hint" id="uPreD">${PRESETS.map(([n,,d])=>`<b>${n}:</b> ${d}`).join('<br>')}<br>Du kan justere delene etterpå. Personen får ingen e-post fra appen. Si fra selv at de kan logge inn.</small></section>`)};
 const aMembers=()=>{const ent=S.E.filter(e=>e.st!=='gone'),miss=ent.filter(e=>['miss','recent'].includes(memState(e)));return adminShell('admin-mer',`<div class="ah"><div><span class="k"><a href="#admin-mer" style="color:inherit">Mer</a> ›</span><h1>Medlemsliste</h1></div></div>
  <section class="card" style="padding:22px 24px;display:flex;flex-direction:column;gap:14px"><h2 class="d" style="font-size:28px">${S.members?`${S.members.length} medlemmer, lastet opp ${esc(S.memDate||'i dag')}`:'Ingen medlemsliste ennå'}</h2>
  <p class="hint" style="font-size:16px">Eksporter medlemmene fra KlubbAdmin til Excel med feltene <b>Fornavn</b>, <b>Etternavn</b>, <b>E-post</b> og <b>innmeldingsdato</b>, og last opp filen her. Bidrag fra en e-postadresse i listen godkjennes automatisk. Er e-posten ikke i listen, eller er innsenderen meldt inn for kort tid før fristen, havner bidraget under Bidrag › Venter, og arrangøren slår opp innsenderen i Min idrett og godkjenner for hånd. Listen lastes opp ved starten av sesongen. Den som melder seg inn senere, godkjennes for hånd, eller du kan laste opp en oppdatert liste.</p>
@@ -910,9 +1005,12 @@ const aMembers=()=>{const ent=S.E.filter(e=>e.st!=='gone'),miss=ent.filter(e=>['
  ${S.members?`<section class="card todo"><h2>Innsenderne</h2><ul>${[...new Set(ent.map(e=>e.by))].map(n=>{const e=ent.find(x=>x.by===n),s=memState(e);return `<li><span class="c ${s==='miss'||s==='recent'?'n':'y'}">${s==='miss'||s==='recent'?'':'✓'}</span><span>${esc(n)}<br><small class="hint">${esc(e.email||mail(e.by))}</small></span><span class="hint" style="margin-left:auto">${s==='match'?'I listen':s==='manual'?'Bekreftet for hånd':s==='recent'?'Meldt inn '+nbDate(since(e)):'Ikke i listen'}</span></li>`}).join('')}</ul></section>`:''}
  <p class="samp">${miss.length?`${miss.length} bidrag er fra innsendere som ikke er i listen. De vises med oransje merke under Bidrag.`:'I prototypen leses ikke filen. Eksempellisten viser hvordan det ser ut.'}</p>`);};
 
-const aPrizes=()=>adminShell('admin-mer',`<div class="ah"><div><span class="k"><a href="#admin-mer" style="color:inherit">Mer</a> ›</span><h1>Premier</h1></div></div>
+const aPrizes=()=>{const sp=sponsors();return adminShell('admin-mer',`<div class="ah"><div><span class="k"><a href="#admin-mer" style="color:inherit">Mer</a> ›</span><h1>Premier</h1></div></div>
  <p class="hint" style="font-size:16px">Én premie per linje, med sponsoren etter en skråstrek: <b>Gavekort 1 500 kr / Sponsor A</b>. Den første er hovedpremien: den vises stort på pallen. De andre vises under den. Sponsoren står i parentes bak premien overalt. Sponsorene her er eksempler.</p>
- <div class="ecards">${CATS.map(c=>`<section class="card" style="padding:18px 20px;display:flex;flex-direction:column;gap:12px"><h2 class="d" style="font-size:24px">${c.name}</h2>${[0,1,2].map(i=>`<label class="f">${i+1}. plass<textarea rows="3" data-prz="${c.id}:${i}">${esc(prz(c.id,i).join('\n'))}</textarea></label>`).join('')}</section>`).join('')}</div>`);
+ <div class="ecards">${CATS.map(c=>`<section class="card" style="padding:18px 20px;display:flex;flex-direction:column;gap:12px"><h2 class="d" style="font-size:24px">${c.name}</h2>${[0,1,2].map(i=>`<label class="f">${i+1}. plass<textarea rows="3" data-prz="${c.id}:${i}">${esc(prz(c.id,i).join('\n'))}</textarea></label>`).join('')}</section>`).join('')}</div>
+ <section class="card spc"><div class="sph"><div><h2 class="d" style="font-size:28px">Sponsorene</h2><p class="hint" style="font-size:15px">Hentes fra premiene over. Last opp logoen og legg inn lenken. Sponsorene vises med logo på storskjermen i «Takk til sponsorene», etter at vinneren i siste kategori er kåret.</p></div><a class="btn" href="#skjerm" data-act="thxpreview">Se skjermen ↗</a></div>
+ ${sp.length?`<ul class="spl">${sp.map((s,i)=>`<li><span class="lgb">${logo(s,i)}</span><span class="spn"><b>${esc(s.name)}</b><small>${s.gave.map(esc).join(' · ')}</small></span><label class="f spu">Lenke<input type="url" inputmode="url" placeholder="https://firma.no" data-spu="${esc(s.name)}" value="${esc(s.url||'')}"></label><label class="btn spf">${s.logo?'Bytt logo':'Last opp logo'}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-spl="${esc(s.name)}" aria-label="Logo for ${esc(s.name)}"></label>${s.logo?'':'<span class="st wait">Mangler logo</span>'}</li>`).join('')}</ul>`:'<p class="hint">Ingen premier har sponsor ennå. Skriv sponsoren etter en skråstrek i premiene over.</p>'}
+ <p class="hint">Logoen bør være PNG eller SVG med gjennomsiktig bakgrunn. I prototypen lagres den bare i nettleseren din. Navnene og logoene her er eksempler.</p></section>`);};
 const aPub=()=>{const d=CATS.filter(c=>S.k[c.id].ph==='done');const pub=S.E.filter(e=>e.st==='ok'&&e.pub);return adminShell('admin-publiser',`<div class="ah"><div><span class="k">4 · ETTERPÅ</span><h1>Publiser på hpgt.com</h1></div></div>
  <section class="card" style="padding:22px 24px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline"><h2 class="d" style="font-size:28px">Underveis: ${pub.length} bidrag lagt ut</h2><span class="st ok">✓ Automatisk ved godkjenning</span></div>
  <p class="hint" style="font-size:16px">Hvert godkjente bidrag legges ut på hpgt.com med tittel, navn og lenke, slik dere har gjort før. Avviser du et bidrag senere, fjernes det derfra.</p>
@@ -934,7 +1032,7 @@ const TOUR=()=>[
 function tourHtml(){const t=TOUR(),cur=t.findIndex(x=>!x[2]),dn=t.filter(x=>x[2]).length;
  if(!S.tourOpen){const c=t[cur];return `<div class="tmin"><span><b>Testløype ${dn}/${t.length}</b>${c?`<br><a href="#${c[1]}">${cur+1}. ${c[0]}</a>`:'<br>Hele kjeden er testet'}</span><button type="button" data-act="tourOpen">Vis alle</button></div>`;}
  return `<h2>Testløype<button type="button" data-act="tourOpen">Skjul</button></h2><ol>${t.map(([l,h,d],i)=>`<li class="${d?'y':''}${i===cur?' cur':''}"><span class="c">${d?'✓':i+1}</span><span>${l}<small><a href="#${h}">Gå hit</a></small></span></li>`).join('')}</ol><p>Alt skjer i nettleseren din. Ingen filer lastes opp. «Nullstill» øverst starter på nytt.</p>`;}
-const VIEWS={start:landing,slik:landing,regler:landing,'logg-inn':login,'sjekk-epost':sent,mine,jury,'stem-nett':stemNett,'stem-sal':stemSal,resultater:results,skjerm,admin:aOverview,'admin-bidrag':aEntries,'admin-jury':aJury,'admin-karing':aShow,'admin-mer':aMore,'admin-premier':aPrizes,'admin-publiser':aPub,'admin-medlemmer':aMembers};
+const VIEWS={start:landing,slik:landing,regler:landing,'logg-inn':login,'sjekk-epost':sent,mine,jury,'stem-nett':stemNett,'stem-sal':stemSal,resultater:results,skjerm,admin:aOverview,'admin-bidrag':aEntries,'admin-jury':aJury,'admin-karing':aShow,'admin-mer':aMore,'admin-premier':aPrizes,'admin-publiser':aPub,'admin-medlemmer':aMembers,'admin-tilgang':aAccess};
 let route='start';
 function barH(){const b=document.querySelector('.pbar');if(b)document.documentElement.style.setProperty('--barh',b.offsetHeight+'px')}
 addEventListener('resize',barH);
@@ -966,6 +1064,10 @@ function bindDyn(){
   d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over')});d.addEventListener('dragleave',()=>d.classList.remove('over'));
   d.addEventListener('drop',e=>{e.preventDefault();const x=e.dataTransfer.files[0];if(x)setFile(x)});}
  document.querySelectorAll('[data-prz]').forEach(t=>t.addEventListener('input',()=>{const [c,i]=t.dataset.prz.split(':');S.prizes=S.prizes||JSON.parse(JSON.stringify(PRIZES));S.prizes[c][+i]=t.value.split('\n').map(s=>s.trim()).filter(Boolean);save()}));
+ document.querySelectorAll('[data-prz]').forEach(t=>t.addEventListener('change',()=>render(true)));
+ document.querySelectorAll('[data-ua]').forEach(t=>t.addEventListener('change',()=>{const [i,k]=t.dataset.ua.split(':'),u=users()[+i];u.areas=t.checked?ALL.filter(x=>x===k||u.areas.includes(x)):u.areas.filter(x=>x!==k);save();render(true);toast('Tilgangen er lagret og logget.')}));
+ document.querySelectorAll('[data-spu]').forEach(t=>t.addEventListener('change',()=>{S.spons=S.spons||{};const n=t.dataset.spu;S.spons[n]={...(S.spons[n]||{}),url:t.value.trim()};save()}));
+ document.querySelectorAll('[data-spl]').forEach(t=>t.addEventListener('change',()=>{const f=t.files[0];if(!f)return;if(f.size>1e6){toast('Logoen kan være opptil 1 MB');return}const r=new FileReader();r.onload=()=>{S.spons=S.spons||{};const n=t.dataset.spl;S.spons[n]={...(S.spons[n]||{}),logo:r.result};save();render(true);toast(`Logoen til ${n} er lagt inn`)};r.readAsDataURL(f)}));
  const mm=$('#minM');if(mm)mm.addEventListener('change',()=>{S.minMonths=Math.max(0,Math.min(24,parseInt(mm.value,10)||0));if(S.members)autoOk();render(true)});
  const mi=$('#memIn');if(mi)mi.addEventListener('change',()=>{if(mi.files[0]){S.members=MEMBERS.map(mail).concat([S.email||'kari.testesen@eksempel.no']);S.memDate=new Date().toLocaleDateString('nb-NO');autoOk();render(true);toast(`${mi.files[0].name}: ${S.members.length} medlemmer (eksempel, filen leses ikke i prototypen)`)}});
  const lf=$('#lf');if(lf)lf.addEventListener('submit',e=>{e.preventDefault();S.email=$('#lEmail').value;S.pending=$('#lName').value||'Kari Testesen';go('sjekk-epost')});
@@ -1017,6 +1119,11 @@ document.addEventListener('click',e=>{
  else if(a==='approve'){E.st='ok';E.pub=true;render(true);toast('Godkjent. Bidraget går til juryen og legges ut på hpgt.com.')}
  else if(a==='memok'){E.memOk=true;E.st='ok';E.pub=true;render(true);toast('Medlemskapet er bekreftet. Bidraget er godkjent og lagt ut på hpgt.com.')}
  else if(a==='memdemo'){S.members=MEMBERS.map(mail).concat([S.email||'kari.testesen@eksempel.no']);S.memDate=new Date().toLocaleDateString('nb-NO');const n=autoOk();render(true);toast(`Medlemslisten er lastet opp: ${MEMBERS.length} medlemmer.${n?` ${n} bidrag ble godkjent automatisk.`:''}`)}
+ else if(a==='asuser'){const t=b;S.as=users()[+t.dataset.u].email;save();location.hash=can('oppsett')?'admin':(AREAS.map(x=>x[0]).filter(can).map(k=>({bidrag:'admin-bidrag',jury:'admin-jury',karing:'admin-karing',oppsett:'admin',publiser:'admin-publiser',data:'admin-mer'})[k])[0]||'admin');render(true)}
+ else if(a==='asoff'){S.as=null;save();location.hash='admin-tilgang';render(true)}
+ else if(a==='upre'){const t=b;users()[+t.dataset.u].areas=PRESETS[+t.dataset.p][1].slice();save();render(true);toast('Tilgangen er lagret og logget.')}
+ else if(a==='urem'){const t=b;users().splice(+t.dataset.u,1);save();render(true);toast('Tilgangen er fjernet og logget.')}
+ else if(a==='uadd'){const m=($('#uMail').value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){toast('Skriv en gyldig e-postadresse');return}if(users().some(u=>u.email===m)){toast('Adressen har allerede tilgang');return}users().push({email:m,areas:PRESETS[+$('#uPre').value][1].slice()});save();render(true);toast('Tilgangen er gitt og logget.')}
  else if(a==='memdel'){S.members=null;render(true);toast('Medlemslisten er slettet.')}
  else if(a==='reject'){S.reject=id;render(true);const t=$('#why');t&&t.focus()}
  else if(a==='rejectno'){S.reject=null;render(true)}

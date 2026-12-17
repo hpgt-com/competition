@@ -46,7 +46,7 @@ export function renderAdminEntries(admin, entries, msg, info, members = null, vi
      <label class="f">Begrunnelse ved avvisning<textarea name="reason" rows="3" maxlength="1000"></textarea></label>
      <button type="submit" class="btn main" name="decision" value="reject">Avvis</button></details>`;
   return adminPage("/admin/bidrag", html`
-  <p class="hint">${members?.count ? html`Medlemslisten har ${members.count} medlemmer. Bidrag fra dem godkjennes automatisk.` : html`Ingen medlemsliste ennå. <a href="/admin/medlemmer">Last opp medlemslisten</a>, så godkjennes bidrag fra medlemmer automatisk.`} Innlogget som ${admin.email}.</p>
+  <p class="hint">${!(info?.nav?.areas ?? ["oppsett"]).includes("oppsett") && !members?.count ? html`Sjekk at innsenderen er medlem i KlubbAdmin i Min idrett før du godkjenner.` : members?.count ? html`Medlemslisten har ${members.count} medlemmer. Bidrag fra dem godkjennes automatisk.` : html`Ingen medlemsliste ennå. <a href="/admin/medlemmer">Last opp medlemslisten</a>, så godkjennes bidrag fra medlemmer automatisk.`} Innlogget som ${admin.email}.</p>
   <nav class="seg" aria-label="Status">${ENTRY_TABS.map(([k, , t]) => html`<a href="/admin/bidrag?vis=${k}"${k === tab[0] ? html` aria-current="page"` : ""}>${t} (${counts[k]})</a>`)}</nav>
   ${list.length ? html`<div class="ecards">${list.map((e) => html`<article class="card ec it">${thumb(e)}<div class="b">
      <span class="k">${catName(e.category).toUpperCase()} · ${e.user_name || "(uten navn)"}</span>
@@ -387,7 +387,7 @@ export function renderAdminHome(data, info) {
   return adminPage("/admin", renderAdminOverview(data), null, info);
 }
 export function renderAdminMore(info) {
-  return adminPage("/admin/mer", renderMore(), null, info);
+  return adminPage("/admin/mer", renderMore(info?.nav?.areas), null, info);
 }
 export function renderAdminTilgang({ groups, owners, admins, candidates, me, msg = null }, info) {
   return adminPage("/admin/tilgang", renderAdminAccess({ groups, owners, admins, candidates, me }), msg, info);
