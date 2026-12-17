@@ -20,7 +20,7 @@ test("bidrag fra medlemmer i listen godkjennes automatisk, de andre venter med m
   const admin = await (await env.newContext(ADMIN)).newPage();
   await admin.goto(`${env.origin}/admin/medlemmer`);
   assert.match(await admin.textContent("main"), /Ingen medlemsliste ennå/);
-  assert.equal(await admin.locator('#aSide a[href="/admin/medlemmer"]').count(), 1, "i menyen");
+  assert.equal(await admin.locator('#aSide a[href="/admin/mer"][aria-current="page"]').count(), 1, "under «Mer» i menyen");
   const csv = "Fornavn;Etternavn;E-post;Innmeldingsdato\nKari;Medlem;Kari@Example.com;15.03.2019\nPer;Ny;per@example.com;46000\n;;ikke-epost;01.01.2020\n";
   await admin.locator("#mFile").setInputFiles({ name: "medlemmer.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await admin.locator("#mPreview").filter({ hasText: "Fant 2 e-postadresser, 2 med innmeldingsdato" }).waitFor();
@@ -37,8 +37,9 @@ test("bidrag fra medlemmer i listen godkjennes automatisk, de andre venter med m
   await member.goto(`${env.origin}/mine`);
   assert.match(await member.textContent("#dMine"), /Medlemsbilde[\s\S]*Godkjent/);
 
-  await admin.goto(`${env.origin}/admin/bidrag`);
+  await admin.goto(`${env.origin}/admin/bidrag?vis=godkjent`);
   assert.match(await admin.locator(".it", { hasText: "Medlemsbilde" }).textContent(), /Medlem: e-posten er i medlemslisten, godkjent automatisk/);
+  await admin.goto(`${env.origin}/admin/bidrag`);
   assert.match(await admin.locator(".it", { hasText: "Utenfra" }).textContent(), /Venter på godkjenning[\s\S]*ikke i medlemslisten/);
 
   // Sletting

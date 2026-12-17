@@ -10,10 +10,12 @@ const PAGES = [
   ["/admin/bidrag", "admin-bidrag", "Bidrag"],
   ["/admin/jury", "admin-jury", "Jury"],
   ["/admin/publiser", "admin-publiser", "Publiser på hpgt.com"],
-  ["/admin/innstillinger", "admin-innstillinger", "Innstillinger"],
-  ["/admin/tilgang", "admin-tilgang", "Brukere og tilgang"],
-  ["/admin/aar", "admin-aaret", "Sikkerhetskopi og nytt år"],
-  ["/admin/logg", "admin-logg", "Logg"],
+  ["/admin/mer", "admin-mer", "Mer"],
+  // Sidene under «Mer» markerer «Mer» i menyen, som i den klikkbare prototypen
+  ["/admin/innstillinger", "admin-mer", "Innstillinger"],
+  ["/admin/tilgang", "admin-mer", "Brukere og tilgang"],
+  ["/admin/aar", "admin-mer", "Sikkerhetskopi og nytt år"],
+  ["/admin/logg", "admin-mer", "Logg"],
   ["/kontroll", "kontroll", "Kåring"],
 ];
 
@@ -30,7 +32,7 @@ for (const [path, key, heading] of PAGES) {
       const res = await page.goto(env.origin + path, { waitUntil: "load" });
       assert.equal(res.status(), 200);
       assert.equal((await page.locator("h1").first().textContent()).trim(), heading);
-      assert.equal(await page.locator("body").getAttribute("class"), "arr");
+      assert.equal(await page.locator("body").getAttribute("class"), "adm-body");
       assert.equal(await page.locator(`#aSide a[aria-current="page"]`).getAttribute("data-a"), key);
       assert.equal(await page.locator(".nav").count(), 0, "lenkene for publikum står ikke på arrangørsidene");
       assert.deepEqual(await cspViolations(page), []);
@@ -51,14 +53,14 @@ for (const path of ["/admin", "/admin/tilgang", "/kontroll"]) {
   }
 }
 
-test("Kåring har storskjerm, fjernkontroll og veien tilbake til oversikten", async () => {
+test("Kåring har storskjerm, fjernkontroll og menyen tilbake til oversikten", async () => {
   const context = await env.newContext(ADMIN);
   try {
     const page = await context.newPage();
     await page.goto(`${env.origin}/kontroll`);
     assert.equal(await page.locator('.kmode a[href="/skjerm"]').getAttribute("target"), "_blank");
     assert.equal(await page.locator('.kmode a[href="/fjernkontroll"]').getAttribute("target"), "_blank");
-    await page.locator(".kmode a.main").click();
+    await page.locator('#aSide .it[href="/admin"]').click();
     await page.waitForURL(`${env.origin}/admin`);
     assert.equal((await page.locator("h1").first().textContent()).trim(), "Oversikt");
   } finally {
@@ -66,15 +68,16 @@ test("Kåring har storskjerm, fjernkontroll og veien tilbake til oversikten", as
   }
 });
 
-test("Mobil: menyen nederst, og «Mer» åpner resten", async () => {
+test("Mobil: menyen nederst, og «Mer» viser resten", async () => {
   const context = await env.newContext({ ...ADMIN, ...MOBILE });
   try {
     const page = await context.newPage();
     await page.goto(`${env.origin}/admin`);
-    assert.ok(await page.locator("#aNav").isVisible());
-    assert.ok(!(await page.locator("#aSide").isVisible()));
-    await page.locator("#aNav button").click();
-    await page.locator('#aMore a[href="/admin/logg"]').click();
+    const nav = await page.locator("#aSide").boundingBox();
+    assert.ok(nav.y + nav.height >= MOBILE.viewport.height - 2, "menyen står nederst");
+    await page.locator('#aSide a[href="/admin/mer"]').click();
+    await page.waitForURL(`${env.origin}/admin/mer`);
+    await page.locator('.mer a[href="/admin/logg"]').click();
     await page.waitForURL(`${env.origin}/admin/logg`);
   } finally {
     await context.close();

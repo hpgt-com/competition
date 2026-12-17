@@ -1,6 +1,6 @@
 // Administratorenes sider bak Access. Godkjenning og avvisning med begrunnelse. Virker uten JavaScript.
 import { html } from "./html.js";
-import { arrTop, renderAdminOverview, renderAdminAccess } from "./arr.js";
+import { arrTop, renderAdminOverview, renderAdminAccess, renderMore } from "./arr.js";
 import { CATEGORIES, formatDate } from "../settings.js";
 import { TEST_PHASES, phaseInstant, utcToOslo } from "../time.js";
 import { formatBytes } from "../file-rules.js";
@@ -14,13 +14,11 @@ const dims = (e) => [e.width && e.height ? `${e.width}×${e.height}` : "", typeo
 
 // Hver side i Admin har overskriften med fasen (arrTop) og kortene sine, som visningene #admin-… i prototypen. Menyen
 // står i layouten (page() med arr). info: { settings, phase } til fasen i overskriften.
-function adminPage(path, body, msg, info) {
-  return html`<section class="view on" id="v-admin">
- <div class="ctl">
-  ${arrTop(path, info)}
+function adminPage(path, body, msg, info, actions = "") {
+  return html`<section class="apage" id="v-admin">
+  ${arrTop(path, info, actions)}
   ${msg ? html`<div class="banner${msg.kind === "error" ? " bad" : ""}" role="${msg.kind === "error" ? "alert" : "status"}">${msg.text}</div>` : ""}
   ${body}
- </div>
 </section>`;
 }
 
@@ -33,33 +31,35 @@ function memberChip(e, members, settings) {
   return html`<p class="mchip warn">! E-posten er ikke i medlemslisten. Sjekk medlemskapet i Min idrett før du godkjenner.</p>`;
 }
 
-export function renderAdminEntries(admin, entries, msg, info, members = null) {
-  const counts = Object.fromEntries(["pending", "approved", "rejected"].map((s) => [s, entries.filter((e) => e.status === s).length]));
-  const order = { pending: 0, approved: 1, rejected: 2 };
+// Bidrag, som visningen admin-bidrag i prototypen: fanene Venter, Godkjent og Avvist (?vis=), og ett kort per bidrag
+// med bildet, kategorien, innsenderen, medlemskapet og knappene. Virker uten JavaScript.
+export const ENTRY_TABS = [["venter", "pending", "Venter"], ["godkjent", "approved", "Godkjent"], ["avvist", "rejected", "Avvist"]];
+export function renderAdminEntries(admin, entries, msg, info, members = null, vis = "venter") {
+  const tab = ENTRY_TABS.find(([k]) => k === vis) ?? ENTRY_TABS[0];
+  const counts = Object.fromEntries(ENTRY_TABS.map(([k, st]) => [k, entries.filter((e) => e.status === st).length]));
+  const list = entries.filter((e) => e.status === tab[1]);
+  const thumb = (e) => e.file_type?.startsWith("image/")
+    ? html`<a class="thb" href="/admin/bidrag/${e.id}/fil?vis=1" target="_blank" rel="noopener"><img src="/admin/bidrag/${e.id}/fil?vis=1" alt="Se «${e.title}» i full størrelse" loading="lazy"><span class="zm" aria-hidden="true">⤢ Se større</span></a>`
+    : html`<span class="thb vthumb"><span class="vid">${e.category === "reels" ? "Reel" : "Film"}</span></span>`;
+  const reject = (e) => html`<details class="rej"${msg?.kind === "error" && e.status === "pending" ? html` open` : ""}><summary class="btn">Avvis …</summary>
+     <label class="f">Begrunnelse ved avvisning<textarea name="reason" rows="3" maxlength="1000"></textarea></label>
+     <button type="submit" class="btn main" name="decision" value="reject">Avvis</button></details>`;
   return adminPage("/admin/bidrag", html`
-  <div class="panel">
-   <h3 aria-level="2">Til godkjenning (${counts.pending})</h3>
-   <p class="stat">Innlogget som ${admin.email}. ${counts.pending} venter, ${counts.approved} godkjent, ${counts.rejected} avvist.</p>
-   <p class="stat">${members?.count ? html`Medlemslisten har ${members.count} medlemmer. Bidrag fra dem godkjennes automatisk.` : html`Ingen medlemsliste ennå. <a href="/admin/medlemmer">Last opp medlemslisten</a>, så godkjennes bidrag fra medlemmer automatisk.`}</p>
-  </div>
-  ${CATEGORIES.map((c) => {
-    const list = entries.filter((e) => e.category === c.id).sort((a, b) => order[a.status] - order[b.status]);
-    return html`<div class="panel">
-   <h3 aria-level="2">${c.name} (${list.length})</h3>
-   ${list.length ? list.map((e) => html`<div class="it"><span>${e.file_type?.startsWith("image/") ? html`<a href="/admin/bidrag/${e.id}/fil?vis=1" target="_blank" rel="noopener" title="Se bildet i full størrelse"><img src="/admin/bidrag/${e.id}/fil?vis=1" alt="Se «${e.title}» i full størrelse" loading="lazy"></a>` : ""}</span><div>
-     <h3 aria-level="3">${e.title}</h3>
-     <p>${e.user_name || "(uten navn)"} · ${e.user_email} · <b>${STATUS_TEXT[e.status]}</b>${e.decided_by ? html` av ${e.decided_by}` : ""}</p>
+  <p class="hint">${members?.count ? html`Medlemslisten har ${members.count} medlemmer. Bidrag fra dem godkjennes automatisk.` : html`Ingen medlemsliste ennå. <a href="/admin/medlemmer">Last opp medlemslisten</a>, så godkjennes bidrag fra medlemmer automatisk.`} Innlogget som ${admin.email}.</p>
+  <nav class="seg" aria-label="Status">${ENTRY_TABS.map(([k, , t]) => html`<a href="/admin/bidrag?vis=${k}"${k === tab[0] ? html` aria-current="page"` : ""}>${t} (${counts[k]})</a>`)}</nav>
+  ${list.length ? html`<div class="ecards">${list.map((e) => html`<article class="card ec it">${thumb(e)}<div class="b">
+     <span class="k">${catName(e.category).toUpperCase()} · ${e.user_name || "(uten navn)"}</span>
+     <h3>${e.title}</h3>
+     <span class="hint">${e.user_email} · <b>${STATUS_TEXT[e.status]}</b>${e.decided_by ? html` av ${e.decided_by}` : ""}</span>
      ${memberChip(e, members, info?.settings)}
-     ${e.description ? html`<p>${e.description}</p>` : ""}
-     <p><a href="/admin/bidrag/${e.id}/fil">Last ned ${e.file_name}</a> (${formatBytes(e.file_size)}${dims(e) ? `, ${dims(e)}` : ""})${e.url ? html` · <a href="${e.url}" rel="noopener noreferrer">Lenke ↗</a>` : ""}</p>
-     ${e.status === "rejected" ? html`<p>Begrunnelse: ${e.reject_reason}</p>` : ""}
-     <form method="post" action="/admin/bidrag/${e.id}" class="decide">
-      <label class="f">Begrunnelse ved avvisning<textarea name="reason" rows="2" maxlength="1000"></textarea></label>
-      <div class="acts"><button type="submit" class="btn sm main" name="decision" value="approve">Godkjenn</button><button type="submit" class="btn sm" name="decision" value="reject">Avvis</button></div>
+     ${e.description ? html`<p class="hint">${e.description}</p>` : ""}
+     <span class="hint"><a href="/admin/bidrag/${e.id}/fil">Last ned ${e.file_name}</a> (${formatBytes(e.file_size)}${dims(e) ? `, ${dims(e)}` : ""})${e.url ? html` · <a href="${e.url}" rel="noopener noreferrer">Lenke ↗</a>` : ""}</span>
+     ${e.status === "rejected" ? html`<span class="st bad">Avvist: ${e.reject_reason}</span>` : ""}
+     <form method="post" action="/admin/bidrag/${e.id}" class="decide"><input type="hidden" name="vis" value="${tab[0]}">
+      ${e.status === "approved" ? reject(e) : html`<div class="two"><button type="submit" class="btn main" name="decision" value="approve">Godkjenn</button>${e.status === "pending" ? reject(e) : ""}</div>`}
      </form>
-    </div></div>`) : html`<p class="n">Ingen bidrag ennå.</p>`}
-  </div>`;
-  })}`, msg, info);
+    </div></article>`)}</div>`
+    : html`<section class="empty"><h2>${tab[0] === "venter" ? "Ingen bidrag venter" : "Ingen her"}</h2>${tab[0] === "venter" ? html`<p class="hint">Alt er behandlet. Nye bidrag dukker opp her.</p><a class="btn main" href="/admin">Tilbake til oversikten</a>` : ""}</section>`}`, msg, info);
 }
 
 export { catName };
@@ -114,26 +114,37 @@ function groupStatus(g, progress, activity) {
      </details>` : ""}`;
 }
 
+// Jury, som visningen admin-jury i prototypen: fremdriften per kategori, ett kort per jurygruppe og en ny gruppe
 export function renderAdminJury({ groups, missing, progress = {}, activity = {}, closed = false, totals, msg, info }) {
+  const catDone = (cat) => {
+    let done = 0, all = 0;
+    for (const g of groups) for (const c of (progress[g.id] ?? []).filter((x) => x.category === cat)) {
+      all += c.entries.length;
+      done += c.entries.filter((e) => e.status !== "missing").length;
+    }
+    return { done, all };
+  };
+  const allDelivered = groups.length > 0 && groups.every((g) => g.deliveredAt);
   return adminPage("/admin/jury", html`
-  <div class="panel">
-   <h3 aria-level="2">Jurygrupper</h3>
-   <p class="stat">Hver jurygruppe logger inn med e-postadressen sin og leverer vurderingen samlet. Medlemmene velger navnet sitt når de åpner juryvisningen. Har dere flere grupper, regnes hver gruppes poeng om for seg, slik at alle teller like mye.</p>
-   <p class="n">Admin ser om bidragene er vurdert, men ikke poengene eller begrunnelsene. De vises først under kåringen.</p>
-   <div class="jgrid">${groups.map((g) => html`<div class="gcard">
-     <b>${g.name}</b>
-     <p class="stat">${g.email} · ${g.deliveredAt ? html`<b>Levert</b> ${g.deliveredAt.slice(0, 10)} av ${g.deliveredBy}` : html`${missing[g.id]} vurderinger mangler`}</p>
+  <div class="jg">${CATEGORIES.map((c) => {
+    const { done, all } = catDone(c.id);
+    const full = all > 0 && done === all;
+    return html`<section class="card"><div class="jgh"><h2>${c.name}</h2><span class="st ${allDelivered || full ? "ok" : "wait"}">${allDelivered ? "✓ Levert" : `${done} av ${all} vurdert`}</span></div><progress class="pbar${full ? " full" : ""}" max="${String(all || 1)}" value="${String(done)}" aria-label="${c.name}: ${done} av ${all} vurdert"></progress></section>`;
+  })}
+   <section class="card"><div class="jgh"><h2>Stemmer på nett</h2></div><p class="hint">Så langt: ${CATEGORIES.map((c) => `${c.name} ${totals[c.id] ?? 0}`).join(", ")}. Hvem som leder, vises ikke før kåringen.</p></section>
+  </div>
+  <h2 class="sech">Jurygruppene</h2>
+  <p class="hint">Hver jurygruppe logger inn med e-postadressen sin og leverer vurderingen samlet. Medlemmene velger navnet sitt når de åpner juryvisningen. Har dere flere grupper, regnes hver gruppes poeng om for seg, slik at alle teller like mye. Admin ser om bidragene er vurdert, men ikke poengene eller begrunnelsene. De vises først under kåringen. Jurymedlemmene kan ikke delta i konkurransen.</p>
+  <div class="jg">${groups.map((g) => html`<section class="card gcard">
+     <div class="jgh"><h2>${g.name}</h2><span class="st ${g.deliveredAt ? "ok" : "wait"}">${g.deliveredAt ? "✓ Levert" : `${missing[g.id]} vurderinger mangler`}</span></div>
+     <p class="hint">${g.email}${g.deliveredAt ? html` · Levert ${g.deliveredAt.slice(0, 10)} av ${g.deliveredBy}` : ""}</p>
+     ${g.members.length ? html`<ul>${g.members.map((m) => html`<li><span>${m}</span><span class="hint">Jurymedlem</span></li>`)}</ul>` : ""}
      ${groupStatus(g, progress[g.id] ?? [], activity[g.id] ?? {})}
      ${g.deliveredAt ? html`<p class="stat">Andel: ${CATEGORIES.map((c) => `${c.name} ${g.share[c.id]} %`).join(", ")}</p>` : html`
-     <form method="post" action="/admin/jury/${g.id}" class="gform">${groupFields(`g-${g.id}`, g)}<div class="acts"><button type="submit" class="btn sm main">Lagre</button></div></form>
-     <div class="acts"><form method="post" action="/admin/jury/${g.id}/inviter"><button type="submit" class="btn sm">Send invitasjon på e-post</button></form>${closed ? "" : html`<form method="post" action="/admin/jury/${g.id}/paaminn"><button type="submit" class="btn sm">Send påminnelse</button></form>`}</div>`}
-    </div>`)}
-    <form method="post" action="/admin/jury" class="gcard gform"><b>Ny gruppe</b>${groupFields("new")}<div class="acts"><button type="submit" class="btn sm main">Legg til gruppen</button></div></form>
-   </div>
-  </div>
-  <div class="panel">
-   <h3 aria-level="2">Stemmer på internett</h3>
-   <p class="stat">Så langt: ${CATEGORIES.map((c) => `${c.name} ${totals[c.id] ?? 0}`).join(", ")}. Hvem som leder, vises ikke før kåringen.</p>
+     <details class="gedit"><summary>Endre gruppen</summary><form method="post" action="/admin/jury/${g.id}" class="gform">${groupFields(`g-${g.id}`, g)}<div class="acts"><button type="submit" class="btn main">Lagre</button></div></form></details>
+     <div class="acts"><form method="post" action="/admin/jury/${g.id}/inviter"><button type="submit" class="btn">Send invitasjon på e-post</button></form>${closed ? "" : html`<form method="post" action="/admin/jury/${g.id}/paaminn"><button type="submit" class="btn">Send påminnelse</button></form>`}</div>`}
+    </section>`)}
+    <form method="post" action="/admin/jury" class="card gcard gform"><h2>Ny gruppe</h2>${groupFields("new")}<div class="acts"><button type="submit" class="btn main">Legg til gruppen</button></div></form>
   </div>`, msg, info);
 }
 
@@ -339,6 +350,9 @@ export function renderAdminYear({ settings, wiped, due, deletionDate, msg, info 
 // Oversikten (/admin) og «Brukere og tilgang» (/admin/tilgang), med innholdet fra src/pages/arr.js
 export function renderAdminHome(data, info) {
   return adminPage("/admin", renderAdminOverview(data), null, info);
+}
+export function renderAdminMore(info) {
+  return adminPage("/admin/mer", renderMore(), null, info);
 }
 export function renderAdminTilgang({ groups, owners, admins, candidates, me, msg = null }, info) {
   return adminPage("/admin/tilgang", renderAdminAccess({ groups, owners, admins, candidates, me }), msg, info);

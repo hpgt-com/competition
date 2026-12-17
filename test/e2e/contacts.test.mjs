@@ -13,7 +13,7 @@ test("arrangøren holder oversikt over jury og sponsorer", async () => {
   const admin = await as("admin@example.com");
   await admin.goto(`${env.origin}/admin/kontakter`);
   assert.match(await admin.textContent("main"), /Ingen kontakter ennå/);
-  assert.equal(await admin.locator('#aSide a[href="/admin/kontakter"]').count(), 1, "i menyen");
+  assert.equal(await admin.locator('#aSide a[href="/admin/mer"][aria-current="page"]').count(), 1, "under «Mer» i menyen");
 
   const add = admin.locator("#aAddContact");
   await add.locator('select[name="kind"]').selectOption("jury");

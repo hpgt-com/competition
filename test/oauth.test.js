@@ -41,10 +41,10 @@ test("knappen «Fortsett med Microsoft» vises bare når den er slått på", () 
   const opts = { sitekey: "", testToken: "t", next: "/mine" };
   assert.doesNotMatch(String(renderLogin(DEFAULT_SETTINGS, { ...opts, google: true })), /microsoft/i);
   const on = String(renderLogin(DEFAULT_SETTINGS, { ...opts, google: true, microsoft: true }));
-  assert.match(on, /<a class="btn" id="dMicrosoft" href="\/logg-inn\/microsoft\?neste=%2Fmine">Fortsett med Microsoft<\/a>/);
-  assert.match(on, /<button type="submit" class="btn" id="dLink">/);
+  assert.match(on, /<a class="btn big full" id="dMicrosoft" href="\/logg-inn\/microsoft\?neste=%2Fmine">Fortsett med Microsoft<\/a>/);
+  assert.match(on, /<button type="submit" class="btn full" id="dLink">/);
   const alone = String(renderLogin(DEFAULT_SETTINGS, { ...opts, microsoft: true }));
-  assert.match(alone, /class="btn main" id="dMicrosoft"/);
+  assert.match(alone, /class="btn big full main" id="dMicrosoft"/);
   const vote = String(renderWebVote({ settings: DEFAULT_SETTINGS, user: null, category: "foto", entries: [], votes: {}, phase: "open", msg: null, google: true, microsoft: true }));
   assert.match(vote, /href="\/logg-inn\/microsoft\?neste=%2Fstem-nett">Fortsett med Microsoft/);
 });

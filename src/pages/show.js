@@ -37,31 +37,28 @@ export function hallStatus({ phase, open, closeAt, codeOk }, now = Date.now()) {
 export function renderVote({ year, cat, categories, state, entries, code, sitekey, testToken, chosen, msg, now = Date.now() }) {
   const st = hallStatus(state, now);
   const kind = KIND[cat];
-  return html`<section class="view on" id="v-stem" data-cat="${cat}" data-open="${state.open ? "1" : "0"}">
- <div class="vote">
-  <div class="brand">Harstad Hang- og Paragliderklubb</div>
-  <h1 id="vTitle">Kåring ${year}</h1>
-  <nav class="seg" id="vMode" aria-label="Hvor du stemmer"><a class="on" href="/stem" aria-current="page">Jeg er i salen</a><a href="/stem-nett">Jeg stemmer på nett</a></nav>
-  <nav class="seg" id="vTabs" aria-label="Kategorier">${categories.map((k) => html`<a${k.id === cat ? html` class="on" aria-current="page"` : ""} href="/stem?kat=${k.id}">${k.name}</a>`)}</nav>
+  return html`<div class="dkwrap" id="v-stem" data-cat="${cat}" data-open="${state.open ? "1" : "0"}">
+  <span class="hint brandline">Kåring ${year}</span>
+  <h1 id="vTitle">Stem i salen</h1>
+  <nav class="seg" id="vMode" aria-label="Hvor du stemmer"><a href="/stem" aria-current="page">Jeg er i salen</a><a href="/stem-nett">Jeg stemmer på nett</a></nav>
+  <nav class="seg" id="vTabs" aria-label="Kategorier">${categories.map((k) => html`<a${k.id === cat ? html` aria-current="page"` : ""} href="/stem?kat=${k.id}">${k.name}</a>`)}</nav>
   <div class="status${st.ok ? " open" : ""}" id="vStatus" role="status">${st.text}</div>
   ${msg ? html`<p class="msg" role="${msg.kind === "error" ? "alert" : "status"}">${msg.text}</p>` : ""}
-  ${st.needCode ? html`<form class="panel codeform" id="vCodeForm" method="get" action="/stem" autocomplete="off">
+  ${st.needCode ? html`<form class="card codeform" id="vCodeForm" method="get" action="/stem" autocomplete="off">
    <label class="f" for="vCode">Skriv inn koden som står på storskjermen</label>
-   <input type="text" id="vCode" name="k" inputmode="numeric" maxlength="7" placeholder="123 456" pattern="[0-9 ]{6,7}" required>
+   <div class="codein"><input type="text" id="vCode" name="k" inputmode="numeric" maxlength="7" placeholder="123 456" pattern="[0-9 ]{6,7}" required><button type="submit" class="btn main big">Fortsett</button></div>
    <input type="hidden" name="kat" value="${cat}">
-   <button type="submit" class="btn main">Fortsett</button>
   </form>` : ""}
-  <form class="cards" id="vCards" method="post" action="/stem">
+  <form class="vlist" id="vCards" method="post" action="/stem">
    <input type="hidden" name="code" value="${code}">
    ${entries.length ? entries.map((e) => {
      const sel = chosen === e.id;
-     return html`<div class="card${sel ? " sel" : ""}"><span class="art ${kind}">${e.image ? html`<img src="/stem-nett/bilde/${e.id}" alt="">` : ""}</span><div><h3 aria-level="2">${e.title}</h3><p>${e.by} · ${linkHtml(e.url)}</p><button type="submit" class="btn" name="entry" value="${e.id}"${st.ok ? "" : " disabled"}>${sel ? "Din stemme ✓" : "Stem på dette"}</button></div></div>`;
-   }) : html`<p class="n">Ingen bidrag i denne kategorien ennå.</p>`}
+     return html`<div class="card vcw${sel ? " sel" : ""}"><button type="submit" class="vc" name="entry" value="${e.id}" aria-pressed="${sel ? "true" : "false"}"${st.ok ? "" : " disabled"}><span class="th ${kind}">${e.image ? html`<img src="/stem-nett/bilde/${e.id}" alt="">` : html`<span class="vid">${kind === "reels" ? "Reel" : "Film"}</span>`}</span><span class="b"><span><b>${e.title}</b><br><span class="hint">${e.by}</span></span><span class="mk">${sel ? "Din stemme ✓" : "Stem på dette"}</span></span></button>${e.url ? html`<span class="vlink">${linkHtml(e.url)}</span>` : ""}</div>`;
+   }) : html`<section class="empty"><h2>Ingen bidrag i denne kategorien ennå</h2></section>`}
    ${st.ok ? (testToken ? html`<input type="hidden" name="cf-turnstile-response" value="${testToken}">`
      : html`<div class="cf-turnstile" data-sitekey="${sitekey}" data-action="vote" data-language="nb"></div>`) : ""}
   </form>
- </div>
-</section>
+</div>
 ${st.ok && !testToken ? html`<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>` : ""}
 <script type="module" src="/assets/js/vote.js"></script>`;
 }
@@ -122,92 +119,93 @@ export function renderScreen() {
 // testReset: knappen «Nullstill kåringen», bare i testmiljøet (ENVIRONMENT=staging) og i ende-til-ende-testene
 export function renderControl({ testReset = false } = {}) {
   const check = (id, text) => html`<label class="stat chkrow"><input type="checkbox" id="${id}"> ${text}</label>`;
-  return html`<section class="view on" id="v-kontroll">
- <div class="ctl">
-  <div class="kmode"><b>Kåringsmodus</b><a class="btn" href="/skjerm" target="_blank" rel="noopener">Storskjerm ↗</a><a class="btn" href="/fjernkontroll" target="_blank" rel="noopener">Fjernkontroll ↗</a><a class="btn main" href="/admin">Ferdig, til oversikten</a></div>
-  <div><div class="brand">For konferansier</div><h1>Kåring</h1></div>
-  <div class="seg" id="cTabs"><button type="button" data-cat="foto">Foto</button><button type="button" data-cat="film">Film</button><button type="button" data-cat="reels">Reels</button></div>
-  <div class="grid2">
-   <div class="panel">
-    <h3 aria-level="2">Gang i kåringen</h3>
-    <div class="stat" id="cStat">Kobler til …</div>
-    <p class="msg" id="cMsg" role="status"></p>
-    <div class="acts">
-     <button type="button" class="btn tonal" id="cOpen" hidden>Åpne stemmingen</button>
-     <span id="cCountWrap" hidden><button type="button" class="btn tonal" id="cCount">Steng stemmingen om</button><select id="cCountS" aria-label="Sekunder"><option value="30">30 s</option><option value="60" selected>60 s</option><option value="120">2 min</option></select></span>
-     <button type="button" class="btn text" id="cCountX" hidden>Avbryt nedtelling</button>
-     <button type="button" class="btn tonal" id="cJoin">Vis QR-kode på skjermen</button>
-     <button type="button" class="btn text" id="cHallNew" hidden>Ny kode for salen</button>
-     <span class="split"><button type="button" class="btn main" id="cNext" disabled>Neste</button><button type="button" class="btn main sarrow" id="cMoreBtn" popovertarget="cMore" aria-haspopup="menu" aria-expanded="false" aria-label="Flere steg" disabled>▾</button></span>
-     <button type="button" class="btn text" id="cUndo">Angre siste steg</button>
-    </div>
-    <div id="cMore" popover class="pmenu" role="menu" aria-label="Flere steg">
-     <button type="button" role="menuitem" id="cPrev" disabled>Forrige bidrag</button>
-     <button type="button" role="menuitem" id="cRepeat" disabled>Vis bidragene på nytt</button>
-     <button type="button" role="menuitem" id="cSkip" disabled>Hopp over presentasjonen</button>
-     <hr>
-     <button type="button" role="menuitem" id="cAllJ" disabled>Vis hele juryen</button>
-    </div>
-    ${check("cWhy", "Vis bidraget og juryens begrunnelse før hvert jurypoeng")}
-    ${check("cWebAll", "Vis poengene fra internett samlet i én runde")}
-    <label class="stat chkrow"><input type="number" id="cTop" min="0" max="20" step="1" inputmode="numeric"> Bare topp så mange vises enkeltvis i hver runde. De andre får poengene samlet i ett klikk først, som i Eurovision (0: alle enkeltvis).</label>
-    ${check("cSound", "Lydeffekter: fanfare når vinneren står på pallen (spilles på maskinen der det klikkes)")}
-    <div class="acts">
-     <button type="button" class="btn text danger" id="cClearV" disabled>Nullstill stemmene</button>
-    </div>
-    <p class="n">Tilkoblet teller telefoner som er inne på stemmesiden med koden fra salen. «Nullstill stemmene» sletter stemmene fra salen i kategorien, og bare før avsløringen. Når avsløringen har startet, er poengene og stemmene låst.</p>
+  const nw = html` target="_blank" rel="noopener"`;
+  return html`<section class="apage" id="v-kontroll">
+ <div class="ah"><div><span class="k">3 · KÅRING</span><h1 id="aTitle">Kåring</h1></div><div class="kmode"><a class="btn" href="/skjerm"${nw}>Storskjerm ↗</a><a class="btn" href="/fjernkontroll"${nw}>Fjernkontroll ↗</a></div></div>
+ <div class="kg">
+  <section class="ctl night" aria-label="Styr kåringen">
+   <div class="seg" id="cTabs"><button type="button" data-cat="foto">Foto</button><button type="button" data-cat="film">Film</button><button type="button" data-cat="reels">Reels</button></div>
+   <div class="now"><div class="r"><span class="pill" id="cPh">Kobler til …</span></div><span class="nk">Neste klikk</span></div>
+   <span class="split"><button type="button" class="go" id="cNext" disabled>Neste</button><button type="button" class="sarrow" id="cMoreBtn" popovertarget="cMore" aria-haspopup="menu" aria-expanded="false" aria-label="Flere steg" disabled>▾</button></span>
+   <div id="cMore" popover class="pmenu" role="menu" aria-label="Flere steg">
+    <button type="button" role="menuitem" id="cPrev" disabled>Forrige bidrag</button>
+    <button type="button" role="menuitem" id="cRepeat" disabled>Vis bidragene på nytt</button>
+    <button type="button" role="menuitem" id="cSkip" disabled>Hopp over presentasjonen</button>
+    <hr>
+    <button type="button" role="menuitem" id="cAllJ" disabled>Vis hele juryen</button>
    </div>
-   <div class="panel">
-    <h3 aria-level="2">Formel</h3>
-    <div class="seg" id="cMode"><button type="button" data-mode="rank">Plassering</button><button type="button" data-mode="hybrid">Kombinert</button><button type="button" data-mode="prop">Proporsjonal</button></div>
-    <p class="stat" id="cWl"></p>
-    <label for="cW" class="stat">Jury</label>
-    <input type="range" id="cW" min="40" max="80" step="10">
-    <label for="cN" class="stat">Internett</label>
-    <input type="range" id="cN" min="0" max="20" step="10">
-    <p class="n" id="cRest">Salen får resten. Settes internett til 0 %, hoppes runden over.</p>
-    <ol class="formula" id="cFormula"></ol>
+   <div class="two"><button type="button" class="btn" id="cUndo">Angre siste steg</button><a class="btn" href="/stem"${nw}>Stem i salen ↗</a></div>
+   <div class="kacts">
+    <button type="button" class="btn" id="cOpen" hidden>Åpne stemmingen</button>
+    <span id="cCountWrap" hidden><button type="button" class="btn" id="cCount">Steng stemmingen om</button><select id="cCountS" aria-label="Sekunder"><option value="30">30 s</option><option value="60" selected>60 s</option><option value="120">2 min</option></select></span>
+    <button type="button" class="btn" id="cCountX" hidden>Avbryt nedtelling</button>
+    <button type="button" class="btn" id="cJoin">Vis QR-kode på skjermen</button>
+    <button type="button" class="btn" id="cHallNew" hidden>Ny kode for salen</button>
    </div>
-  </div>
-  <div class="grid2">
-   <div class="panel">
-    <h3 aria-level="2">Klar for visning</h3>
-    <p class="n">Storskjermen laster ned filene til bidragene i alle kategoriene i kåringen når de er klargjort, så presentasjonen tåler at nettet faller ut. Resten hentes fra nettet når de vises.</p>
-    <fieldset class="incl" id="cInclude">
-     <legend class="stat">Med i kåringen: Neste går gjennom dem etter hverandre, og bare de klargjøres</legend>
-     <label class="stat chkrow"><input type="checkbox" data-cat="foto"> Foto</label>
-     <label class="stat chkrow"><input type="checkbox" data-cat="film"> Film</label>
-     <label class="stat chkrow"><input type="checkbox" data-cat="reels"> Reels</label>
-    </fieldset>
-    <ul class="chk" id="cReady"></ul>
-    <div class="acts"><button type="button" class="btn tonal" id="cPrep">Klargjør for visning</button></div>
-    <p class="msg" id="cPrepMsg" role="status"></p>
-   </div>
-   <form class="panel" id="cManualP">
-    <h3 aria-level="2">Reserve: stemmer for hånd</h3>
-    <p class="n">Hvis stemmingen på mobil svikter, tell håndsopprekning eller lapper og skriv inn tallene her. Erstatter stemmene i denne kategorien og logges.</p>
-    <div class="scroll" tabindex="0" role="region" aria-label="Stemmer for hånd"><table><thead><tr><th>Bidrag</th><th class="n">Salen</th><th class="n">Internett</th></tr></thead><tbody id="cManual"></tbody></table></div>
-    <div class="acts"><button type="submit" class="btn tonal" id="cManualGo" disabled>Bruk disse tallene</button></div>
-    <p class="msg" id="cManualMsg" role="status"></p>
-   </form>
-  </div>
-  <div class="panel">
-   <h3 aria-level="2">Premier i denne kategorien</h3>
-   <p class="n">Vises under hver plass på pallen. Samme felt som under Admin → Innstillinger.</p>
-   <div class="form" id="cPrizes"></div>
-  </div>
-  <div class="panel">
-   <h3 aria-level="2">Fasit for konferansier</h3>
-   <p class="n" id="cFasitN">Hele resultatet, også det som ikke er avslørt ennå. Ikke vis denne siden på storskjermen.</p>
-   <div class="scroll" tabindex="0" role="region" aria-label="Fasit"><table><thead><tr><th>Bidrag</th><th class="n">Jurysum</th><th class="n">Jurypoeng</th><th class="n">Nettstemmer</th><th class="n">Nettpoeng</th><th class="n">Salstemmer</th><th class="n">Salpoeng</th><th class="n">Sum</th></tr></thead><tbody id="cTable"></tbody></table></div>
-  </div>
-  ${testReset ? html`<div class="panel" id="cTestReset">
-   <h3 aria-level="2">Testmiljøet</h3>
-   <p class="n">Starter kåringen på nytt i alle kategoriene, så den kan prøves flere ganger: stemmene og tallene fra salen, koden for salen, låste poeng og hvor langt visningen har kommet, slettes. Bidragene, juryens poeng og internettstemmene beholdes. Finnes bare i testmiljøet.</p>
-   <div class="acts"><button type="button" class="btn text danger" id="cResetTest">Nullstill kåringen</button></div>
-   <p class="msg" id="cResetMsg" role="status"></p>
-  </div>` : ""}
+   <p class="msg" id="cMsg" role="status"></p>
+   <div class="meta" id="cStat">Kobler til …</div>
+  </section>
+  <section class="card kp">
+   <h2>Gang i kåringen</h2>
+   ${check("cWhy", "Vis bidraget og juryens begrunnelse før hvert jurypoeng")}
+   ${check("cWebAll", "Vis poengene fra internett samlet i én runde")}
+   <label class="stat chkrow"><input type="number" id="cTop" min="0" max="20" step="1" inputmode="numeric"> Bare topp så mange vises enkeltvis i hver runde. De andre får poengene samlet i ett klikk først, som i Eurovision (0: alle enkeltvis).</label>
+   ${check("cSound", "Lydeffekter: fanfare når vinneren står på pallen (spilles på maskinen der det klikkes)")}
+   <div class="acts"><button type="button" class="btn text danger" id="cClearV" disabled>Nullstill stemmene</button></div>
+   <p class="n">Tilkoblet teller telefoner som er inne på stemmesiden med koden fra salen. «Nullstill stemmene» sletter stemmene fra salen i kategorien, og bare før avsløringen. Når avsløringen har startet, er poengene og stemmene låst.</p>
+  </section>
  </div>
+ <div class="g2">
+  <section class="card kp">
+   <h2>Formel</h2>
+   <div class="seg" id="cMode"><button type="button" data-mode="rank">Plassering</button><button type="button" data-mode="hybrid">Kombinert</button><button type="button" data-mode="prop">Proporsjonal</button></div>
+   <p class="stat" id="cWl"></p>
+   <label for="cW" class="stat">Jury</label>
+   <input type="range" id="cW" min="40" max="80" step="10">
+   <label for="cN" class="stat">Internett</label>
+   <input type="range" id="cN" min="0" max="20" step="10">
+   <p class="n" id="cRest">Salen får resten. Settes internett til 0 %, hoppes runden over.</p>
+   <ol class="formula" id="cFormula"></ol>
+  </section>
+  <section class="card kp">
+   <h2>Klar for visning</h2>
+   <p class="n">Storskjermen laster ned filene til bidragene i alle kategoriene i kåringen når de er klargjort, så presentasjonen tåler at nettet faller ut. Resten hentes fra nettet når de vises.</p>
+   <fieldset class="incl" id="cInclude">
+    <legend class="stat">Med i kåringen: Neste går gjennom dem etter hverandre, og bare de klargjøres</legend>
+    <label class="stat chkrow"><input type="checkbox" data-cat="foto"> Foto</label>
+    <label class="stat chkrow"><input type="checkbox" data-cat="film"> Film</label>
+    <label class="stat chkrow"><input type="checkbox" data-cat="reels"> Reels</label>
+   </fieldset>
+   <ul class="chk" id="cReady"></ul>
+   <div class="acts"><button type="button" class="btn" id="cPrep">Klargjør for visning</button></div>
+   <p class="msg" id="cPrepMsg" role="status"></p>
+  </section>
+ </div>
+ <div class="g2">
+  <form class="card kp" id="cManualP">
+   <h2>Reserve: stemmer for hånd</h2>
+   <p class="n">Hvis stemmingen på mobil svikter, tell håndsopprekning eller lapper og skriv inn tallene her. Erstatter stemmene i denne kategorien og logges.</p>
+   <div class="scroll" tabindex="0" role="region" aria-label="Stemmer for hånd"><table><thead><tr><th>Bidrag</th><th class="n">Salen</th><th class="n">Internett</th></tr></thead><tbody id="cManual"></tbody></table></div>
+   <div class="acts"><button type="submit" class="btn" id="cManualGo" disabled>Bruk disse tallene</button></div>
+   <p class="msg" id="cManualMsg" role="status"></p>
+  </form>
+  <section class="card kp">
+   <h2>Premier i denne kategorien</h2>
+   <p class="n">Vises under hver plass på pallen. Samme felt som under Mer › Innstillinger.</p>
+   <div class="form" id="cPrizes"></div>
+  </section>
+ </div>
+ <section class="card kp">
+  <h2>Fasit for konferansier</h2>
+  <p class="n" id="cFasitN">Hele resultatet, også det som ikke er avslørt ennå. Ikke vis denne siden på storskjermen.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Fasit"><table><thead><tr><th>Bidrag</th><th class="n">Jurysum</th><th class="n">Jurypoeng</th><th class="n">Nettstemmer</th><th class="n">Nettpoeng</th><th class="n">Salstemmer</th><th class="n">Salpoeng</th><th class="n">Sum</th></tr></thead><tbody id="cTable"></tbody></table></div>
+ </section>
+ ${testReset ? html`<section class="card kp" id="cTestReset">
+  <h2>Testmiljøet</h2>
+  <p class="n">Starter kåringen på nytt i alle kategoriene, så den kan prøves flere ganger: stemmene og tallene fra salen, koden for salen, låste poeng og hvor langt visningen har kommet, slettes. Bidragene, juryens poeng og internettstemmene beholdes. Finnes bare i testmiljøet.</p>
+  <div class="acts"><button type="button" class="btn text danger" id="cResetTest">Nullstill kåringen</button></div>
+  <p class="msg" id="cResetMsg" role="status"></p>
+ </section>` : ""}
 </section>
 <script type="module" src="/assets/js/control.js"></script>`;
 }

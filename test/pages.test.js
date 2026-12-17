@@ -154,6 +154,6 @@ test("Mine bidrag viser plassen og juryens begrunnelse etter kåringen", async (
 });
 
 test("testløypen vises bare når siden lages for testmiljøet", () => {
-  assert.match(page({ title: "x", body: html`<p></p>`, tour: true }), /<details class="tour" id="tour"><summary>Testløype<\/summary>/);
+  assert.match(page({ title: "x", body: html`<p></p>`, tour: true }), /<details class="tour" id="tour" open><summary>Testløype<\/summary>/);
   assert.doesNotMatch(page({ title: "x", body: html`<p></p>` }), /Testløype/);
 });

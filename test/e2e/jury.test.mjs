@@ -96,7 +96,7 @@ test("jury og internettstemming fra start til låsing", async () => {
   const j1 = await (await env.newContext()).newPage();
   await loginAs(env, j1, "foto-jury@example.com", "Anne", "/jury");
   await j1.goto(`${env.origin}/jury`);
-  assert.match(await text(j1), /Åpnet med jurylenken for Fotoklubben/);
+  assert.match(await text(j1), /Gruppe: Fotoklubben\./);
   await score(j1, "Nordlys", [9, 8, 9, 7], "Sterkt lys.");
   await score(j1, "Midnattsol", [6, 7, 6, 6], "Fin stemning.");
   await j1.reload();
@@ -140,7 +140,7 @@ test("jury og internettstemming fra start til låsing", async () => {
   const reserve = admin.locator(".gcard", { hasText: "Reserve" });
   assert.match(await reserve.textContent(), /Sist lagret: \d+\.\d+\. kl\. \d\d:\d\d/);
   assert.match(await reserve.textContent(), /Fremdrift: Foto 1\/2/);
-  await reserve.locator("summary").click();
+  await reserve.locator("summary", { hasText: "Fremdrift" }).click();
   assert.match(await reserve.locator("tbody").textContent(), /Nordlys\s*Foto\s*Vurdert[\s\S]*Midnattsol\s*Foto\s*Mangler/);
   assert.doesNotMatch(await text(admin), /Godt\.|Sterkt lys|Fin stemning/, "begrunnelsene vises ikke for admin");
   assert.match(await admin.locator(".gcard", { hasText: "Avisa" }).textContent(), /Midnattsol\s*Foto\s*Inhabil/);

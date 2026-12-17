@@ -127,6 +127,8 @@ export async function submitSections(env, page, sections, { timeout = 30_000 } =
   if (!page.url().endsWith("/mine")) await page.goto(`${env.origin}/mine`);
   for (const [cat, s] of Object.entries(sections)) {
     const part = page.locator(`fieldset[data-dsec="${cat}"]`);
+    // Hver kategori har en plass i «Mine bidrag». Skjemaet åpnes med «Legg til …» (reference/design-2027).
+    if (await part.isHidden()) await page.locator(`[data-open="${cat}"]`).click();
     await part.getByLabel("Tittel").fill(s.title);
     if (s.url) await part.getByLabel(/^Lenke/).fill(s.url);
     await part.locator(`#dFile-${cat}`).setInputFiles(s.file);

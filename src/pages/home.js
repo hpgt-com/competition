@@ -25,7 +25,7 @@ const SCENE = html`<svg viewBox="0 0 600 300" aria-hidden="true"><defs><linearGr
 export const prizeParts = (text) => String(text ?? "").split(/\s+\+\s+/).map((p) => p.trim()).filter(Boolean);
 export const sponsorList = (s) => String(s.sponsors ?? "").split(",").map((x) => x.trim()).filter(Boolean);
 
-export function renderHome(s, now, { loggedIn = false } = {}) {
+export function renderHome(s, now, { loggedIn = false, results = {} } = {}) {
   const p = homePhase(s, now);
   const w = weights(s);
   const hero = [
@@ -43,7 +43,8 @@ export function renderHome(s, now, { loggedIn = false } = {}) {
   const bars = [["Jury", "j", w.jury], ["Salen", "p", w.hall], ["Nett", "w", w.web]].filter(([, , v]) => v > 0);
   const prizeCats = CATEGORIES.filter((c) => (s.prizes?.[c.id] ?? []).some(Boolean));
   const sponsors = sponsorList(s);
-  return html`<div class="home" id="v-start">
+  const resultCats = CATEGORIES.filter((c) => results[c.id]?.length);
+  return html`<div class="landing" id="v-start">
  <section class="hero"><div class="left">${hero.chip}
   <h1>Foto- og videokonkurransen ${s.year}</h1>
   <p class="lead">For medlemmene i Harstad Hang- og Paragliderklubb. Send inn bilder, filmer og reels fra sesongen. En jury vurderer, alle kan stemme på nett, og vinnerne kåres på ${s.eventName}.</p>
@@ -56,15 +57,18 @@ export function renderHome(s, now, { loggedIn = false } = {}) {
  </section>
  <ol class="phases" aria-label="Tidslinje">${phases.map(([n, d], i) => html`<li class="${i === p ? "now" : i < p ? "done" : ""}"${i === p ? html` aria-current="step"` : ""}><span class="n">${i < p ? "✓" : i + 1}</span><span><b>${n}</b><small>${d}</small></span>${i === p ? html`<span class="now-t">NÅ</span>` : ""}</li>`)}</ol>
  <section class="sec" aria-labelledby="hKat"><h2 id="hKat">Tre kategorier</h2><div class="cats3">${CATEGORIES.map((c) => html`<article>${ICONS[c.id]}<h3>${c.name}</h3><p>${categoryFormat(c, s)}. ${c.publishing}.</p><small>Maks ${s.maxPerCat} bidrag</small></article>`)}</div></section>
- <section class="sec" aria-labelledby="hSlik"><h2 id="hSlik">Slik sender du inn</h2><div class="how">
+ <section class="sec" id="slik" aria-labelledby="hSlik"><h2 id="hSlik">Slik sender du inn</h2><div class="how">
   ${[["Logg inn", "Med Google eller en lenke på e-post."], ["Velg kategori og last opp", "Filen sjekkes mens den lastes opp."], ["Følg statusen", "Under Mine bidrag ser du når bidraget er godkjent."]].map(([t, d], i) => html`<div><b>${i + 1}</b><span><b>${t}</b><br><span>${d}</span></span></div>`)}
   ${p === 0 ? html`<a class="btn main big" href="/delta">Kom i gang</a>` : ""}</div></section>
  ${prizeCats.length ? html`<section class="sec" aria-labelledby="hPremier"><h2 id="hPremier">Premier</h2><div class="przl">${prizeCats.map((c) => html`<div><h3>${c.name}</h3><ol>${[0, 1, 2].map((i) => (s.prizes[c.id][i] ? html`<li><b>${i + 1}. plass</b>${prizeParts(s.prizes[c.id][i]).map((x) => html`<span>${x}</span>`)}</li>` : ""))}</ol></div>`)}</div></section>` : ""}
  <section class="sec" aria-labelledby="hHvem"><h2 id="hHvem">Hvem kan delta</h2><ul class="who">
-  <li><b>Medlemmer av HPGT</b><span>Et medlem av klubben må være fotograf eller motiv, og den som sender inn, må være medlem.</span></li>
-  <li><b>Styret, arrangørene og sponsorene</b><span>Kan delta som alle andre. Ingen kan endre poeng eller stemmer, og alle endringer logges.</span></li>
-  <li><b>Juryen kan ikke delta</b><span>Juryen vurderer bidragene og kan ikke sende inn selv. Publikum stemmer på nett og i salen.</span></li></ul>
+  <li><b>Medlemmer av HPGT</b><span>Du må være medlem i Min idrett${s.minMemberMonths ? `, innmeldt minst ${s.minMemberMonths} måneder før fristen` : ""}, og du må selv ha tatt og redigert bildet eller filmen du sender inn.</span></li>
+  <li><b>Styret, arrangørene og sponsorene</b><span>Kan delta som alle andre. Den som arrangerer, godkjenner ikke sine egne bidrag, og poengene kan ikke endres av noen.</span></li>
+  <li><b>Juryen kan ikke delta</b><span>Jurymedlemmene vurderer bidragene og kan ikke sende inn selv. Publikum stemmer på nett og i salen.</span></li></ul>
   <p class="hint">Alle detaljene står i <a href="/regler">reglene</a>.</p></section>
+ <section class="sec" id="resultater" aria-labelledby="hRes"><h2 id="hRes">Resultater</h2>
+  ${resultCats.length ? html`<div class="res">${resultCats.map((c) => html`<section class="card"><h3>${c.name}</h3>${results[c.id].map((r, i) => html`<div class="r"><span class="m m${i + 1}">${i + 1}</span><span class="th">${r.image ? html`<img src="/stem-nett/bilde/${r.id}" alt="" loading="lazy">` : html`<span class="vid">${c.id === "reels" ? "Reel" : "Film"}</span>`}</span><span><b>${r.title}</b><br><span class="hint">${r.by}${s.prizes?.[c.id]?.[i] ? ` · ${prizeParts(s.prizes[c.id][i]).join(", ")}` : ""}</span></span><b class="d">${r.total}</b></div>`)}</section>`)}</div>`
+    : html`<p class="hint">Vinnerne kåres på ${s.eventName} ${formatDate(s.eventDate)}, og resultatene vises her og på hpgt.com etterpå.</p>`}</section>
  ${sponsors.length ? html`<section class="sec" aria-labelledby="hSponsor"><h2 id="hSponsor">Sponsorer</h2><div class="sponsors">${sponsors.map((x) => html`<span>${x}</span>`)}</div></section>` : ""}
 </div>`;
 }

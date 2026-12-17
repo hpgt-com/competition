@@ -22,7 +22,7 @@ test("innlogging, opplasting i tre deler med brudd, og godkjenning", async () =>
     const page = await context.newPage();
     const errors = watchErrors(page);
     await login(page, "deltaker@example.com", "Kari Testesen");
-    assert.match(await page.textContent("main"), /Kari Testesen \(deltaker@example\.com\)/);
+    assert.match(await page.textContent("main"), /Hei, Kari · deltaker@example\.com/);
 
     // Del 2 feiler første gang, som når mobilnettet faller ut. Skriptet prøver igjen.
     let failed = 0;
@@ -69,6 +69,7 @@ test("innlogging, opplasting i tre deler med brudd, og godkjenning", async () =>
     const before = emails("deltaker@example.com");
     await ap.locator(".it", { hasText: "Over Kvitfjell" }).getByRole("button", { name: "Godkjenn" }).click();
     await ap.waitForURL(/ok=1/);
+    await ap.goto(`${env.origin}/admin/bidrag?vis=godkjent`);
     assert.match(await ap.textContent("main"), /Godkjent\s+av admin@example\.com/);
     await admin.close();
     assert.ok(emails("deltaker@example.com") > before, "deltakeren fikk e-post om godkjenningen");
@@ -85,10 +86,12 @@ test("avvisning krever begrunnelse, og deltakeren ser den", async () => {
   try {
     const page = await context.newPage();
     await login(page, "foto@example.com", "Ola Foto");
-    // Sjekkene per del, med tekstene fra prototypen
+    // Sjekkene per del, med tekstene fra prototypen. Skjemaene åpnes med «Legg til …».
+    await page.locator('[data-open="film"]').click();
     await page.getByRole("button", { name: "Send inn" }).click();
     assert.equal(await page.locator("#dMsg").textContent(), "Fyll ut minst én kategori.");
     await page.locator('fieldset[data-dsec="film"]').getByLabel("Tittel").fill("Uten lenke");
+    await page.locator('[data-open="reels"]').click();
     await page.locator('fieldset[data-dsec="reels"]').getByLabel(/^Lenke/).fill("http://instagram.com/reel/x");
     await page.getByRole("button", { name: "Send inn" }).click();
     assert.deepEqual((await page.locator("#dMsg").innerText()).split("\n"), [
@@ -107,11 +110,12 @@ test("avvisning krever begrunnelse, og deltakeren ser den", async () => {
     const ap = await admin.newPage();
     await ap.goto(`${env.origin}/admin/bidrag`);
     const item = ap.locator(".it", { hasText: "Lys over Hinnøya" });
-    await item.getByRole("button", { name: "Avvis" }).click();
+    await item.locator("summary", { hasText: "Avvis" }).click();
+    await item.getByRole("button", { name: "Avvis", exact: true }).click();
     await ap.waitForURL(/feil=/);
     assert.match(await ap.textContent("main"), /Skriv en begrunnelse/);
     await ap.locator(".it", { hasText: "Lys over Hinnøya" }).getByLabel("Begrunnelse ved avvisning").fill("Bildet er tatt før 2027.");
-    await ap.locator(".it", { hasText: "Lys over Hinnøya" }).getByRole("button", { name: "Avvis" }).click();
+    await ap.locator(".it", { hasText: "Lys over Hinnøya" }).getByRole("button", { name: "Avvis", exact: true }).click();
     await ap.waitForURL(/ok=1/);
     await admin.close();
 
@@ -193,6 +197,7 @@ test("avbryt trekker tilbake bidraget, og en opplasting fortsetter fra «Mine bi
     });
     const reel = { name: "reel.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(3000, 5) };
     const part = page.locator('fieldset[data-dsec="reels"]');
+    await page.locator('[data-open="reels"]').click();
     await part.getByLabel("Tittel").fill("Wingover");
     await part.getByLabel(/^Lenke/).fill("https://www.instagram.com/reel/abc/");
     await part.locator("#dFile-reels").setInputFiles(reel);
@@ -202,7 +207,7 @@ test("avbryt trekker tilbake bidraget, og en opplasting fortsetter fra «Mine bi
     assert.equal(await page.locator("#dUpName").textContent(), "reel.mp4");
     assert.match(await page.locator("#dUpNote").textContent(), /^Hold siden åpen til opplastingen er ferdig/);
     assert.equal(await part.evaluate((el) => el.disabled), true, "skjemaet er låst under opplastingen");
-    await page.getByRole("button", { name: "Avbryt" }).click();
+    await page.locator("#dUpCancel").click();
     await page.getByRole("button", { name: "Trykk igjen for å bekrefte" }).click();
     await page.locator("#dMsg", { hasText: "Opplastingen ble avbrutt. Ingenting er sendt inn." }).waitFor();
     await page.reload();
@@ -222,7 +227,7 @@ test("avbryt trekker tilbake bidraget, og en opplasting fortsetter fra «Mine bi
     assert.match(await page.textContent("#dMine"), /Topptur[\s\S]*Ikke ferdig lastet opp/);
     await page.getByRole("link", { name: "Fortsett opplastingen" }).click();
     await page.waitForURL(`${env.origin}/mine?fortsett=${created.id}`);
-    assert.match(await page.locator("#dForm > p.stat").textContent(), /Velg den samme filen igjen for å fortsette opplastingen av «Topptur»/);
+    assert.match(await page.locator("#dResume").textContent(), /Velg den samme filen igjen for å fortsette opplastingen av «Topptur»/);
     assert.equal(await page.locator("fieldset.dsec").count(), 1);
     await page.locator("#dFile-reels").setInputFiles({ ...reel, name: "topp.mp4" });
     await page.getByRole("button", { name: "Fortsett opplastingen" }).click();

@@ -44,7 +44,7 @@ function rulesBody(s, groups) {
 
     <h3 aria-level="2">Hvem kan delta</h3>
     <ul>
-      <li>Et medlem av klubben må være fotograf eller motiv.</li>
+      <li>Du må være medlem av HPGT i Min idrett, og du må selv ha tatt og redigert bildet eller filmen du sender inn.</li>
       <li>Styret, arrangørene og sponsorene kan delta. Juryen kan ikke delta.</li>
       <li>Materialet må være tatt mellom ${formatDate(s.periodFrom)} og ${formatDate(s.periodTo)}.</li>
       <li>Hver deltaker kan sende inn ${s.maxPerCat} bidrag per kategori. Samme opptak kan ikke sendes inn i flere kategorier.</li>
@@ -54,7 +54,7 @@ function rulesBody(s, groups) {
     <p>Bidrag sendes inn på påmeldingssiden innen ${formatDate(s.deadline)}. Originalfilen lastes alltid opp, for film og
       reels i tillegg til lenken, slik at bidraget kan vises i best mulig kvalitet på kåringen. Videofiler kan være opptil
       ${formatSize(s.maxVideoMB)} og bilder opptil ${formatSize(s.maxImageMB)}. Arrangøren godkjenner bidragene før de går
-      videre til juryen.</p>
+      videre til juryen. Er e-postadressen i klubbens medlemsliste, godkjennes bidraget automatisk.</p>
 
     <h3 aria-level="2">Krav til innholdet</h3>
     <ul>

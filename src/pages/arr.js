@@ -4,7 +4,7 @@ import { html } from "./html.js";
 import { CATEGORIES, formatDate } from "../settings.js";
 import { osloToUtc, TEST_PHASES, utcToOslo } from "../time.js";
 
-const icon = (d) => html`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const icon = (d) => html`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 // Lages første gang de brukes: arr.js og html.js importerer hverandre, så html`` kan ikke kalles når modulen lastes
 let icons = null;
 const iconSet = () => (icons ??= {
@@ -22,68 +22,65 @@ const iconSet = () => (icons ??= {
   mail: icon(html`<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 7l9 6 9-6"/>`),
   menu: icon(html`<path d="M4 7h16M4 12h16M4 17h16"/>`),
   out: icon(html`<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>`),
+  more: icon(html`<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>`),
 });
 
-// Sidene i menyen: adresse, nøkkel som i prototypen (#admin-…), ikon og tittel
+// Sidene i menyen: adresse, nøkkel som i prototypen (#admin-…), gruppen i menyen og tittel. Sidene under «Mer»
+// (oppsettet) markerer «Mer» i menyen, som i den klikkbare prototypen (reference/design-2027).
 export const ARR_PAGES = {
   "/admin": { key: "admin", title: "Oversikt" },
-  "/admin/bidrag": { key: "admin-bidrag", title: "Bidrag" },
-  "/admin/jury": { key: "admin-jury", title: "Jury" },
-  "/admin/kontakter": { key: "admin-kontakter", title: "Kontakter" },
-  "/admin/medlemmer": { key: "admin-medlemmer", title: "Medlemsliste" },
-  "/kontroll": { key: "kontroll", title: "Kåring" },
-  "/admin/publiser": { key: "admin-publiser", title: "Publiser på hpgt.com" },
-  "/admin/innstillinger": { key: "admin-innstillinger", title: "Innstillinger" },
-  "/admin/tilgang": { key: "admin-tilgang", title: "Brukere og tilgang" },
-  "/admin/aar": { key: "admin-aaret", title: "Sikkerhetskopi og nytt år" },
-  "/admin/logg": { key: "admin-logg", title: "Logg" },
+  "/admin/bidrag": { key: "admin-bidrag", title: "Bidrag", group: "1 · INNSENDING" },
+  "/admin/jury": { key: "admin-jury", title: "Jury", group: "2 · JURY" },
+  "/kontroll": { key: "kontroll", title: "Kåring", group: "3 · KÅRING" },
+  "/admin/publiser": { key: "admin-publiser", title: "Publiser på hpgt.com", group: "4 · ETTERPÅ" },
+  "/admin/mer": { key: "admin-mer", title: "Mer" },
+  "/admin/innstillinger": { key: "admin-innstillinger", title: "Innstillinger", more: true },
+  "/admin/tilgang": { key: "admin-tilgang", title: "Brukere og tilgang", more: true },
+  "/admin/kontakter": { key: "admin-kontakter", title: "Kontakter", more: true },
+  "/admin/medlemmer": { key: "admin-medlemmer", title: "Medlemsliste", more: true },
+  "/admin/aar": { key: "admin-aaret", title: "Sikkerhetskopi og nytt år", more: true },
+  "/admin/logg": { key: "admin-logg", title: "Logg", more: true },
 };
+// Listen på «Mer»: side, ikon, tittel og forklaring
+export const MORE_PAGES = [
+  ["/admin/innstillinger", "sliders", "Innstillinger", "Frister, kategorier, vekter, premier og sponsorer"],
+  ["/admin/tilgang", "key", "Brukere og tilgang", "Administratorer og jurygrupper"],
+  ["/admin/kontakter", "mail", "Kontakter", "Jury og sponsorer"],
+  ["/admin/medlemmer", "jury", "Medlemsliste", "Fra KlubbAdmin, for å sjekke at innsenderne er medlemmer"],
+  ["/admin/aar", "archive", "Sikkerhetskopi og nytt år", "Last ned alt, og slett persondata"],
+  ["/admin/logg", "list", "Logg", "Alt som er endret, og av hvem"],
+];
+export const arrIcon = (name) => iconSet()[name];
 const NEW_WINDOW = () => html` target="_blank" rel="noopener"`;
 
-function item(path, ico, label, current, badge = "") {
-  const p = ARR_PAGES[path];
-  return html`<a href="${path}" data-a="${p.key}"${path === current ? html` aria-current="page"` : ""}>${ico}<span>${label}</span>${badge}</a>`;
-}
-
-// Menyen. counts: { pending, groups, delivered }
+// Menyen, som .anav i prototypen: til venstre på PC (med gruppene), smal på nettbrett og nederst på mobil.
+// counts: { pending, groups, delivered }
 export function arrNav(current, { pending = 0, groups = 0, delivered = 0 } = {}) {
   const I = iconSet();
-  const bid = pending ? html`<span class="cnt" id="aBidCnt">${pending}</span>` : html`<span class="cnt" id="aBidCnt" hidden></span>`;
-  const jury = groups ? html`<span class="cnt soft" id="aJuryCnt">${delivered}/${groups}</span>` : html`<span class="cnt soft" id="aJuryCnt" hidden></span>`;
-  const sub = (href, ico, label) => html`<a href="${href}" class="subl"${NEW_WINDOW()}>${ico}<span>${label}</span></a>`;
-  const setup = (c) => html`<div class="sep"></div><div class="grp">Oppsett</div>
- ${item("/admin/innstillinger", I.sliders, "Innstillinger", c)}
- ${item("/admin/tilgang", I.key, "Brukere og tilgang", c)}
- ${item("/admin/kontakter", I.mail, "Kontakter", c)}
- ${item("/admin/medlemmer", I.jury, "Medlemsliste", c)}
- ${item("/admin/aar", I.archive, "Sikkerhetskopi og nytt år", c)}
- ${item("/admin/logg", I.list, "Logg", c)}`;
-  return html`<nav class="side" id="aSide" aria-label="Arrangør">
- <div class="who"><span>Foto- og videokonkurransen</span><b>Arrangør</b></div>
- ${item("/admin", I.home, "Oversikt", current)}
- ${item("/admin/bidrag", I.inbox, "Bidrag", current, bid)}
- ${item("/admin/jury", I.jury, "Jury", current, jury)}
- ${item("/kontroll", I.trophy, "Kåring", current)}
- ${sub("/skjerm", I.screen, "Storskjerm ↗")}
- ${sub("/fjernkontroll", I.phone, "Fjernkontroll ↗")}
- ${item("/admin/publiser", I.globe, "Publiser på hpgt.com", current)}
- ${setup(current)}
- <div class="foot"><a href="/"${NEW_WINDOW()}>${I.out}<span>Den offentlige siden ↗</span></a></div>
-</nav>
-<nav class="anav" id="aNav" aria-label="Arrangør">
- <a href="/admin" data-a="admin"${current === "/admin" ? html` aria-current="page"` : ""}><i>${I.home}</i>Oversikt</a>
- <a href="/admin/bidrag" data-a="admin-bidrag"${current === "/admin/bidrag" ? html` aria-current="page"` : ""}><i>${I.inbox}</i>Bidrag${pending ? html`<span class="cnt" id="aBidCnt2">${pending}</span>` : html`<span class="cnt" id="aBidCnt2" hidden></span>`}</a>
- <a href="/kontroll" data-a="kontroll"${current === "/kontroll" ? html` aria-current="page"` : ""}><i>${I.trophy}</i>Kåring</a>
- <button type="button" popovertarget="aMore"><i>${I.menu}</i>Mer</button>
-</nav>
-<div id="aMore" popover class="sheet" aria-label="Flere sider">
- ${item("/admin/jury", I.jury, "Jury", current)}
- ${sub("/skjerm", I.screen, "Storskjerm ↗")}
- ${sub("/fjernkontroll", I.phone, "Fjernkontroll ↗")}
- ${item("/admin/publiser", I.globe, "Publiser på hpgt.com", current)}
- ${setup(current)}
- <div class="sep"></div><a href="/"${NEW_WINDOW()}>${I.out}<span>Den offentlige siden ↗</span></a>
-</div>`;
+  const curKey = ARR_PAGES[current]?.more ? "admin-mer" : ARR_PAGES[current]?.key;
+  const it = (path, ico, label, extra = "", opts = {}) => {
+    const key = ARR_PAGES[path].key;
+    return html`<a class="it" href="${path}" data-a="${key}"${opts.mer ? html` data-v="mer"` : ""}${opts.hm ? html` data-hm` : ""}${key === curKey ? html` aria-current="page"` : ""}>${ico}${opts.long ? html`<span class="t s1">${label}</span><span class="t s2">${opts.long}</span>` : html`<span class="t">${label}</span>`}${extra}</a>`;
+  };
+  const sub = (href, label) => html`<a class="sub" href="${href}"${NEW_WINDOW()}>${label}</a>`;
+  const grp = (t) => html`<span class="grp-t">${t}</span>`;
+  const bid = html`<span class="cnt" id="aBidCnt"${pending ? "" : html` hidden`}>${pending ? String(pending) : ""}</span>`;
+  const jury = html`<span class="cnt soft" id="aJuryCnt"${groups ? "" : html` hidden`}>${groups ? `${delivered}/${groups}` : ""}</span>`;
+  return html`<nav class="anav" id="aSide" aria-label="Arrangør"><div class="brand"><a class="logo" href="/admin"><span>HPGT</span><span>Arrangør</span></a></div><div class="list">
+ ${it("/admin", I.home, "Oversikt")}
+ ${grp("1 · INNSENDING")}${it("/admin/bidrag", I.inbox, "Bidrag", bid)}
+ ${grp("2 · JURY")}${it("/admin/jury", I.jury, "Jury", jury)}
+ ${grp("3 · KÅRING")}${it("/kontroll", I.trophy, "Kåring")}${sub("/skjerm", "Storskjerm ↗")}${sub("/fjernkontroll", "Fjernkontroll ↗")}${sub("/stem", "Stem i salen ↗")}
+ ${grp("4 · ETTERPÅ")}${it("/admin/publiser", I.globe, "Publiser", "", { hm: true, long: "Publiser på hpgt.com" })}
+ ${it("/admin/mer", I.more, "Mer", html`<span class="more-l">Oppsett, tilgang, logg</span>`, { mer: true })}
+ </div></nav>`;
+}
+
+// «Mer»: resten av sidene i Admin, som visningen admin-mer i prototypen
+export function renderMore() {
+  const I = iconSet();
+  return html`<div class="mer">${MORE_PAGES.map(([href, ico, t, d]) => html`<a class="mbtn" href="${href}">${I[ico]}<span><b>${t}</b><small>${d}</small></span></a>`)}
+ <a class="mbtn" href="/"${NEW_WINDOW()}>${I.out}<span><b>Den offentlige siden ↗</b><small>Forsiden for deltakerne og publikum</small></span></a></div>`;
 }
 
 // Fasen konkurransen er i, som arrPhase() i prototypen. phases: fasen i kåringen per kategori.
@@ -97,55 +94,64 @@ export function arrPhase(settings, phases, now) {
 }
 
 export function phaseChip(settings, phase) {
-  const text = { inn: `Innsending åpen til ${formatDate(settings.deadline)}`, jury: `Jury og nettstemming til ${formatDate(settings.webTo)}`, kaaring: "Kåringen pågår", pub: "Alle kategorier er kåret" }[phase];
-  return html`<span class="achip${phase === "kaaring" ? " live" : ""}" id="aPhase"><i></i><span>${text}</span></span>`;
+  const text = { inn: "Innsendingen er åpen", jury: "Jury og nettstemming", kaaring: "Kåringen", pub: "Alle kategorier er kåret" }[phase];
+  return html`<span class="chip achip ${phase}" id="aPhase"><i></i><span>${text}</span></span>`;
 }
 
-// Overskriften på arrangørsidene: «Arrangør» (eller «Arrangør · Side»), tittelen og fasen
-export function arrTop(path, info) {
-  const title = ARR_PAGES[path]?.title ?? "";
+// Overskriften på arrangørsidene, som .ah i prototypen: gruppen i menyen (eller «Mer ›»), tittelen og fasen
+export function arrTop(path, info, actions = "") {
+  const p = ARR_PAGES[path] ?? {};
+  const title = p.title ?? "";
   const test = info?.settings?.testPhase ? TEST_PHASES.find(([id]) => id === info.settings.testPhase)?.[1] : null;
-  return html`<div class="atop"><div><div class="brand" id="aCrumb">${path === "/admin" ? "Arrangør" : `Arrangør · ${title}`}</div><h1 id="aTitle">${title}</h1></div>${info ? phaseChip(info.settings, info.phase) : ""}</div>${test ? html`
+  const crumb = p.group ? html`<span class="k" id="aCrumb">${p.group}</span>` : p.more ? html`<span class="k" id="aCrumb"><a href="/admin/mer">Mer</a> ›</span>` : "";
+  return html`<div class="ah"><div>${crumb}<h1 id="aTitle">${title}</h1></div>${actions}${info && path === "/admin" ? phaseChip(info.settings, info.phase) : ""}</div>${test ? html`
   <div class="banner" role="status" id="aTestBanner">Testfase: ${test}. Appen later som det er ${formatDate(utcToOslo(info.now))}. <a href="/admin/innstillinger#aTestPhase">Endre testfasen</a></div>` : ""}`;
 }
 
 const PHASES = [["inn", "Innsending"], ["jury", "Jury og nettstemming"], ["kaaring", "Kåring"], ["pub", "Publisering"]];
 
-// Oversikten på /admin, som visningen «Oversikt» i prototypen.
-// data: { settings, phases, phase, now, pendingBy, approvedBy, groups: [{ name, delivered }] }
+// Oversikten på /admin, som visningen «Oversikt» i prototypen: fasene, neste steg, sjekklisten for fasen og tallene.
+// data: { settings, phases, phase, now, pendingBy, approvedBy, groups: [{ name, delivered }], members }
 export function renderAdminOverview(data) {
-  const { settings: s, phases, phase, now, pendingBy, approvedBy, groups } = data;
+  const { settings: s, phases, phase, now, pendingBy, approvedBy, groups, members = 0 } = data;
   const idx = PHASES.findIndex(([k]) => k === phase);
-  const when = { inn: `Til ${formatDate(s.deadline)}`, jury: `${formatDate(s.webFrom)}–${formatDate(s.webTo)}`, kaaring: `${formatDate(s.eventDate)} på ${s.eventName}`, pub: "Etter kåringen" };
+  const when = { inn: formatDate(s.deadline), jury: `${formatDate(s.webFrom)}–${formatDate(s.webTo)}`, kaaring: formatDate(s.eventDate), pub: "Etter kåringen" };
   const pending = CATEGORIES.reduce((n, c) => n + (pendingBy[c.id] ?? 0), 0);
   const delivered = groups.filter((g) => g.delivered).length;
-  const todo = [];
-  if (pending) todo.push({ h: "/admin/bidrag", hot: true, b: `${pending} bidrag venter på godkjenning`, s: `${CATEGORIES.filter((c) => pendingBy[c.id]).map((c) => `${pendingBy[c.id]} i ${c.name.toLowerCase()}`).join(", ")}.`, e: "Se bidragene" });
-  if (phase === "kaaring") {
-    const c = CATEGORIES.find((k) => !["ready", "done"].includes(phases[k.id] ?? "ready")) ?? CATEGORIES.find((k) => phases[k.id] !== "done");
-    if (c) todo.push({ h: "/kontroll", hot: true, b: `Kåringen pågår i ${c.name.toLowerCase()}`, s: "Fortsett der dere slapp. Storskjerm og fjernkontroll følger med.", e: "Gå til kåringen" });
-  }
-  if (phase === "jury" || phase === "kaaring") for (const g of groups.filter((x) => !x.delivered)) todo.push({ h: "/admin/jury", b: `${g.name} har ikke levert`, s: `Fristen er ${formatDate(s.webTo)}.`, e: "Gå til juryen" });
-  const noPrize = CATEGORIES.filter((c) => (s.prizes?.[c.id] ?? []).filter(Boolean).length < 3);
-  if (noPrize.length) todo.push({ h: "/admin/innstillinger", b: `Premiene mangler i ${noPrize.map((c) => c.name.toLowerCase()).join(" og ")}`, s: "Vises under hver plass på pallen.", e: "Legg inn premier" });
+  const allDelivered = groups.length > 0 && delivered === groups.length;
   const done = CATEGORIES.filter((c) => phases[c.id] === "done");
-  if (done.length) todo.push({ h: "/admin/publiser", b: `${done.map((c) => c.name).join(" og ")} er kåret, men ikke publisert`, s: "Lag siden på hpgt.com når dere er klare.", e: "Publiser" });
+  const inProgress = CATEGORIES.find((k) => !["ready", "done"].includes(phases[k.id] ?? "ready"));
+  const next =
+    phase === "inn" ? (pending
+      ? { h: `${pending} bidrag venter på godkjenning`, p: members ? "Innsenderen er ikke i medlemslisten, eller er meldt inn for sent. Slå dem opp i Min idrett og godkjenn for hånd." : "Last opp medlemslisten fra KlubbAdmin, så godkjennes bidrag fra medlemmer automatisk.", b: "Gå gjennom bidragene", to: "/admin/bidrag" }
+      : { h: "Alle bidrag er behandlet", p: `Når fristen er ute ${formatDate(s.deadline)}, starter jury og nettstemming.`, b: "Se bidragene", to: "/admin/bidrag" })
+    : phase === "jury" ? (allDelivered
+      ? { h: "Juryen har levert", p: "Alt er klart til kåringen. Åpne storskjermen på projektoren og fjernkontrollen på mobilen.", b: "Gå til kåringen", to: "/kontroll" }
+      : { h: groups.length ? `${groups.length - delivered} av ${groups.length} jurygrupper har ikke levert` : "Ingen jurygrupper ennå", p: `Juryen har frist ${formatDate(s.webTo)}. Nettstemmingen er åpen samtidig.`, b: "Se juryen", to: "/admin/jury" })
+    : phase === "kaaring" ? { h: inProgress ? `Kåringen pågår i ${inProgress.name.toLowerCase()}` : `Kåringen: ${done.length} av 3 kategorier ferdig`, p: "Fortsett der dere slapp. Storskjermen og fjernkontrollen følger hverandre.", b: "Gå til kåringen", to: "/kontroll" }
+    : { h: "Alle kategoriene er kåret", p: "Publiser resultatene på hpgt.com. Ta en sikkerhetskopi, og slett persondata når sesongen er over.", b: "Publiser", to: "/admin/publiser" };
+  const todo = {
+    inn: [[true, "Innstillinger og frister", "Endre", "/admin/innstillinger"], [members > 0, members ? "Medlemslisten er lastet opp" : "Last opp medlemslisten fra KlubbAdmin", members ? "Se" : "Gjør nå", "/admin/medlemmer"], [groups.length > 0, groups.length ? "Juryen er satt opp" : "Sett opp juryen", "Se jury", "/admin/jury"], [!pending, pending ? `Godkjenn ${pending} bidrag` : "Alle bidrag er behandlet", pending ? "Gjør nå" : "Se", "/admin/bidrag"]],
+    jury: [[!pending, pending ? `Godkjenn ${pending} bidrag` : "Alle bidrag behandlet", "Se", "/admin/bidrag"], [allDelivered, allDelivered ? "Juryen har levert" : `${groups.length - delivered} jurygrupper har ikke levert`, "Se jury", "/admin/jury"], [false, "Test storskjermen på projektoren", "Åpne", "/skjerm"]],
+    kaaring: [[allDelivered, "Juryens poeng er levert", "Se", "/admin/jury"], ...CATEGORIES.map((c) => [phases[c.id] === "done", `Kår ${c.name.toLowerCase()}`, phases[c.id] === "done" ? "Ferdig" : "Start", "/kontroll"])],
+    pub: [[true, "Alle kategorier kåret", "Se", "/kontroll"], [false, "Publiser på hpgt.com", "Åpne", "/admin/publiser"], [false, "Ta sikkerhetskopi", "Åpne", "/admin/aar"]],
+  }[phase];
   const total = CATEGORIES.reduce((n, c) => n + (approvedBy[c.id] ?? 0), 0);
   const days = Math.ceil((osloToUtc(`${s.eventDate}T18:00`) - now) / 864e5);
   const tiles = [
-    [total, `bidrag godkjent (${CATEGORIES.map((c) => `${c.name.toLowerCase()} ${approvedBy[c.id] ?? 0}`).join(", ")})`],
-    [pending, "venter på godkjenning"],
-    [groups.length ? `${delivered}/${groups.length}` : "–", "jurygrupper har levert"],
-    [days > 0 ? days : days === 0 ? "I dag" : "–", days > 0 ? "dager til kåringen" : days === 0 ? "er kåringen" : "kåringen er holdt"],
+    [total, `bidrag godkjent (${CATEGORIES.map((c) => `${c.name.toLowerCase()} ${approvedBy[c.id] ?? 0}`).join(", ")})`, ""],
+    [pending, "venter på godkjenning", pending ? "hot" : ""],
+    [groups.length ? `${delivered}/${groups.length}` : "–", "jurygrupper har levert", ""],
+    [days > 0 ? days : days === 0 ? "I dag" : "–", days > 0 ? "dager til kåringen" : days === 0 ? "er kåringen" : "kåringen er holdt", ""],
   ];
   return html`<div class="aov" data-asec="oversikt">
-   <ol class="steps" id="oSteps" aria-label="Fasene i konkurransen">${PHASES.map(([k, n], i) => html`<li${i < idx ? html` class="done"` : i === idx ? html` class="now" aria-current="step"` : ""}><b>${n}</b><span>${when[k]}</span></li>`)}</ol>
-   <h2>Neste å gjøre</h2>
-   <div class="todo" id="oTodo">${todo.length ? todo.map((t) => html`<a${t.hot ? html` class="hot"` : ""} href="${t.h}"><b>${t.b}</b><span>${t.s}</span><em>${t.e} →</em></a>`) : html`<p class="n">Ingenting venter akkurat nå.</p>`}</div>
-   <div class="atiles" id="oTiles">${tiles.map(([b, t]) => html`<div class="atile"><b>${String(b)}</b><span>${t}</span></div>`)}</div>
-   <div class="panel"><h3 aria-level="2">Snarveier for kåringskvelden</h3><p class="stat">Storskjerm og fjernkontroll åpner i egne vinduer, så storskjermen kan stå på projektoren og fjernkontrollen på mobilen. Alt følger hverandre.</p>
-    <div class="acts"><a class="btn main" href="/kontroll">Gå til kåringen</a><a class="btn tonal" href="/skjerm"${NEW_WINDOW()}>Åpne storskjermen ↗</a><a class="btn tonal" href="/fjernkontroll"${NEW_WINDOW()}>Åpne fjernkontrollen ↗</a></div></div>
-  </div>`;
+ <ol class="ph" id="oSteps" aria-label="Fasene i konkurransen">${PHASES.map(([k, n], i) => html`<li class="${i === idx ? "on" : i < idx ? "done" : ""}"${i === idx ? html` aria-current="step"` : ""}><div class="pc"><span class="n">${i < idx ? "✓" : String(i + 1)}${i === idx ? " · NÅ" : ""}</span><b>${n}</b><small>${when[k]}</small><span class="pb"><span class="${i < idx ? "w100" : i === idx ? "w60" : "w0"}"></span></span></div></li>`)}</ol>
+ <section class="next night" id="oNext"><div><span class="k">NESTE STEG</span><h2>${next.h}</h2><p>${next.p}</p></div><a class="btn main big" href="${next.to}">${next.b}</a></section>
+ <div class="g2"><section class="card todo" id="oTodo"><h2>${{ inn: "Før juryen starter", jury: "Før kåringen", kaaring: "På kåringskvelden", pub: "Etter kåringen" }[phase]}</h2><ul>
+ ${todo.map(([d, t, l, to]) => html`<li><span class="c ${d ? "y" : "n"}">${d ? "✓" : ""}</span>${d ? html`<span>${t}</span>` : html`<b>${t}</b>`}<a class="link" href="${to}">${l}</a></li>`)}
+ </ul></section>
+ <section class="tiles" id="oTiles">${tiles.map(([b, t, c]) => html`<div class="card"><b${c ? html` class="${c}"` : ""}>${String(b)}</b><span>${t}</span></div>`)}</section></div>
+</div>`;
 }
 
 // «Brukere og tilgang»: hvem som er administrator (beslutning 0008), og hva hver rolle kan gjøre. Eierne står i

@@ -12,7 +12,7 @@ import { renderHome } from "../pages/home.js";
 import { renderPrivacy, privacyTitle } from "../pages/privacy.js";
 import { renderLogin, renderLinkSent, renderConfirmLogin, renderLoginFailed, renderOAuthFailed, renderMine, renderLogout } from "../pages/participant.js";
 import { arrPhase } from "../pages/arr.js";
-import { renderAdminHome, renderAdminTilgang, renderAdminContacts, renderAdminEntries, renderAdminMembers, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm, renderAdminPublish, renderPublishPreview, renderAdminYear } from "../pages/admin.js";
+import { renderAdminHome, renderAdminMore, renderAdminTilgang, renderAdminContacts, renderAdminEntries, renderAdminMembers, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm, renderAdminPublish, renderPublishPreview, renderAdminYear } from "../pages/admin.js";
 import { buildPage, pagePath, mediaDir } from "../publish.js";
 import { renderPreview } from "../preview.js";
 import { publicationData, parseInclude } from "./publication.js";
@@ -97,6 +97,7 @@ const ROUTES = [
   ["/admin/innstillinger", { GET: adminSettings, POST: adminSettingsSave }],
   ["/admin/testfase", { POST: adminTestPhase }],
   ["/admin/logg", { GET: adminLog }],
+  ["/admin/mer", { GET: adminMore }],
   ["/jury", { GET: juryPage }],
   [/^\/jury\/bidrag\/([0-9a-f-]{36})$/, { POST: juryScore }],
   [/^\/jury\/bidrag\/([0-9a-f-]{36})\/fil$/, { GET: juryFile }],
@@ -160,8 +161,13 @@ export default {
   },
 };
 
-const view = (env, request, title, body, opts = {}) =>
-  htmlPage(env, request, page({ title, body, path: opts.path ?? new URL(request.url).pathname, noindex: opts.noindex, arr: opts.arr, description: opts.description, tour: env.ENVIRONMENT === "staging" }), opts);
+// loggedIn: bare om informasjonskapselen for innloggingen finnes (knappen «Logg ut» i toppen). Sider som ellers kan
+// mellomlagres offentlig, blir private når den finnes, så knappen ikke deles mellom brukere.
+const view = (env, request, title, body, opts = {}) => {
+  const loggedIn = !!getCookie(request, "sid");
+  const cache = loggedIn && opts.cache?.startsWith("public") ? "private, no-store" : opts.cache;
+  return htmlPage(env, request, page({ title, body, path: opts.path ?? new URL(request.url).pathname, noindex: opts.noindex, arr: opts.arr, plain: opts.plain, description: opts.description, tour: env.ENVIRONMENT === "staging", loggedIn }), { ...opts, cache });
+};
 
 // Arrangørsidene (Admin og Kåring): antallene i menyen og fasen i overskriften
 async function arrInfo(env, request) {
@@ -243,10 +249,23 @@ function safePath(value) {
 async function homePage(request, env) {
   const { settings } = await loadSettings(env);
   const loggedIn = !!getCookie(request, "sid") && !!(await currentUser(env, request));
-  return view(env, request, `Foto- og videokonkurransen ${settings.year}`, renderHome(settings, appNow(env, request, settings), { loggedIn }), {
+  const results = await homeResults(env);
+  return view(env, request, `Foto- og videokonkurransen ${settings.year}`, renderHome(settings, appNow(env, request, settings), { loggedIn, results }), {
     cache: loggedIn ? "private, no-store" : "public, max-age=60",
     description: "Foto- og videokonkurransen til Harstad Hang- og Paragliderklubb: innsending, jury, stemming og kåring.",
   });
+}
+
+// Topp tre i hver kategori der kåringen er ferdig, til resultatlisten på forsiden. Ingenting før kategorien er ferdig.
+async function homeResults(env) {
+  const all = await room(env).allResults().catch(() => ({}));
+  const out = {};
+  for (const [cat, r] of Object.entries(all)) {
+    if (r.phase !== "done" || !r.data) continue;
+    const byId = Object.fromEntries(r.data.entries.map((e) => [e.id, e]));
+    out[cat] = r.result.rows.slice(0, 3).map((row) => ({ id: row.id, total: row.total, title: byId[row.id]?.title ?? "", by: byId[row.id]?.by ?? "", image: !!byId[row.id]?.image }));
+  }
+  return out;
 }
 
 async function rulesPage(request, env) {
@@ -593,7 +612,15 @@ async function adminHome(request, env) {
   const { results: byStatus } = await env.DB.prepare("SELECT category, status, COUNT(*) AS n FROM entries GROUP BY category, status").all();
   const count = (status) => Object.fromEntries(byStatus.filter((r) => r.status === status).map((r) => [r.category, r.n]));
   const groups = (await listGroups(env)).map((g) => ({ name: g.name, delivered: !!g.deliveredAt }));
-  return arrView(env, request, "Oversikt", renderAdminHome({ settings: info.settings, phases: info.phases, phase: info.phase, now: info.now, pendingBy: count("pending"), approvedBy: count("approved"), groups }, info), info);
+  return arrView(env, request, "Oversikt", renderAdminHome({ settings: info.settings, phases: info.phases, phase: info.phase, now: info.now, pendingBy: count("pending"), approvedBy: count("approved"), groups, members: (await memberInfo(env)).count }, info), info);
+}
+
+// «Mer»: resten av sidene i Admin (oppsett, tilgang og logg), som i den klikkbare prototypen
+async function adminMore(request, env) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  const info = await arrInfo(env, request);
+  return arrView(env, request, "Mer", renderAdminMore(info), info);
 }
 
 // Hvem som har tilgang til hva. Tilgangen styres i Cloudflare Access og under Jury, så siden bare forklarer.
@@ -673,7 +700,7 @@ async function adminEntries(request, env) {
   const entries = await listAllEntries(env);
   const members = await memberInfo(env);
   const rows = members.count ? await lookupMembers(env, entries.map((e) => e.user_email)) : new Map();
-  return arrView(env, request, "Bidrag", renderAdminEntries(admin, entries, msg, info, { count: members.count, rows }), info);
+  return arrView(env, request, "Bidrag", renderAdminEntries(admin, entries, msg, info, { count: members.count, rows }, p.get("vis") ?? "venter"), info);
 }
 
 // Bidrag fra medlemmer i medlemslisten godkjennes automatisk (beslutning 0009). Loggført og med e-post som når en
@@ -722,7 +749,8 @@ async function adminDecide(request, env, id) {
   const form = await readForm(request, 4096);
   if (form.error) return json(env, form.error, { error: "body" });
   const r = await decideEntry(env, request, admin, id, form.value.get("decision"), form.value.get("reason"));
-  return redirect(env, r.error ? `/admin/bidrag?feil=${encodeURIComponent(r.error)}` : "/admin/bidrag?ok=1");
+  const vis = ["venter", "godkjent", "avvist"].includes(form.value.get("vis")) ? form.value.get("vis") : "venter";
+  return redirect(env, r.error ? `/admin/bidrag?vis=${vis}&feil=${encodeURIComponent(r.error)}` : `/admin/bidrag?vis=${vis}&ok=1`);
 }
 
 async function adminFile(request, env, id) {
@@ -1168,7 +1196,7 @@ async function controlPage(request, env) {
 async function remotePage(request, env) {
   const { response } = await requireAdmin(request, env);
   if (response) return response;
-  return view(env, request, "Fjernkontroll", renderRemote(), { noindex: true });
+  return view(env, request, "Fjernkontroll", renderRemote(), { noindex: true, plain: true });
 }
 
 const SHOW_ACTIONS = ["prepare", "include", "category", "open", "countdown", "uncount", "newcode", "manual", "next", "undo", "prev", "repeat", "skip", "alljury", "clearvotes", "pause", "join", "all"];
