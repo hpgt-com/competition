@@ -13,6 +13,7 @@ const PAGES = [
   ["/admin/mer", "admin-mer", "Mer"],
   // Sidene under «Mer» markerer «Mer» i menyen, som i den klikkbare prototypen
   ["/admin/innstillinger", "admin-mer", "Innstillinger"],
+  ["/admin/premier", "admin-mer", "Premier"],
   ["/admin/tilgang", "admin-mer", "Brukere og tilgang"],
   ["/admin/aar", "admin-mer", "Sikkerhetskopi og nytt år"],
   ["/admin/logg", "admin-mer", "Logg"],

@@ -1,6 +1,6 @@
 // Administratorenes sider bak Access. Godkjenning og avvisning med begrunnelse. Virker uten JavaScript.
 import { html } from "./html.js";
-import { arrTop, renderAdminOverview, renderAdminAccess, renderMore } from "./arr.js";
+import { arrTop, renderAdminOverview, renderAdminAccess, renderMore, arrIcon } from "./arr.js";
 import { CATEGORIES, formatDate } from "../settings.js";
 import { TEST_PHASES, phaseInstant, utcToOslo } from "../time.js";
 import { formatBytes } from "../file-rules.js";
@@ -8,6 +8,7 @@ import { STATUS_TEXT } from "./participant.js";
 import { shortDate } from "./jury.js";
 import { CONTACT_KINDS, CONTACT_STATUS, CONTACT_STEPS, stepDone } from "../contacts.js";
 import { memberState } from "../members.js";
+import { prizeParts } from "./home.js";
 
 const catName = (id) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
 const dims = (e) => [e.width && e.height ? `${e.width}×${e.height}` : "", typeof e.duration === "number" ? `${Math.round(e.duration)} s` : ""].filter(Boolean).join(", ");
@@ -70,17 +71,19 @@ export function renderAdminMembers({ members, settings: s, joinedBy, msg }, info
   return adminPage("/admin/medlemmer", html`
   <div class="panel">
    <h3 aria-level="2">${members.count ? `${members.count} medlemmer i listen` : "Ingen medlemsliste ennå"}</h3>
-   <p class="stat">Den som sender inn, må være medlem av HPGT i Min idrett. Last opp en eksport fra KlubbAdmin, så godkjennes bidrag fra e-postadresser i listen automatisk. Er e-posten ikke i listen${joinedBy ? ", eller er innsenderen meldt inn for sent" : ""}, venter bidraget under Bidrag, og dere sjekker medlemskapet i Min idrett og godkjenner for hånd.</p>
-   <p class="stat">Eksporter <b>aktive medlemmer</b> fra KlubbAdmin til Excel eller CSV med feltene <b>E-post</b> og <b>Innmeldingsdato</b> (navn er ikke nødvendig). Last opp listen ved starten av sesongen. En ny liste erstatter den gamle. Listen slettes sammen med de andre personopplysningene.</p>
+   <p class="stat">Eksporter de aktive medlemmene fra KlubbAdmin til Excel eller CSV med feltene <b>E-post</b> og <b>Innmeldingsdato</b>, og last opp filen her. Bidrag fra en e-postadresse i listen godkjennes automatisk. Er e-posten ikke i listen${joinedBy ? ", eller er innsenderen meldt inn for kort tid før fristen" : ""}, havner bidraget under Bidrag › Venter, og arrangøren slår opp innsenderen i Min idrett og godkjenner for hånd. Listen lastes opp ved starten av sesongen. Den som melder seg inn senere, godkjennes for hånd, eller du kan laste opp en oppdatert liste.</p>
    ${members.count ? html`<p class="stat">Lastet opp ${formatDate(members.uploadedAt.slice(0, 10))}.</p>` : ""}
-   <p class="stat">${joinedBy ? html`Innsenderen må ha vært medlem i minst ${s.minMemberMonths} måneder før fristen, altså meldt inn senest ${formatDate(joinedBy)}.` : "Det er ikke satt krav til hvor lenge innsenderen må ha vært medlem."} Kravet endres under <a href="/admin/innstillinger">Innstillinger</a>.</p>
    <form class="gform" id="mForm">
-    <label class="f" for="mFile">Medlemslisten (Excel eller CSV)<input type="file" id="mFile" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label>
+    <label class="drop" for="mFile">${arrIcon("up")}<b>Slipp Excel- eller CSV-filen her, eller <u>velg fil</u></b><span class="hint">Bare e-post og innmeldingsdato brukes. Listen slettes sammen med de andre personopplysningene.</span><input type="file" id="mFile" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required aria-label="Velg medlemslisten (Excel eller CSV)"></label>
     <p class="stat" id="mPreview" aria-live="polite"></p>
     <div class="acts"><button type="submit" class="btn main" id="mSend" disabled>Last opp medlemslisten</button></div>
     <p class="msg" id="mMsg" role="status"></p>
    </form>
    <noscript><p class="msg">Filen leses i nettleseren, så opplastingen trenger JavaScript.</p></noscript>
+   <form method="post" action="/admin/medlemmer/krav" class="mkrav">
+    <label class="f" for="mMonths">Må ha vært medlem minst (måneder før fristen)<input type="number" id="mMonths" name="minMemberMonths" min="0" max="24" inputmode="numeric" required value="${String(s.minMemberMonths ?? 0)}"><small class="hint">${joinedBy ? html`0 betyr ingen krav. Med ${s.minMemberMonths} måneder må innsenderen være meldt inn senest ${formatDate(joinedBy)}.` : "0 betyr ingen krav."}</small></label>
+    <div class="acts"><button type="submit" class="btn">Lagre kravet</button></div>
+   </form>
   </div>
   ${members.count ? html`<form method="post" action="/admin/medlemmer/slett" class="panel">
    <h3 aria-level="2">Slett medlemslisten</h3>
@@ -129,7 +132,7 @@ export function renderAdminJury({ groups, missing, progress = {}, activity = {},
   <div class="jg">${CATEGORIES.map((c) => {
     const { done, all } = catDone(c.id);
     const full = all > 0 && done === all;
-    return html`<section class="card"><div class="jgh"><h2>${c.name}</h2><span class="st ${allDelivered || full ? "ok" : "wait"}">${allDelivered ? "✓ Levert" : `${done} av ${all} vurdert`}</span></div><progress class="pbar${full ? " full" : ""}" max="${String(all || 1)}" value="${String(done)}" aria-label="${c.name}: ${done} av ${all} vurdert"></progress></section>`;
+    return html`<section class="card"><div class="jgh"><h2>${c.name}</h2><span class="st ${allDelivered || full ? "ok" : "wait"}">${all ? `${done} av ${all} vurdert` : allDelivered ? "✓ Levert" : "Ingen bidrag ennå"}</span></div><progress class="pbar${full ? " full" : ""}" max="${String(all || 1)}" value="${String(done)}" aria-label="${c.name}: ${done} av ${all} vurdert"></progress></section>`;
   })}
    <section class="card"><div class="jgh"><h2>Stemmer på nett</h2></div><p class="hint">Så langt: ${CATEGORIES.map((c) => `${c.name} ${totals[c.id] ?? 0}`).join(", ")}. Hvem som leder, vises ikke før kåringen.</p></section>
   </div>
@@ -145,7 +148,7 @@ export function renderAdminJury({ groups, missing, progress = {}, activity = {},
      <div class="acts"><form method="post" action="/admin/jury/${g.id}/inviter"><button type="submit" class="btn">Send invitasjon på e-post</button></form>${closed ? "" : html`<form method="post" action="/admin/jury/${g.id}/paaminn"><button type="submit" class="btn">Send påminnelse</button></form>`}</div>`}
     </section>`)}
     <form method="post" action="/admin/jury" class="card gcard gform"><h2>Ny gruppe</h2>${groupFields("new")}<div class="acts"><button type="submit" class="btn main">Legg til gruppen</button></div></form>
-  </div>`, msg, info);
+  </div>`, msg, info, html`<a class="btn ah-act" href="/jury" target="_blank" rel="noopener">Åpne juryvisningen ↗</a>`);
 }
 
 const field = (name, label, value, type = "text", extra = {}) => html`<label class="f${extra.full ? " full" : ""}">${label}<input id="s-${name}" name="${name}" type="${type}" value="${value}"${extra.min !== undefined ? html` min="${extra.min}"` : ""}${extra.max !== undefined ? html` max="${extra.max}"` : ""}${extra.step ? html` step="${extra.step}"` : ""}${extra.optional ? "" : html` required`}${extra.maxlength ? html` maxlength="${extra.maxlength}"` : ""}></label>`;
@@ -208,12 +211,6 @@ export function renderAdminSettings({ settings: s, errors = [], msg, info, testP
     ${field("topN", "Vises enkeltvis i hver runde (topp)", s.topN, "number", { min: 0, max: 20, step: 1 })}
     <p class="n">De andre bidragene i runden får poengene samlet i ett klikk først, som i Eurovision. 0 viser alle enkeltvis.</p>
    </div>
-   <div class="panel">
-    <h3 aria-level="2">Premier</h3>
-    <p class="stat">Vises på forsiden, under hver plass på pallen og i resultatlisten. Skriv sponsoren i parentes, og skill flere premier med +, for eksempel «Gavekort 1 500 kr (Sponsor) + Klubbjakke (HPGT)». La feltet stå tomt hvis premien ikke skal vises.</p>
-    <div class="scroll" tabindex="0" role="region" aria-label="Premier"><table><thead><tr><th>Kategori</th><th>1. plass</th><th>2. plass</th><th>3. plass</th></tr></thead><tbody>${CATEGORIES.map((c) => html`<tr><td>${c.name}</td>${[0, 1, 2].map((i) => html`<td><input type="text" id="p-${c.id}-${i}" name="prize_${c.id}_${i}" maxlength="200" value="${s.prizes[c.id][i]}" placeholder="F.eks. gavekort (sponsor)" aria-label="${c.name}, ${i + 1}. plass"></td>`)}</tr>`)}</tbody></table></div>
-    <label class="f" for="s-sponsors">Sponsorer (vises på forsiden, skilt med komma, med nettadressen etter navnet for lenke, for eksempel «pgpilot https://pgpilot.app»)<input type="text" id="s-sponsors" name="sponsors" maxlength="600" value="${s.sponsors}"></label>
-   </div>
    <div class="acts"><button type="submit" class="btn main">Lagre innstillingene</button></div>
   </form>`, msg, info);
 }
@@ -233,7 +230,6 @@ export function renderAdminLog(rows, info) {
 export function settingsFromForm(form, current) {
   const num = (k) => (form.has(k) && form.get(k) !== "" ? Number(form.get(k)) : NaN);
   const str = (k) => String(form.get(k) ?? "").trim();
-  const prizes = Object.fromEntries(CATEGORIES.map((c) => [c.id, [0, 1, 2].map((i) => str(`prize_${c.id}_${i}`).slice(0, 200))]));
   return {
     ...current,
     year: num("year"),
@@ -259,9 +255,45 @@ export function settingsFromForm(form, current) {
     whyFirst: form.get("whyFirst") === "1",
     webAll: form.get("webAll") === "1",
     topN: num("topN"),
-    prizes,
-    sponsors: str("sponsors").slice(0, 600),
   };
+}
+
+// Én premie per linje, med sponsoren i parentes eller etter en skråstrek («Gavekort 1 500 kr / Sponsor A»). Lagres
+// som «Gavekort 1 500 kr (Sponsor A) + Klubbjakke (HPGT)», som pallen, resultatlisten og forsiden viser.
+export function prizeFromLines(text) {
+  return String(text ?? "")
+    .split(/\r?\n|\s+\+\s+/)
+    .map((l) => l.replace(/[\u0000-\u001f\u007f]/g, "").trim())
+    .filter(Boolean)
+    .map((l) => {
+      const m = /^(.*\S)\s+\/\s+(\S.*)$/.exec(l);
+      return m ? `${m[1]} (${m[2]})` : l;
+    })
+    .join(" + ")
+    .slice(0, 200);
+}
+
+// Premiene og sponsorene fra skjemaet på /admin/premier
+export function prizesFromForm(form, current) {
+  return {
+    ...current,
+    prizes: Object.fromEntries(CATEGORIES.map((c) => [c.id, [0, 1, 2].map((i) => prizeFromLines(form.get(`prize_${c.id}_${i}`)))])),
+    sponsors: String(form.get("sponsors") ?? "").trim().slice(0, 600),
+  };
+}
+
+// «Premier» under Mer, som visningen admin-premier i den klikkbare prototypen: ett kort per kategori med én boks per plass
+export function renderAdminPrizes({ settings: s, errors = [], msg, info }) {
+  return adminPage("/admin/premier", html`
+  ${errors.length ? html`<div class="msg err" role="alert"><ul>${errors.map((e) => html`<li>${e}</li>`)}</ul></div>` : ""}
+  <form method="post" action="/admin/premier" class="prz-form">
+   <p class="hint lead-h">Én premie per linje, med sponsoren i parentes eller etter en skråstrek: <b>Gavekort 1 500 kr / Sponsor A</b>. Den første er hovedpremien: den vises stort på pallen. De andre vises under den. Sponsoren står i parentes bak premien overalt: på forsiden, på pallen og i resultatlisten. La boksen stå tom hvis plassen ikke har premie.</p>
+   <div class="ecards">${CATEGORIES.map((c) => html`<section class="card prz"><h2 class="d">${c.name}</h2>${[0, 1, 2].map((i) => html`<label class="f">${i + 1}. plass<textarea rows="3" id="p-${c.id}-${i}" name="prize_${c.id}_${i}" maxlength="400">${prizeParts(s.prizes[c.id][i]).join("\n")}</textarea></label>`)}</section>`)}</div>
+   <section class="card prz"><h2 class="d">Sponsorer</h2>
+    <label class="f" for="s-sponsors">Vises nederst på forsiden. Skill sponsorene med komma, og skriv nettadressen etter navnet for å lenke til bedriften, for eksempel «pgpilot https://pgpilot.app».<input type="text" id="s-sponsors" name="sponsors" maxlength="600" value="${s.sponsors}"></label>
+   </section>
+   <div class="acts"><button type="submit" class="btn main">Lagre premiene</button></div>
+  </form>`, msg, info);
 }
 
 export function renderAdminPublish({ settings, githubReady, notDone, info }) {

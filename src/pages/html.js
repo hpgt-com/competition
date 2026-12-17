@@ -74,9 +74,13 @@ const TOUR = [
   ["/stem", "Stem i salen med mobilen"],
   ["/admin/publiser", "Publiser resultatene på hpgt.com"],
 ];
-const tourBox = (path) => html`<details class="tour" id="tour" open><summary>Testløype</summary><ol>${TOUR.map(
+// Lukket viser den bare steget for siden du er på (eller det første), som den lille boksen i prototypen; «Vis alle» åpner listen.
+const tourBox = (path) => {
+  const i = Math.max(0, TOUR.findIndex(([href]) => href.split("#")[0] === path));
+  return html`<details class="tour" id="tour"><summary><span class="tsum"><b>Testløype · ${String(TOUR.length)} steg</b><small>${String(i + 1)}. ${TOUR[i][1]}</small></span></summary><ol>${TOUR.map(
   ([href, label]) => html`<li${href.split("#")[0] === path ? html` aria-current="step"` : ""}><span>${label}</span><a href="${href}" aria-label="Gå hit: ${label}">Gå hit</a></li>`,
 )}</ol><p>Testmiljøet. Alt her er testdata, og ingenting påvirker driftsmiljøet.</p></details>`;
+};
 
 export function page({ title, description = "", body, noindex = false, path = "", bare = false, arr = null, tour = false, loggedIn = false, plain = false }) {
   // bare: storskjermen, uten meny og bunntekst

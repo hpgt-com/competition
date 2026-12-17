@@ -36,7 +36,8 @@ arrangøren sjekker medlemskapet i Min idrett. Listen slettes sammen med de andr
 - Når en kategori er kåret, ser deltakeren plassen, poengene og juryens begrunnelser for sine egne bidrag under Mine
   bidrag. Før det er resultatet hemmelig.
 - I testmiljøet (`ENVIRONMENT=staging`) har hver side en testløype nederst til høyre med stegene i hele kjeden, fra
-  innsending til publisering. Den finnes ikke i drift.
+  innsending til publisering. Den er en liten boks med steget for siden du er på, og «Vis alle» åpner listen, som i
+  prototypen. Den finnes ikke i drift.
 
 ## Sidene bygd som den klikkbare prototypen (desember 2026)
 Etter at testmiljøet ble prøvd, ble sidene for publikum, deltakerne, juryen og arrangøren bygd om med samme elementer og
@@ -49,6 +50,9 @@ klasser som i den klikkbare prototypen i `reference/design-2027/`:
   (`/#resultater`) når en kategori er kåret, fordi en ny adresse også måtte inn i brannmurregelen.
 - Admin har menyen til venstre (nederst på mobil) med gruppene 1–4 og «Mer» (`/admin/mer`) for oppsettet. Bidrag har
   fanene Venter, Godkjent og Avvist (`?vis=`). Kåring har fjernkontrollen øverst og resten av innstillingene under.
+  Mer har de samme punktene som prototypen. Premiene og sponsorene har en egen side (`/admin/premier`) med én boks per
+  plass og én premie per linje («Gavekort / Sponsor» eller «Gavekort (Sponsor)»), og kravet til medlemstid står på
+  Medlemsliste. Menyen har Storskjerm og Stem i salen under Kåring (fjernkontrollen åpnes fra Kåring).
 - Avvik fra prototypen: knappen «Neste» på Kåring viser hva neste klikk gjør (prototypen skriver det over knappen),
   storskjermen vises ikke i en ramme på Kåring (den åpnes i eget vindu), og «Underveis»-publiseringen på hpgt.com
   finnes ikke ennå. Juryen gir poeng med tallfelt i stedet for nedtrekkslister.
