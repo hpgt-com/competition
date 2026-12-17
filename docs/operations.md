@@ -278,6 +278,33 @@ må merkevaren verifiseres på nytt, og navnet må fortsatt stå på forsiden. E
 konkurranse@hpgt.com har OAuth Config Editor og Viewer, nok til å endre navn, logo og støtteadresse. hpgt.com er allerede bekreftet i Search Console (posten `google-site-verification`).
 Er `GOOGLE_CLIENT_ID` tom, vises bare lenken på e-post.
 
+### Innlogging med Microsoft (manuelt, én gang)
+
+Beslutning 0010. Krever en katalog (tenant) i Microsoft Entra. Den som registrerer appen, må minst være
+*Application Developer* der.
+
+1. https://entra.microsoft.com → **Entra ID** → **App registrations** → **New registration**.
+   - Name: `Foto- og videokonkurransen – HPGT` (vises når folk logger inn).
+   - Supported account types: **Any Entra ID Tenant + Personal Microsoft accounts**.
+   - Redirect URI: plattform **Web**, `https://konkurranse.hpgt.com/logg-inn/microsoft/svar`.
+2. **Authentication** → under Web → **Add URI**: `https://konkurranse-test.hpgt.com/logg-inn/microsoft/svar`. Lagre.
+   Ikke slå på *Access tokens* eller *ID tokens* (implicit flow): appen bruker kodeflyten.
+3. **Token configuration** → **Add optional claim** → **ID** → kryss av `email` og `xms_edov` → Add. Godta at
+   Microsoft Graph-tillatelsen `email` legges til. Uten `xms_edov` kommer bare personlige kontoer inn.
+4. **API permissions**: Microsoft Graph, delegert, `openid`, `email` og `profile` (og `User.Read`, som er der fra før).
+   Ingen krever godkjenning fra en administrator.
+5. **Branding & properties**: Home page URL `https://konkurranse.hpgt.com`, Privacy statement URL
+   `https://konkurranse.hpgt.com/personvern`, Terms of service URL `https://konkurranse.hpgt.com/regler`, logoen til HPGT.
+6. **Certificates & secrets** → **Client secrets** → **New client secret**, beskrivelse `konkurranse.hpgt.com`,
+   utløp 24 måneder. Kopier **Value** (ikke Secret ID) med en gang: den vises bare én gang.
+7. Verdien settes som secret `MICROSOFT_CLIENT_SECRET` på Workerne `competition` og `competition-staging`
+   (Workers & Pages → Settings → Variables and Secrets → Add → Secret).
+8. **Application (client) ID** fra Overview settes i `MICROSOFT_CLIENT_ID` i `wrangler.jsonc` for begge miljøene, i en
+   pull request. Den er ikke hemmelig.
+
+Er `MICROSOFT_CLIENT_ID` tom, vises ikke knappen. Utløpsdatoen for hemmeligheten står under Certificates & secrets;
+lag en ny før den går ut, bytt secreten på begge Workerne og slett den gamle.
+
 ### E-post gjennom Resend (manuelt, én gang)
 
 1. resend.com → konto for klubben → Domains → Add domain `hpgt.com`, region **eu-west-1 (Ireland)**.
