@@ -12,7 +12,7 @@ import { renderHome } from "../pages/home.js";
 import { renderPrivacy, privacyTitle } from "../pages/privacy.js";
 import { renderLogin, renderLinkSent, renderConfirmLogin, renderLoginFailed, renderOAuthFailed, renderMine, renderLogout } from "../pages/participant.js";
 import { arrPhase } from "../pages/arr.js";
-import { renderAdminHome, renderAdminMore, renderAdminTilgang, renderAdminContacts, renderAdminEntries, renderAdminMembers, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm, renderAdminPublish, renderPublishPreview, renderAdminYear } from "../pages/admin.js";
+import { renderAdminHome, renderAdminMore, renderAdminTilgang, renderAdminContacts, renderAdminEntries, renderAdminMembers, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm, renderAdminPrizes, prizesFromForm, renderAdminPublish, renderPublishPreview, renderAdminYear } from "../pages/admin.js";
 import { buildPage, pagePath, mediaDir } from "../publish.js";
 import { renderPreview } from "../preview.js";
 import { publicationData, parseInclude } from "./publication.js";
@@ -87,6 +87,7 @@ const ROUTES = [
   ["/admin/bidrag", { GET: adminEntries }],
   ["/admin/medlemmer", { GET: adminMembers }],
   ["/admin/medlemmer/slett", { POST: adminMembersDelete }],
+  ["/admin/medlemmer/krav", { POST: adminMembersRule }],
   ["/api/admin/members", { POST: apiMembersUpload }],
   [/^\/admin\/bidrag\/([0-9a-f-]{36})$/, { POST: adminDecide }],
   [/^\/admin\/bidrag\/([0-9a-f-]{36})\/fil$/, { GET: adminFile }],
@@ -95,6 +96,7 @@ const ROUTES = [
   [/^\/admin\/jury\/([0-9a-f-]{36})\/inviter$/, { POST: adminJuryInvite }],
   [/^\/admin\/jury\/([0-9a-f-]{36})\/paaminn$/, { POST: adminJuryRemind }],
   ["/admin/innstillinger", { GET: adminSettings, POST: adminSettingsSave }],
+  ["/admin/premier", { GET: adminPrizes, POST: adminPrizesSave }],
   ["/admin/testfase", { POST: adminTestPhase }],
   ["/admin/logg", { GET: adminLog }],
   ["/admin/mer", { GET: adminMore }],
@@ -612,7 +614,7 @@ async function adminHome(request, env) {
   const { results: byStatus } = await env.DB.prepare("SELECT category, status, COUNT(*) AS n FROM entries GROUP BY category, status").all();
   const count = (status) => Object.fromEntries(byStatus.filter((r) => r.status === status).map((r) => [r.category, r.n]));
   const groups = (await listGroups(env)).map((g) => ({ name: g.name, delivered: !!g.deliveredAt }));
-  return arrView(env, request, "Oversikt", renderAdminHome({ settings: info.settings, phases: info.phases, phase: info.phase, now: info.now, pendingBy: count("pending"), approvedBy: count("approved"), groups, members: (await memberInfo(env)).count }, info), info);
+  return arrView(env, request, "Oversikt", renderAdminHome({ settings: info.settings, phases: info.phases, phase: info.phase, now: info.now, pendingBy: count("pending"), approvedBy: count("approved"), groups, members: (await memberInfo(env)).count, webVotes: Object.values(await webTotals(env)).reduce((a, b) => a + (Number(b) || 0), 0) }, info), info);
 }
 
 // «Mer»: resten av sidene i Admin (oppsett, tilgang og logg), som i den klikkbare prototypen
@@ -898,6 +900,39 @@ async function adminSettingsSave(request, env) {
     return arrView(env, request, "Innstillinger", renderAdminSettings({ settings: next, errors: r.errors, info, testPhase: testPhaseAllowed(env) ? settings.testPhase : null }), info, { status: 400 });
   }
   return redirect(env, "/admin/innstillinger?ok=1");
+}
+
+// Premiene for hver plass i hver kategori, og sponsorene (Mer › Premier)
+// Kravet til hvor lenge innsenderen må ha vært medlem (Mer › Medlemsliste). Samme innstilling som under Innstillinger.
+async function adminMembersRule(request, env) {
+  const { admin, form, response } = await adminForm(request, env);
+  if (response) return response;
+  const { settings } = await loadSettings(env);
+  const v = String(form.get("minMemberMonths") ?? "");
+  const r = await saveSettings(env, admin, { ...settings, minMemberMonths: v === "" ? NaN : Number(v) });
+  if (r.errors) return redirect(env, `/admin/medlemmer?feil=${encodeURIComponent(r.errors.join(". "))}`);
+  return redirect(env, "/admin/medlemmer?ok=1");
+}
+
+async function adminPrizes(request, env) {
+  const { response } = await requireAdmin(request, env);
+  if (response) return response;
+  const { settings } = await loadSettings(env);
+  const info = await arrInfo(env, request);
+  return arrView(env, request, "Premier", renderAdminPrizes({ settings, msg: adminMsg(request), info }), info);
+}
+
+async function adminPrizesSave(request, env) {
+  const { admin, form, response } = await adminForm(request, env);
+  if (response) return response;
+  const { settings } = await loadSettings(env);
+  const next = prizesFromForm(form, settings);
+  const r = await saveSettings(env, admin, next);
+  if (r.errors) {
+    const info = await arrInfo(env, request);
+    return arrView(env, request, "Premier", renderAdminPrizes({ settings: next, errors: r.errors, info }), info, { status: 400 });
+  }
+  return redirect(env, "/admin/premier?ok=1");
 }
 
 async function adminLog(request, env) {

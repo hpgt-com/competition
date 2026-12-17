@@ -171,6 +171,22 @@ test("Mine bidrag viser plassen og juryens begrunnelse etter kåringen", async (
 });
 
 test("testløypen vises bare når siden lages for testmiljøet", () => {
-  assert.match(page({ title: "x", body: html`<p></p>`, tour: true }), /<details class="tour" id="tour" open><summary>Testløype<\/summary>/);
+  assert.match(page({ title: "x", body: html`<p></p>`, tour: true }), /<details class="tour" id="tour"><summary><span class="tsum"><b>Testløype · 12 steg<\/b><small>1\. Send inn et bidrag som deltaker<\/small>/);
   assert.doesNotMatch(page({ title: "x", body: html`<p></p>` }), /Testløype/);
+});
+
+test("premiene skrives én per linje, med sponsoren etter en skråstrek eller i parentes", async () => {
+  const { prizeFromLines, prizesFromForm, renderAdminPrizes } = await import("../src/pages/admin.js");
+  assert.equal(prizeFromLines("Gavekort 1 500 kr / Sponsor A\nKlubbjakke (HPGT)\n\n"), "Gavekort 1 500 kr (Sponsor A) + Klubbjakke (HPGT)");
+  assert.equal(prizeFromLines("  "), "");
+  assert.equal(prizeFromLines("A + B"), "A + B", "den gamle måten med + virker fortsatt");
+  const form = new FormData();
+  form.set("prize_foto_0", "Gavekort / Sponsor A");
+  form.set("sponsors", "pgpilot https://pgpilot.app");
+  const next = prizesFromForm(form, mergeSettings({ year: 2027 }));
+  assert.deepEqual(next.prizes.foto, ["Gavekort (Sponsor A)", "", ""]);
+  assert.equal(next.sponsors, "pgpilot https://pgpilot.app");
+  assert.equal(next.year, 2027, "resten av innstillingene står");
+  const out = String(renderAdminPrizes({ settings: mergeSettings({ prizes: { foto: ["A (S) + <B>", "", ""] } }), info: null }));
+  assert.ok(out.includes(">A (S)\n&lt;B&gt;</textarea>"), "én premie per linje, og teksten escapes");
 });

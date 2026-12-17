@@ -155,9 +155,15 @@ body.pub{margin:0}
 
 /* ---- Testløypen, bare i testmiljøet (beslutning 0009) ---- */
 .tour{position:fixed;right:16px;bottom:16px;z-index:20;width:min(340px,calc(100vw - 32px));background:#fff;color:#1c1230;border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.4);padding:6px 14px;font-size:14px}
-.tour summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;font:800 22px "Barlow Condensed",sans-serif}
+.tour:not([open]){width:min(300px,calc(100vw - 32px));padding:10px 12px 10px 16px}
+.tour summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tour .tsum{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:14px;line-height:1.35}
+.tour .tsum b{font-weight:800}
+.tour .tsum small{font-size:13px;color:#4b1f7a;font-weight:700;text-decoration:underline}
+.tour[open] .tsum small{display:none}
+.tour[open] .tsum b{font:800 22px "Barlow Condensed",sans-serif}
 .tour summary::-webkit-details-marker{display:none}
-.tour summary::after{content:"Vis";font:700 13px Barlow,sans-serif;background:#efe7fb;color:#4b1f7a;border-radius:999px;padding:6px 12px}
+.tour summary::after{content:"Vis alle";flex:none;font:700 14px Barlow,sans-serif;background:#f3eefc;color:#4b1f7a;border-radius:999px;padding:0 14px;min-height:40px;display:inline-flex;align-items:center}
 .tour[open] summary::after{content:"Skjul"}
 .tour[open]{padding-bottom:12px}
 .tour ol{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:2px;max-height:min(60vh,560px);overflow:auto;counter-reset:t}
@@ -167,7 +173,9 @@ body.pub{margin:0}
 .tour li span{line-height:1.35}
 .tour li a{color:#4b1f7a;font-weight:700;font-size:12px;min-height:24px;display:inline-flex;align-items:center}
 .tour p{margin:8px 2px 0;color:#6b6280;font-size:12px}
-@media(max-width:700px){.tour{position:static;width:auto;margin:16px;box-shadow:none}}
+.tour[open]{max-height:calc(100vh - 120px);overflow:auto}
+/* På mobil står menyen i Admin nederst, så testløypen står over den */
+@media(max-width:699px){.adm-body .tour{bottom:92px}.adm-body .tour[open]{max-height:calc(100vh - 200px)}}
 @media print{.tour{display:none}}
 
 /* ---- Navn som også finnes i site.css (tavla på storskjermen bruker .row), nullstilt inne i d27 ---- */
@@ -298,3 +306,24 @@ body.adm-body{margin:0}
 .d27 .gform{display:flex;flex-direction:column;gap:10px}
 .d27 .gedit summary{cursor:pointer;font-weight:700;color:var(--acc);min-height:44px;display:flex;align-items:center}
 .d27 .gcard .acts{display:flex;gap:8px;flex-wrap:wrap}
+
+/* «Mer» nederst i menyen på PC: ikon i en rund rute, navnet med forklaringen under og en pil, som et kort */
+.d27 .anav .chev{display:none}
+@container app (min-width:1100px){
+.d27 .anav .it[data-v=mer]{display:grid;grid-template-columns:36px 1fr auto;grid-template-rows:auto auto;column-gap:12px;row-gap:0;align-items:center;margin-top:auto;padding:12px;border:1px solid rgba(240,235,247,.12);border-radius:14px;background:rgba(240,235,247,.05)}
+.d27 .anav .it[data-v=mer]:hover{background:rgba(240,235,247,.1)}
+.d27 .anav .it[data-v=mer] svg{grid-row:span 2;width:20px;height:20px;padding:8px;border-radius:10px;background:rgba(201,166,255,.16);box-sizing:content-box}
+.d27 .anav .it[data-v=mer] .t{grid-column:2;line-height:1.2}
+.d27 .anav .it[data-v=mer] .more-l{grid-column:2;margin:0;line-height:1.3}
+.d27 .anav .it[data-v=mer] .chev{display:block;grid-column:3;grid-row:1/span 2;font-size:22px;color:#b0a6c2}
+.d27 .anav .it[data-v=mer][aria-current=page]{background:rgba(201,166,255,.18);border-color:rgba(201,166,255,.35)}
+.d27 .anav .it[data-v=mer][aria-current=page] svg{background:rgba(201,166,255,.28);width:20px;padding:8px}
+}
+/* Premier under Mer: ett kort per kategori */
+.d27 .prz-form{display:flex;flex-direction:column;gap:20px}
+.d27 .card.prz{padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.d27 .card.prz h2.d{font-size:24px}
+.d27 .card.prz textarea{width:100%;min-height:84px;resize:vertical}
+.d27 .lead-h{font-size:16px;max-width:80ch}
+.d27 .ah>.btn{margin-left:auto}
+.d27 .mkrav{display:flex;flex-direction:column;gap:12px;max-width:420px;margin-top:8px}

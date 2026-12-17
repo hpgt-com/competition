@@ -27,7 +27,8 @@ export const VIEWS = [
   { id: "admin-bidrag", app: "/admin/bidrag", hash: "admin-bidrag", as: "admin", now: BEFORE_DEADLINE },
   { id: "admin-jury", app: "/admin/jury", hash: "admin-jury", as: "admin", now: BEFORE_DEADLINE },
   { id: "admin-karing", app: "/kontroll", hash: "admin-karing", as: "admin", now: SHOW_NIGHT },
-  { id: "admin-mer", app: "/admin/innstillinger", hash: "admin-mer", as: "admin", now: BEFORE_DEADLINE },
+  { id: "admin-mer", app: "/admin/mer", hash: "admin-mer", as: "admin", now: BEFORE_DEADLINE },
+  { id: "admin-premier", app: "/admin/premier", hash: "admin-premier", as: "admin", now: BEFORE_DEADLINE },
   { id: "admin-medlemmer", app: "/admin/medlemmer", hash: "admin-medlemmer", as: "admin", now: BEFORE_DEADLINE },
   { id: "admin-publiser", app: "/admin/publiser", hash: "admin-publiser", as: "admin", now: BEFORE_DEADLINE },
 ];

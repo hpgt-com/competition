@@ -191,7 +191,7 @@ export function renderControl({ testReset = false } = {}) {
   </form>
   <section class="card kp">
    <h2>Premier i denne kategorien</h2>
-   <p class="n">Vises under hver plass på pallen. Samme felt som under Mer › Innstillinger.</p>
+   <p class="n">Vises under hver plass på pallen. Samme felt som under Mer › Premier.</p>
    <div class="form" id="cPrizes"></div>
   </section>
  </div>

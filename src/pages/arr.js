@@ -22,6 +22,8 @@ const iconSet = () => (icons ??= {
   mail: icon(html`<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 7l9 6 9-6"/>`),
   menu: icon(html`<path d="M4 7h16M4 12h16M4 17h16"/>`),
   out: icon(html`<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>`),
+  up: icon(html`<path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>`),
+  star: icon(html`<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>`),
   more: icon(html`<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>`),
 });
 
@@ -37,15 +39,17 @@ export const ARR_PAGES = {
   "/admin/innstillinger": { key: "admin-innstillinger", title: "Innstillinger", more: true },
   "/admin/tilgang": { key: "admin-tilgang", title: "Brukere og tilgang", more: true },
   "/admin/kontakter": { key: "admin-kontakter", title: "Kontakter", more: true },
+  "/admin/premier": { key: "admin-premier", title: "Premier", more: true },
   "/admin/medlemmer": { key: "admin-medlemmer", title: "Medlemsliste", more: true },
   "/admin/aar": { key: "admin-aaret", title: "Sikkerhetskopi og nytt år", more: true },
   "/admin/logg": { key: "admin-logg", title: "Logg", more: true },
 };
 // Listen på «Mer»: side, ikon, tittel og forklaring
 export const MORE_PAGES = [
-  ["/admin/innstillinger", "sliders", "Innstillinger", "Frister, kategorier, vekter, premier og sponsorer"],
+  ["/admin/innstillinger", "sliders", "Innstillinger", "Frister, kategorier og vekter"],
   ["/admin/tilgang", "key", "Brukere og tilgang", "Administratorer og jurygrupper"],
   ["/admin/kontakter", "mail", "Kontakter", "Jury og sponsorer"],
+  ["/admin/premier", "star", "Premier", "Premiene for hver plass i hver kategori, og sponsorene"],
   ["/admin/medlemmer", "jury", "Medlemsliste", "Fra KlubbAdmin, for å sjekke at innsenderne er medlemmer"],
   ["/admin/aar", "archive", "Sikkerhetskopi og nytt år", "Last ned alt, og slett persondata"],
   ["/admin/logg", "list", "Logg", "Alt som er endret, og av hvem"],
@@ -65,22 +69,20 @@ export function arrNav(current, { pending = 0, groups = 0, delivered = 0 } = {})
   const sub = (href, label) => html`<a class="sub" href="${href}"${NEW_WINDOW()}>${label}</a>`;
   const grp = (t) => html`<span class="grp-t">${t}</span>`;
   const bid = html`<span class="cnt" id="aBidCnt"${pending ? "" : html` hidden`}>${pending ? String(pending) : ""}</span>`;
-  const jury = html`<span class="cnt soft" id="aJuryCnt"${groups ? "" : html` hidden`}>${groups ? `${delivered}/${groups}` : ""}</span>`;
   return html`<nav class="anav" id="aSide" aria-label="Arrangør"><div class="brand"><a class="logo" href="/admin"><span>HPGT</span><span>Arrangør</span></a></div><div class="list">
  ${it("/admin", I.home, "Oversikt")}
  ${grp("1 · INNSENDING")}${it("/admin/bidrag", I.inbox, "Bidrag", bid)}
- ${grp("2 · JURY")}${it("/admin/jury", I.jury, "Jury", jury)}
- ${grp("3 · KÅRING")}${it("/kontroll", I.trophy, "Kåring")}${sub("/skjerm", "Storskjerm ↗")}${sub("/fjernkontroll", "Fjernkontroll ↗")}${sub("/stem", "Stem i salen ↗")}
+ ${grp("2 · JURY")}${it("/admin/jury", I.jury, "Jury")}
+ ${grp("3 · KÅRING")}${it("/kontroll", I.trophy, "Kåring")}${sub("/skjerm", "Storskjerm ↗")}${sub("/stem", "Stem i salen ↗")}
  ${grp("4 · ETTERPÅ")}${it("/admin/publiser", I.globe, "Publiser", "", { hm: true, long: "Publiser på hpgt.com" })}
- ${it("/admin/mer", I.more, "Mer", html`<span class="more-l">Oppsett, tilgang, logg</span>`, { mer: true })}
+ ${it("/admin/mer", I.more, "Mer", html`<span class="more-l">Oppsett, tilgang, logg</span><span class="chev" aria-hidden="true">›</span>`, { mer: true })}
  </div></nav>`;
 }
 
 // «Mer»: resten av sidene i Admin, som visningen admin-mer i prototypen
 export function renderMore() {
   const I = iconSet();
-  return html`<div class="mer">${MORE_PAGES.map(([href, ico, t, d]) => html`<a class="mbtn" href="${href}">${I[ico]}<span><b>${t}</b><small>${d}</small></span></a>`)}
- <a class="mbtn" href="/"${NEW_WINDOW()}>${I.out}<span><b>Den offentlige siden ↗</b><small>Forsiden for deltakerne og publikum</small></span></a></div>`;
+  return html`<div class="mer">${MORE_PAGES.map(([href, ico, t, d]) => html`<a class="mbtn" href="${href}">${I[ico]}<span><b>${t}</b><small>${d}</small></span></a>`)}</div>`;
 }
 
 // Fasen konkurransen er i, som arrPhase() i prototypen. phases: fasen i kåringen per kategori.
@@ -108,14 +110,21 @@ export function arrTop(path, info, actions = "") {
   <div class="banner" role="status" id="aTestBanner">Testfase: ${test}. Appen later som det er ${formatDate(utcToOslo(info.now))}. <a href="/admin/innstillinger#aTestPhase">Endre testfasen</a></div>` : ""}`;
 }
 
+// Kort dato i fasene, som i prototypen: «15. okt.», og «27. november» når måneden er kort
+const SHORT = ["jan.", "feb.", "mars", "april", "mai", "juni", "juli", "aug.", "sep.", "okt.", "nov.", "des."];
+const shortDay = (value) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? "");
+  return m ? `${Number(m[3])}. ${SHORT[Number(m[2]) - 1]}` : value ?? "";
+};
+
 const PHASES = [["inn", "Innsending"], ["jury", "Jury og nettstemming"], ["kaaring", "Kåring"], ["pub", "Publisering"]];
 
 // Oversikten på /admin, som visningen «Oversikt» i prototypen: fasene, neste steg, sjekklisten for fasen og tallene.
 // data: { settings, phases, phase, now, pendingBy, approvedBy, groups: [{ name, delivered }], members }
 export function renderAdminOverview(data) {
-  const { settings: s, phases, phase, now, pendingBy, approvedBy, groups, members = 0 } = data;
+  const { settings: s, phases, phase, now, pendingBy, approvedBy, groups, members = 0, webVotes = 0 } = data;
   const idx = PHASES.findIndex(([k]) => k === phase);
-  const when = { inn: formatDate(s.deadline), jury: `${formatDate(s.webFrom)}–${formatDate(s.webTo)}`, kaaring: formatDate(s.eventDate), pub: "Etter kåringen" };
+  const when = { inn: shortDay(s.deadline), jury: `${shortDay(s.webFrom)}–${shortDay(s.webTo)}`, kaaring: formatDate(s.eventDate).replace(/ \d{4}$/, ""), pub: "Etter kåringen" };
   const pending = CATEGORIES.reduce((n, c) => n + (pendingBy[c.id] ?? 0), 0);
   const delivered = groups.filter((g) => g.delivered).length;
   const allDelivered = groups.length > 0 && delivered === groups.length;
@@ -141,7 +150,7 @@ export function renderAdminOverview(data) {
   const tiles = [
     [total, `bidrag godkjent (${CATEGORIES.map((c) => `${c.name.toLowerCase()} ${approvedBy[c.id] ?? 0}`).join(", ")})`, ""],
     [pending, "venter på godkjenning", pending ? "hot" : ""],
-    [groups.length ? `${delivered}/${groups.length}` : "–", "jurygrupper har levert", ""],
+    [webVotes, "stemmer på nett", ""],
     [days > 0 ? days : days === 0 ? "I dag" : "–", days > 0 ? "dager til kåringen" : days === 0 ? "er kåringen" : "kåringen er holdt", ""],
   ];
   return html`<div class="aov" data-asec="oversikt">
