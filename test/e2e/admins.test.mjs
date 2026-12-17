@@ -34,7 +34,7 @@ test("eieren gjør en deltaker til administrator og fjerner henne igjen", async 
   await owner.locator('select[name="user"]').selectOption("kari@example.com");
   await owner.getByRole("button", { name: "Gi tilgang" }).click();
   await owner.waitForURL(/ok=1/);
-  assert.match(await owner.textContent("main"), /kari@example\.com\s*Administrator · lagt til \d{4}-\d\d-\d\d av admin@example\.com/);
+  assert.match(await owner.textContent("main"), /kari@example\.com\s*Lagt til \d+\. [a-z]+\.? av admin@example\.com\s*Administrator\s*Bidrag/);
 
   // Kari kommer inn, men kan ikke endre administratorene
   const kari = await as("kari@example.com");
@@ -51,6 +51,7 @@ test("eieren gjør en deltaker til administrator og fjerner henne igjen", async 
 
   // Eieren fjerner Kari, og tilgangen er borte med en gang
   await owner.goto(`${env.origin}/admin/tilgang`);
+  await owner.locator("li.accr", { hasText: "kari@example.com" }).getByText("Endre", { exact: true }).click();
   await owner.getByRole("button", { name: "Fjern kari@example.com som administrator" }).click();
   await owner.waitForURL(/ok=1/);
   assert.equal((await kari.goto(`${env.origin}/admin`)).status(), 403);
@@ -83,8 +84,10 @@ test("en godkjenner ser bare bidragene, og eieren kan endre delene", async () =>
 
   // Eieren ser rollen og beskrivelsen, og gir Kåring i tillegg
   await owner.goto(`${env.origin}/admin/tilgang`);
-  const card = owner.locator("section.accu", { hasText: "leder@example.com" });
-  assert.match(await card.textContent(), /Godkjenner/);
+  const card = owner.locator("li.accr", { hasText: "leder@example.com" });
+  assert.match(await card.textContent(), /Godkjenner\s*Bidrag/);
+  assert.equal(await card.locator('input[name="areas"][value="karing"]').isVisible(), false, "delene er foldet inn");
+  await card.getByText("Endre", { exact: true }).click();
   await card.locator('input[name="areas"][value="karing"]').check();
   await card.getByRole("button", { name: "Lagre delene" }).click();
   await owner.waitForURL(/ok=1/);
