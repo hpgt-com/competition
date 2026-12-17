@@ -7,6 +7,7 @@ let env;
 before(async () => { env = await setup(); });
 after(() => env.close());
 
+const rows = (page) => page.locator("tbody").evaluate((e) => { const c = e.cloneNode(true); c.querySelectorAll(".sr").forEach((x) => x.remove()); return c.textContent; });
 const as = async (email) => (await env.newContext({ extraHTTPHeaders: { "x-test-admin": email } })).newPage();
 
 test("arrangøren holder oversikt over jury og sponsorer", async () => {
@@ -21,34 +22,43 @@ test("arrangøren holder oversikt over jury og sponsorer", async () => {
   await add.locator('input[name="email"]').fill("post@hafk.no");
   await add.getByRole("button", { name: "Legg til kontakten" }).click();
   await admin.waitForURL(/ok=1/);
-  assert.match(await admin.locator("tbody").textContent(), /Harstad Fotoklubb\s*Jury\s*Spurt\s*Ja\s*Nei\s*Logo mottatt\s*–\s*–/);
+  assert.match(await rows(admin), /Harstad Fotoklubb\s*post@hafk\.no\s*Jury\s*Ikke spurt\s*○\s*Ja\s*Nei\s*○\s*–\s*–\s*Endre/);
 
-  // Hakene i oversikten
+  // Hakene i tabellen
   await admin.getByRole("button", { name: "Spurt: Harstad Fotoklubb" }).click();
   await admin.waitForURL(/ok=1/);
   assert.equal(await admin.getByRole("button", { name: "Spurt: Harstad Fotoklubb" }).getAttribute("aria-pressed"), "true");
+  assert.match(await rows(admin), /Venter på svar\s*✓ \d+\.\d+\./);
   await admin.getByRole("button", { name: "Logo mottatt: Harstad Fotoklubb" }).click();
   await admin.waitForURL(/ok=1/);
-  assert.match(await admin.locator("tbody").textContent(), /✓ Logo mottatt\s*\d+\.\d+\./);
+  assert.equal(await admin.getByRole("button", { name: "Logo mottatt: Harstad Fotoklubb" }).getAttribute("aria-pressed"), "true");
   await admin.getByRole("button", { name: "Logo mottatt: Harstad Fotoklubb" }).click();
   await admin.waitForURL(/ok=1/);
   assert.equal(await admin.getByRole("button", { name: "Logo mottatt: Harstad Fotoklubb" }).getAttribute("aria-pressed"), "false");
 
-  // Sendt, så svar
+  // Filteret: bare de som har sagt ja, og hakene beholder filteret
+  await admin.getByRole("button", { name: "Ja: Harstad Fotoklubb" }).click();
+  await admin.waitForURL(/ok=1/);
+  await admin.getByRole("navigation", { name: "Status" }).getByRole("link", { name: /^Ja/ }).click();
+  await admin.waitForURL(/vis=ja/);
+  assert.match(await rows(admin), /Harstad Fotoklubb[\s\S]*✓ Ja \d+\.\d+\./);
+  await admin.getByRole("navigation", { name: "Status" }).getByRole("link", { name: /^Nei/ }).click();
+  await admin.waitForURL(/vis=nei/);
+  assert.match(await admin.textContent("main"), /Ingen kontakter med dette filteret/);
+  await admin.goto(`${env.origin}/admin/kontakter`);
+
+  // Endre: skjemaet åpnes for den ene kontakten
+  assert.equal(await admin.getByRole("form", { name: "Endre Harstad Fotoklubb" }).count(), 0);
+  await admin.getByRole("link", { name: "Endre Harstad Fotoklubb" }).click();
   const card = admin.getByRole("form", { name: "Endre Harstad Fotoklubb" });
-  await card.locator('select[name="status"]').selectOption("sendt");
   await card.locator('textarea[name="note"]').fill("Frist 15. januar");
   await card.getByRole("button", { name: "Lagre" }).click();
   await admin.waitForURL(/ok=1/);
-  assert.match(await admin.locator("tbody").textContent(), /✓ Spurt\s*\d+\.\d+\. kl\. \d\d:\d\d/);
-  await admin.getByRole("form", { name: "Endre Harstad Fotoklubb" }).locator('select[name="status"]').selectOption("ja");
-  await admin.getByRole("form", { name: "Endre Harstad Fotoklubb" }).getByRole("button", { name: "Lagre" }).click();
-  await admin.waitForURL(/ok=1/);
-  assert.match(await admin.locator("tbody").textContent(), /✓ Spurt\s*\d+\.\d+\. kl\. \d\d:\d\d\s*✓ Ja\s*\d+\.\d+\. kl\. \d\d:\d\d/);
-  assert.equal(await admin.locator('textarea[name="note"]').first().inputValue(), "Frist 15. januar");
+  assert.match(await rows(admin), /Frist 15\. januar/);
   assert.deepEqual(await axe(env, "/admin/kontakter", { extraHTTPHeaders: { "x-test-admin": "admin@example.com" } }), []);
 
   // Ugyldig e-post avvises
+  await admin.locator("details.addc summary").click();
   await add.locator('input[name="name"]').fill("Feil");
   await add.locator('input[name="email"]').fill("ikke-en-adresse@");
   await admin.evaluate(() => document.querySelector('#aAddContact input[name="email"]').setAttribute("type", "text"));
@@ -66,6 +76,7 @@ test("arrangøren holder oversikt over jury og sponsorer", async () => {
 
   // Slett, og alt står i loggen
   await admin.goto(`${env.origin}/admin/kontakter`);
+  await admin.getByRole("link", { name: "Endre Harstad Fotoklubb" }).click();
   await admin.getByRole("button", { name: "Slett Harstad Fotoklubb" }).click();
   await admin.waitForURL(/ok=1/);
   assert.match(await admin.textContent("main"), /Ingen kontakter ennå/);

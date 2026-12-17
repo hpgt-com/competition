@@ -661,7 +661,18 @@ async function adminContacts(request, env) {
   const { response } = await requireAdmin(request, env);
   if (response) return response;
   const info = await arrInfo(env, request);
-  return arrView(env, request, "Kontakter", renderAdminContacts({ contacts: await listContacts(env), msg: adminMsg(request) }, info), info);
+  const p = new URL(request.url).searchParams;
+  return arrView(env, request, "Kontakter", renderAdminContacts({ contacts: await listContacts(env), msg: adminMsg(request), filter: { type: p.get("type") ?? "", vis: p.get("vis") ?? "" }, edit: p.get("endre") }, info), info);
+}
+
+// Tilbake til kontaktlisten med samme filter, og til raden som ble endret
+function contactsBack(env, request, r, id = "") {
+  const p = new URL(request.url).searchParams;
+  const q = new URLSearchParams();
+  for (const k of ["type", "vis"]) if (/^[a-z]{1,12}$/.test(p.get(k) ?? "")) q.set(k, p.get(k));
+  if (r.error) q.set("feil", r.error);
+  else q.set("ok", "1");
+  return redirect(env, `/admin/kontakter?${q}${!r.error && id ? `#k-${id}` : ""}`);
 }
 
 async function adminContactCreate(request, env) {
@@ -677,23 +688,20 @@ async function adminContactUpdate(request, env, id) {
   const { admin, form, response } = await adminForm(request, env);
   if (response) return response;
   const parsed = parseContactForm(form);
-  if (parsed.error) return redirect(env, `/admin/kontakter?feil=${encodeURIComponent(parsed.error)}`);
-  const r = await updateContact(env, admin, id, parsed.value);
-  return redirect(env, r.error ? `/admin/kontakter?feil=${encodeURIComponent(r.error)}` : "/admin/kontakter?ok=1");
+  if (parsed.error) return contactsBack(env, request, parsed);
+  return contactsBack(env, request, await updateContact(env, admin, id, parsed.value), id);
 }
 
 async function adminContactStep(request, env, id) {
   const { admin, form, response } = await adminForm(request, env);
   if (response) return response;
-  const r = await setStep(env, admin, id, String(form.get("step") ?? ""), form.get("on") === "1");
-  return redirect(env, r.error ? `/admin/kontakter?feil=${encodeURIComponent(r.error)}` : "/admin/kontakter?ok=1");
+  return contactsBack(env, request, await setStep(env, admin, id, String(form.get("step") ?? ""), form.get("on") === "1"), id);
 }
 
 async function adminContactDelete(request, env, id) {
   const { admin, response } = await adminForm(request, env);
   if (response) return response;
-  const r = await deleteContact(env, admin, id);
-  return redirect(env, r.error ? `/admin/kontakter?feil=${encodeURIComponent(r.error)}` : "/admin/kontakter?ok=1");
+  return contactsBack(env, request, await deleteContact(env, admin, id));
 }
 
 // Bare eierne legger til og fjerner administratorer. Skjemaet har en valgliste over registrerte brukere og et
