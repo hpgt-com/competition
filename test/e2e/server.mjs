@@ -26,7 +26,8 @@ const freePort = () =>
 
 // seedSql: SQL som kjøres i den lokale databasen etter migreringene (lasttesten bruker det)
 // sample: eksempeldataene fra prototypen (scripts/seed-sample.mjs), med filene i den lokale R2
-export async function startServer({ seedSql, sample = false } = {}) {
+// microsoft: viser «Fortsett med Microsoft» (MICROSOFT_CLIENT_ID), ellers er knappen skjult som i drift uten klient
+export async function startServer({ seedSql, sample = false, microsoft = false } = {}) {
   await access(join(root, "dist", "_headers")).catch(() => {
     throw new Error("dist/ mangler: kjør `npm run build` først");
   });
@@ -41,6 +42,7 @@ export async function startServer({ seedSql, sample = false } = {}) {
   // GOOGLE_CLIENT_ID: viser «Logg inn med Google». Svaret fra Google lages av testen (src/worker/oauth.js).
   const args = ["dev", "--ip", "127.0.0.1", "--port", String(port), "--persist-to", persist, "--show-interactive-dev-session=false",
     "--var", "E2E_TEST_MODE:1", "--var", "ADMIN_OWNERS:admin@example.com,last@example.com", "--var", "UPLOAD_PART_MB:5", "--var", "GOOGLE_CLIENT_ID:test-client.apps.googleusercontent.com"];
+  if (microsoft) args.push("--var", "MICROSOFT_CLIENT_ID:00000000-0000-4000-8000-000000000001");
   const child = spawn(wrangler, args, {
     cwd: root,
     env,

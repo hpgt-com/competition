@@ -10,7 +10,7 @@ import { page, html } from "../pages/html.js";
 import { renderRules, rulesTitle } from "../pages/rules.js";
 import { renderHome } from "../pages/home.js";
 import { renderPrivacy, privacyTitle } from "../pages/privacy.js";
-import { renderLogin, renderLinkSent, renderConfirmLogin, renderLoginFailed, renderGoogleFailed, renderMine, renderLogout } from "../pages/participant.js";
+import { renderLogin, renderLinkSent, renderConfirmLogin, renderLoginFailed, renderOAuthFailed, renderMine, renderLogout } from "../pages/participant.js";
 import { arrPhase } from "../pages/arr.js";
 import { renderAdminHome, renderAdminMore, renderAdminTilgang, renderAdminContacts, renderAdminEntries, renderAdminMembers, renderAdminJury, renderAdminSettings, renderAdminLog, settingsFromForm, renderAdminPublish, renderPublishPreview, renderAdminYear } from "../pages/admin.js";
 import { buildPage, pagePath, mediaDir } from "../publish.js";
@@ -44,7 +44,7 @@ import {
   SESSION_TTL_S, TOKEN_RE, userForEmail,
 } from "./auth.js";
 import { accessIdentity } from "./access.js";
-import { googleEnabled, startGoogle, finishGoogle, stateCookie } from "./oauth.js";
+import { PROVIDERS, providerEnabled, googleEnabled, microsoftEnabled, startOAuth, finishOAuth, stateCookie } from "./oauth.js";
 import {
   validateNewEntry, activeCount, createEntry, getOwnEntry, uploadedParts, uploadPart, completeUpload, withdrawEntry,
   listOwnEntries, listAllEntries, decideEntry, getEntryForAdmin, deadlinePassed,
@@ -64,8 +64,10 @@ const ROUTES = [
   ["/meld-fra", { GET: reportPage, POST: reportSubmit }],
   ["/delta", { GET: loginPage }],
   ["/logg-inn/epost", { POST: loginRequest }],
-  ["/logg-inn/google", { GET: googleStart }],
-  ["/logg-inn/google/svar", { GET: googleCallback }],
+  ["/logg-inn/google", { GET: (r, e) => oauthStart("google", r, e) }],
+  ["/logg-inn/google/svar", { GET: (r, e) => oauthCallback("google", r, e) }],
+  ["/logg-inn/microsoft", { GET: (r, e) => oauthStart("microsoft", r, e) }],
+  ["/logg-inn/microsoft/svar", { GET: (r, e) => oauthCallback("microsoft", r, e) }],
   ["/logg-inn", { GET: loginConfirm, POST: loginVerify }],
   ["/logg-ut", { GET: logoutPage, POST: logout }],
   ["/mine", { GET: minePage }],
@@ -361,6 +363,7 @@ async function loginPage(request, env) {
     next,
     closed: deadlinePassed(settings, appNow(env, request, settings)),
     google: googleEnabled(env, request),
+    microsoft: microsoftEnabled(env, request),
   }), { turnstile: true, path: "/delta" });
 }
 
@@ -378,6 +381,7 @@ async function loginRequest(request, env) {
       msg: { kind: "error", text },
       closed: deadlinePassed(settings, appNow(env, request, settings)),
       google: googleEnabled(env, request),
+      microsoft: microsoftEnabled(env, request),
     }), { status, turnstile: true, path: "/delta" });
   // Feltet «website» er skjult for mennesker. Er det fylt ut, er det en robot: svar som om alt gikk bra.
   const email = normalizeEmail(f.get("email"));
@@ -411,23 +415,23 @@ async function loginVerify(request, env) {
   return redirect(env, safeNext(form.value.get("neste")), { "Set-Cookie": sessionCookie(sid, SESSION_TTL_S) });
 }
 
-// ---- Innlogging med Google (src/worker/oauth.js) ----
+// ---- Innlogging med Google og Microsoft (src/worker/oauth.js) ----
 
-async function googleStart(request, env) {
-  if (!googleEnabled(env, request)) return redirect(env, "/delta");
-  const { url, cookie } = await startGoogle(env, request, safeNext(new URL(request.url).searchParams.get("neste")));
+async function oauthStart(provider, request, env) {
+  if (!providerEnabled(provider, env, request)) return redirect(env, "/delta");
+  const { url, cookie } = await startOAuth(provider, env, request, safeNext(new URL(request.url).searchParams.get("neste")));
   return new Response(null, { status: 303, headers: headers(env, { Location: url, "Cache-Control": "no-store", "Set-Cookie": cookie }) });
 }
 
-async function googleCallback(request, env) {
-  if (!googleEnabled(env, request)) return redirect(env, "/delta");
-  const result = await finishGoogle(env, request);
-  const clear = { "Set-Cookie": stateCookie("", 0) };
-  if (result.error) return view(env, request, "Logg inn", renderGoogleFailed(result.error), { status: 400, path: "/delta", extra: clear });
+async function oauthCallback(provider, request, env) {
+  if (!providerEnabled(provider, env, request)) return redirect(env, "/delta");
+  const result = await finishOAuth(provider, env, request);
+  const clear = { "Set-Cookie": stateCookie(provider, "", 0) };
+  if (result.error) return view(env, request, "Logg inn", renderOAuthFailed(PROVIDERS[provider].name, result.error), { status: 400, path: "/delta", extra: clear });
   const userId = await userForEmail(env, result.email, result.name, { keepName: true });
   const sid = await createSession(env, userId);
   const res = redirect(env, safeNext(result.next), { "Set-Cookie": sessionCookie(sid, SESSION_TTL_S) });
-  res.headers.append("Set-Cookie", stateCookie("", 0));
+  res.headers.append("Set-Cookie", stateCookie(provider, "", 0));
   return res;
 }
 
@@ -1031,6 +1035,7 @@ async function webVotePage(request, env) {
   return view(env, request, "Stem på nett", renderWebVote({
     settings, user, category, phase, msg,
     google: googleEnabled(env, request),
+    microsoft: microsoftEnabled(env, request),
     entries: user && phase === "open" ? await approvedEntries(env, category) : [],
     votes: user ? await myVotes(env, user) : {},
   }), { path: "/stem-nett" });

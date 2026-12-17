@@ -15,9 +15,10 @@ export const STATUS_TEXT = {
 const catName = (id) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
 
 
-// Innloggingen, som «Logg inn» i den klikkbare prototypen (reference/design-2027, beslutning 0009): Google eller lenke
-// på e-post (beslutning 0002 og 0006), ikke passord.
-export function renderLogin(s, { sitekey, testToken, msg, next = "", closed = false, google = false }) {
+// Innloggingen, som «Logg inn» i den klikkbare prototypen (reference/design-2027, beslutning 0009): Google, Microsoft
+// eller lenke på e-post (beslutning 0002, 0006 og 0010), ikke passord. Microsoft vises bare når MICROSOFT_CLIENT_ID er satt.
+export function renderLogin(s, { sitekey, testToken, msg, next = "", closed = false, google = false, microsoft = false }) {
+  const q = next ? html`?neste=${encodeURIComponent(next)}` : "";
   const lead = next === "/stem-nett"
     ? "Logg inn for å stemme på nett. Én stemme per kategori."
     : html`Logg inn for å sende inn og følge bidragene dine. ${closed ? html`Fristen gikk ut ${formatDate(s.deadline)}, men du kan fortsatt se bidragene dine.` : html`Fristen er ${formatDate(s.deadline)}.`}`;
@@ -26,8 +27,9 @@ export function renderLogin(s, { sitekey, testToken, msg, next = "", closed = fa
  <h1 id="dTitle">Logg inn</h1>
  <p class="hint lead">${lead}</p>
  <div class="card">
-  ${google ? html`<a class="btn main big full" id="dGoogle" href="/logg-inn/google${next ? html`?neste=${encodeURIComponent(next)}` : ""}">Fortsett med Google</a>
-  <div class="or">eller få en lenke på e-post</div>` : ""}
+  ${google ? html`<a class="btn main big full" id="dGoogle" href="/logg-inn/google${q}">Fortsett med Google</a>` : ""}
+  ${microsoft ? html`<a class="btn big full${google ? "" : " main"}" id="dMicrosoft" href="/logg-inn/microsoft${q}">Fortsett med Microsoft</a>` : ""}
+  ${google || microsoft ? html`<div class="or">eller få en lenke på e-post</div>` : ""}
   <form id="dLogin" class="lform" method="post" action="/logg-inn/epost">
    <label class="f">Navn<input type="text" id="dName" name="name" maxlength="100" autocomplete="name" required></label>
    <label class="f">E-post<input type="email" id="dEmail" name="email" maxlength="254" autocomplete="email" required></label>
@@ -37,7 +39,7 @@ export function renderLogin(s, { sitekey, testToken, msg, next = "", closed = fa
      ? html`<input type="hidden" name="cf-turnstile-response" value="${testToken}">`
      : html`<div class="cf-turnstile" data-sitekey="${sitekey}" data-action="login" data-language="nb"></div>
        <noscript><p class="msg">Innloggingen med lenke trenger JavaScript for å skille mennesker fra roboter.</p></noscript>`}
-   <button type="submit" class="btn full${google ? "" : " main"}" id="dLink">Send innloggingslenke</button>
+   <button type="submit" class="btn full${google || microsoft ? "" : " main"}" id="dLink">Send innloggingslenke</button>
    <p class="msg" id="dLoginMsg" role="${msg?.kind === "error" ? "alert" : "status"}">${msg?.text ?? ""}</p>
   </form>
  </div>
@@ -67,8 +69,11 @@ export function renderConfirmLogin(token, next) {
   </form>`);
 }
 
-export function renderGoogleFailed(reason) {
-  const text = reason === "cancelled" ? "Innloggingen med Google ble avbrutt." : "Innloggingen med Google gikk ikke. Prøv igjen, eller få en lenke på e-post.";
+// provider: «Google» eller «Microsoft»
+export function renderOAuthFailed(provider, reason) {
+  const text = reason === "cancelled" ? `Innloggingen med ${provider} ble avbrutt.`
+    : reason === "claims" && provider === "Microsoft" ? "Innloggingen med Microsoft gikk ikke, fordi vi ikke fikk en bekreftet e-postadresse fra kontoen. Prøv en annen konto, eller få en lenke på e-post."
+    : `Innloggingen med ${provider} gikk ikke. Prøv igjen, eller få en lenke på e-post.`;
   return shell("Logg inn", html`<div class="status bad" role="alert">${text}</div>
   <p class="hint"><a href="/delta">Tilbake til innloggingen</a>.</p>`);
 }

@@ -35,6 +35,9 @@
     // Innlogging med Google (src/worker/oauth.js): klient-ID-en er ikke hemmelig, GOOGLE_CLIENT_SECRET er en secret.
     // Tom betyr at bare lenken på e-post vises.
     "GOOGLE_CLIENT_ID": "519443895612-44g6jabfqtolguin08ful6eo2nii1p5k.apps.googleusercontent.com",
+    // Innlogging med Microsoft (beslutning 0010): Application (client) ID fra app-registreringen i Microsoft Entra, ikke
+    // hemmelig. MICROSOFT_CLIENT_SECRET er en secret. Tom betyr at knappen ikke vises (docs/operations.md).
+    "MICROSOFT_CLIENT_ID": "",
     // Kortadressen på storskjermen og i QR-koden. stem.hpgt.com sendes videre til konkurranse.hpgt.com/stem av en regel i
     // sonen (infra/ i hpgt-com/operations). Testmiljøet bruker sin egen adresse.
     "VOTE_URL": "https://stem.hpgt.com",
@@ -72,6 +75,7 @@
         "PUBLISH_REPO": "hpgt-com/hpgt-web",
         "REPORT_REPO": "hpgt-com/form-submissions",
         "GOOGLE_CLIENT_ID": "519443895612-44g6jabfqtolguin08ful6eo2nii1p5k.apps.googleusercontent.com",
+        "MICROSOFT_CLIENT_ID": "",
         "GH_APP_ID": "5971114",
         "GH_APP_INSTALLATION_ID": "186952805"
       },
