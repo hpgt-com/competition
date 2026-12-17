@@ -154,6 +154,32 @@ test("kontaktene: kompakt tabell med status og haker, filter, skjema bare for de
   const ed = String(renderAdminContacts({ contacts: [c, j], edit: c.id }, info));
   assert.match(ed, /<textarea[^>]*>a&quot;b<\/textarea>/);
   assert.match(ed, /action="\/admin\/kontakter\/11111111-1111-1111-1111-111111111111\/slett"/);
+  assert.match(ed, /name="offer" value=""/);
+});
+
+test("kontaktene: ja øverst, sortering på kolonnene, bidraget vises, og nei i en egen sammenfoldet liste", async () => {
+  const { renderAdminContacts } = await import("../src/pages/admin.js");
+  const base = { kind: "sponsor", person: "", email: "", note: "", offer: "", sent_at: null, replied_at: null, updated_at: "2026-12-16T16:00:00Z", updated_by: "eier@example.com" };
+  const k = (id, name, status, extra = {}) => ({ ...base, id: `${id}`.repeat(8) + "-1111-1111-1111-111111111111", name, status, ...extra });
+  const cs = [k("1", "Artlist", "nei"), k("2", "Bark", "planlagt"), k("3", "Syride", "ja", { offer: "3 sekker <og> bøker", sent_at: "2026-12-16T10:00:00Z" }), k("4", "Fjellsport", "sendt", { sent_at: "2026-12-17T10:00:00Z" }), k("5", "pgpilot", "ja"), k("6", "VPG", "ingen")];
+  const info = { settings: DEFAULT_SETTINGS, nav: {} };
+  const names = (html) => [...html.matchAll(/<td class="cwho"><b>([^<]+)<\/b>/g)].map((m) => m[1]);
+  const out = String(renderAdminContacts({ contacts: cs }, info));
+  const [main, no] = out.split('<details class="cno"');
+  assert.deepEqual(names(main), ["pgpilot", "Syride", "Fjellsport", "Bark"], "ja øverst, så venter, så ikke spurt");
+  assert.deepEqual(names(no), ["VPG", "Artlist"], "ikke svart og nei står for seg");
+  assert.match(no, /^><summary>Sagt nei eller ikke svart \(2\)<\/summary>/, "sammenfoldet");
+  assert.match(out, /<span class="offer"><span class="ol">Bidrar med:<\/span> 3 sekker &lt;og&gt; bøker<\/span>/);
+  assert.match(out, /<th scope="col" aria-sort="ascending"><a class="srt on" href="\/admin\/kontakter">Status/);
+  // Filteret «Nei» viser dem i tabellen
+  assert.deepEqual(names(String(renderAdminContacts({ contacts: cs, filter: { vis: "nei" } }, info))), ["VPG", "Artlist"]);
+  // Sortert på navn og på spurt (nyeste først), og sorteringen følger med i lenkene
+  assert.deepEqual(names(String(renderAdminContacts({ contacts: cs, filter: { sort: "navn" } }, info)).split('<details class="cno"')[0]), ["Bark", "Fjellsport", "pgpilot", "Syride"]);
+  const spurt = String(renderAdminContacts({ contacts: cs, filter: { sort: "spurt", type: "sponsor" } }, info));
+  assert.deepEqual(names(spurt.split('<details class="cno"')[0]), ["Fjellsport", "Syride", "Bark", "pgpilot"]);
+  assert.match(spurt, /action="\/admin\/kontakter\/3{8}-1111-1111-1111-111111111111\/hake\?type=sponsor&amp;sort=spurt"/);
+  assert.match(spurt, /aria-sort="descending"><a class="srt on" href="\/admin\/kontakter\?type=sponsor&amp;sort=spurt">Spurt/);
+  assert.doesNotMatch(String(renderAdminContacts({ contacts: cs, filter: { sort: "toString" } }, info)), /aria-sort="[a-z]+"><a class="srt on" href="[^"]*toString/);
 });
 
 test("forsiden følger fasen, premiene og sponsorene i innstillingene (beslutning 0009)", async () => {

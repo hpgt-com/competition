@@ -52,10 +52,32 @@ test("arrangøren holder oversikt over jury og sponsorer", async () => {
   await admin.getByRole("link", { name: "Endre Harstad Fotoklubb" }).click();
   const card = admin.getByRole("form", { name: "Endre Harstad Fotoklubb" });
   await card.locator('textarea[name="note"]').fill("Frist 15. januar");
+  await card.locator('input[name="offer"]').fill("Fotobok til vinneren");
   await card.getByRole("button", { name: "Lagre" }).click();
   await admin.waitForURL(/ok=1/);
-  assert.match(await rows(admin), /Frist 15\. januar/);
+  assert.match(await rows(admin), /Bidrar med: Fotobok til vinneren\s*Frist 15\. januar/);
   assert.deepEqual(await axe(env, "/admin/kontakter", { extraHTTPHeaders: { "x-test-admin": "admin@example.com" } }), []);
+
+  // Sortering på en kolonne, og den beholdes når en hake krysses av
+  await admin.getByRole("link", { name: "Hvem" }).click();
+  await admin.waitForURL(/sort=navn/);
+  assert.equal(await admin.locator('th[aria-sort="ascending"] a').textContent(), "Hvem ▾");
+
+  // Et nei flytter kontakten ned i den sammenfoldede listen
+  await admin.getByRole("button", { name: "Nei: Harstad Fotoklubb" }).click();
+  await admin.waitForURL(/sort=navn.*ok=1|ok=1.*sort=navn/);
+  const no = admin.locator("details.cno");
+  assert.match(await no.locator("summary").textContent(), /Sagt nei eller ikke svart \(1\)/);
+  assert.equal(await admin.locator(".panel > .scroll .ctab").count(), 0, "tabellen over har ingen andre");
+  // Nettleseren folder ut listen fordi adressen peker på raden som ble endret. Uten den er listen sammenfoldet.
+  assert.equal(await no.getAttribute("open"), "");
+  await admin.goto(`${env.origin}/admin/kontakter`);
+  assert.equal(await no.getAttribute("open"), null);
+  await no.locator("summary").click();
+  assert.match(await no.textContent(), /Harstad Fotoklubb[\s\S]*Nei/);
+  await no.getByRole("button", { name: "Nei: Harstad Fotoklubb" }).click();
+  await admin.waitForURL(/ok=1/);
+  assert.equal(await admin.locator("details.cno").count(), 0);
 
   // Ugyldig e-post avvises
   await admin.locator("details.addc summary").click();

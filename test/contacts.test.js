@@ -26,7 +26,8 @@ const admin = { email: "eier@example.com" };
 
 test("skjemaet: type, status, navn og e-post kontrolleres", () => {
   assert.deepEqual(parseContactForm(form({ kind: "jury", status: "planlagt", name: " Harstad  Fotoklubb ", email: "Post@HAFK.no", person: "", note: "Spør styret" })).value,
-    { kind: "jury", status: "planlagt", name: "Harstad Fotoklubb", person: "", email: "post@hafk.no", note: "Spør styret" });
+    { kind: "jury", status: "planlagt", name: "Harstad Fotoklubb", person: "", email: "post@hafk.no", note: "Spør styret", offer: "" });
+  assert.equal(parseContactForm(form({ kind: "sponsor", status: "ja", name: "A", offer: " 3 sekker\nog 3 bøker " })).value.offer, "3 sekker og 3 bøker", "bidraget er én linje");
   assert.match(parseContactForm(form({ kind: "x", status: "planlagt", name: "A" })).error, /Velg jury/);
   assert.match(parseContactForm(form({ kind: "jury", status: "toString", name: "A" })).error, /Ukjent status/);
   assert.match(parseContactForm(form({ kind: "jury", status: "planlagt", name: " " })).error, /Skriv hvem/);
@@ -59,6 +60,18 @@ test("legge til, endre og slette, med logg", async () => {
   assert.equal((await listContacts(e)).length, 0);
   const log = e.db.prepare("SELECT action, details FROM audit_log ORDER BY id").all().map((r) => `${r.action}: ${r.details}`);
   assert.deepEqual(log, ["La til kontakt: Harstad Tidende: Planlagt", "Endret kontakt: Harstad Tidende: Sendt", "Endret kontakt: Harstad Tidende: Ja", "Slettet kontakt: Harstad Tidende"]);
+});
+
+test("det sponsoren bidrar med lagres og logges når det endres", async () => {
+  const e = env();
+  const v = { kind: "sponsor", status: "ja", name: "Syride", person: "", email: "", note: "" };
+  const id = await createContact(e, admin, { ...v, offer: "3 sekker (264 euro)" });
+  await updateContact(e, admin, id, { ...v, offer: "3 sekker (264 euro)", note: "Sendes i januar" });
+  await updateContact(e, admin, id, { ...v, offer: "3 sekker og 3 bøker (264 euro)" });
+  await updateContact(e, admin, id, { ...v, offer: "" });
+  assert.equal((await listContacts(e))[0].offer, "");
+  const log = e.db.prepare("SELECT details FROM audit_log ORDER BY id").all().map((r) => r.details);
+  assert.deepEqual(log, ["Syride: Ja. Bidrar med: 3 sekker (264 euro)", "Syride: Ja", "Syride: Ja. Bidrar med: 3 sekker og 3 bøker (264 euro)", "Syride: Ja. Bidrar med: (fjernet)"]);
 });
 
 test("hakene styrer statusen: spurt, ja og nei", () => {

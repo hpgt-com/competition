@@ -441,6 +441,7 @@ function contactFields(prefix, c = {}) {
    <label class="f">Hvem (organisasjon eller person)<input id="${prefix}-name" name="name" value="${c.name ?? ""}" maxlength="120" required></label>
    <label class="f">Kontaktperson<input id="${prefix}-person" name="person" value="${c.person ?? ""}" maxlength="120"></label>
    <label class="f">E-post<input id="${prefix}-email" name="email" type="email" value="${c.email ?? ""}" maxlength="254"></label>
+   <label class="f full">Bidrar med (premie, beløp eller annet)<input id="${prefix}-offer" name="offer" value="${c.offer ?? ""}" maxlength="300" placeholder="For eksempel: 3 sekker og 3 bøker (264 euro)"></label>
    <label class="f full">Notat<textarea id="${prefix}-note" name="note" rows="2" maxlength="1000">${c.note ?? ""}</textarea></label>
   </div>`;
 }
@@ -452,6 +453,21 @@ export const CONTACT_FILTERS = {
   ikke: ["Ikke spurt", (c) => c.status === "planlagt"],
   nei: ["Nei", (c) => c.status === "nei" || c.status === "ingen"],
 };
+// Sorteringen i kontaktlisten (?sort=). Standard er status: de som har sagt ja øverst, så de som ikke har svart, de
+// som ikke er spurt, og nei til slutt. Datoene sorteres med den nyeste først, og de uten dato sist.
+const byName = (a, b) => String(a.name).localeCompare(String(b.name), "nb");
+const STATUS_ORDER = { ja: 0, sendt: 1, planlagt: 2, ingen: 3, nei: 4 };
+const byDate = (col) => (a, b) => (b[col] ?? "").localeCompare(a[col] ?? "") || byName(a, b);
+export const CONTACT_SORTS = {
+  navn: ["Hvem", byName],
+  type: ["Type", (a, b) => String(a.kind).localeCompare(String(b.kind)) || byName(a, b)],
+  status: ["Status", (a, b) => (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9) || byName(a, b)],
+  spurt: ["Spurt", byDate("sent_at")],
+  svar: ["Svar", byDate("replied_at")],
+  logo: ["Logo", byDate("logo_at")],
+  avtalt: ["Premie avtalt", byDate("prize_agreed_at")],
+  mottatt: ["Premie mottatt", byDate("prize_received_at")],
+};
 const STATUS_BADGE = { planlagt: ["Ikke spurt", ""], sendt: ["Venter på svar", "wait"], ja: ["Ja", "ok"], nei: ["Nei", "bad"], ingen: ["Ikke svart", "bad"] };
 
 // Kontakter for jury og sponsorer: én kompakt tabell med status, haker og datoer, filter øverst, og skjemaet for én
@@ -459,17 +475,30 @@ const STATUS_BADGE = { planlagt: ["Ikke spurt", ""], sendt: ["Venter på svar", 
 export function renderAdminContacts({ contacts, msg = null, filter = {}, edit = null }, info) {
   const type = Object.hasOwn(CONTACT_KINDS, filter.type) ? filter.type : "";
   const vis = Object.hasOwn(CONTACT_FILTERS, filter.vis) ? filter.vis : "";
-  const qs = (t, v, extra = "") => {
+  const sort = Object.hasOwn(CONTACT_SORTS, filter.sort) && filter.sort !== "status" ? filter.sort : "";
+  const qs = (t, v, extra = "", s = sort) => {
     const q = new URLSearchParams();
     if (t) q.set("type", t);
     if (v) q.set("vis", v);
+    if (s) q.set("sort", s);
     const str = q.toString();
     return `/admin/kontakter${str || extra ? "?" : ""}${str}${str && extra ? "&" : ""}${extra}`;
   };
   const here = qs(type, vis);
   const day = (iso) => (iso ? shortDate(iso).replace(/ kl\. .*$/, "") : "");
   const ofType = contacts.filter((c) => !type || c.kind === type);
-  const shown = ofType.filter((c) => !vis || CONTACT_FILTERS[vis][1](c));
+  const sorted = ofType.filter((c) => !vis || CONTACT_FILTERS[vis][1](c)).sort(CONTACT_SORTS[sort || "status"][1]);
+  // Uten statusfilter står de som har sagt nei (eller ikke svart) i en sammenfoldet liste under tabellen, så tabellen
+  // viser dem som fortsatt er aktuelle. Filteret «Nei» viser dem i tabellen.
+  const isNo = CONTACT_FILTERS.nei[1];
+  const shown = vis ? sorted : sorted.filter((c) => !isNo(c));
+  const declined = vis ? [] : sorted.filter(isNo);
+  // Kolonneoverskriftene er lenker som sorterer på kolonnen. Den aktive har aria-sort.
+  const th = (key) => {
+    const on = (sort || "status") === key;
+    const dir = key === "navn" || key === "type" || key === "status" ? "ascending" : "descending";
+    return html`<th scope="col"${on ? html` aria-sort="${dir}"` : ""}><a class="srt${on ? " on" : ""}" href="${qs(type, vis, "", key === "status" ? "" : key)}">${CONTACT_SORTS[key][0]}${on ? html`<span aria-hidden="true"> ▾</span>` : ""}</a></th>`;
+  };
   // Én liten knapp per hake: ✓ og datoen når den er krysset av, ○ ellers. «–» der haken ikke gjelder typen.
   const tick = (c, step, at, text = "") => {
     const def = CONTACT_STEPS[step];
@@ -480,9 +509,14 @@ export function renderAdminContacts({ contacts, msg = null, filter = {}, edit = 
   const chip = (href, label, n, on) => html`<a class="chip${on ? " on" : ""}" href="${href}"${on ? html` aria-current="true"` : ""}>${label} <span>${String(n)}</span></a>`;
   const editing = edit ? contacts.find((c) => c.id === edit) : null;
   const sponsors = contacts.filter((c) => c.kind === "sponsor");
+  const row = (c) => {
+     const [label, cls] = STATUS_BADGE[c.status] ?? [c.status, ""];
+     return html`<tr id="k-${c.id}"${editing?.id === c.id ? html` class="sel"` : ""}><td class="cwho"><b>${c.name}</b>${c.person || c.email ? html`<span class="n">${[c.person, c.email].filter(Boolean).join(" · ")}</span>` : ""}${c.offer ? html`<span class="offer"><span class="ol">Bidrar med:</span> ${c.offer}</span>` : ""}${c.note ? html`<span class="note" title="${c.note}">${c.note}</span>` : ""}</td><td data-l="Type">${CONTACT_KINDS[c.kind]}</td><td data-l="Status"><span class="st${cls ? ` ${cls}` : ""}">${label}</span></td><td data-l="Spurt">${tick(c, "spurt", c.sent_at)}</td><td data-l="Svar"><div class="ans">${tick(c, "ja", c.status === "ja" && c.replied_at, "Ja")}${tick(c, "nei", c.status === "nei" && c.replied_at, "Nei")}</div></td>${CONTACT_STEPS.logo.kinds.includes(c.kind) ? html`<td data-l="Logo">${tick(c, "logo", c.logo_at)}</td>` : html`<td class="na">${tick(c, "logo", c.logo_at)}</td>`}${c.kind === "sponsor" ? html`<td data-l="Premie avtalt">${tick(c, "avtalt", c.prize_agreed_at)}</td><td data-l="Premie mottatt">${tick(c, "mottatt", c.prize_received_at)}</td>` : html`<td class="na">${tick(c, "avtalt", c.prize_agreed_at)}</td><td class="na">${tick(c, "mottatt", c.prize_received_at)}</td>`}<td class="ed"><a href="${qs(type, vis, `endre=${c.id}`)}#endre"><span aria-hidden="true">Endre</span><span class="sr">Endre ${c.name}</span></a></td></tr>`;
+   };
+  const head = html`<thead><tr>${["navn", "type", "status", "spurt", "svar", "logo", "avtalt", "mottatt"].map(th)}<th scope="col"><span class="sr">Endre</span></th></tr></thead>`;
   return adminPage("/admin/kontakter", html`
   <div class="panel ctop">
-   <p class="stat">Hvem dere spør som jury og sponsor. Trykk på en hake for å krysse den av, og trykk igjen for å fjerne den. Datoen settes når dere krysser av. Bare administratorer ser kontaktene, og endringene står i loggen.</p>
+   <p class="stat">Hvem dere spør som jury og sponsor. Trykk på en hake for å krysse den av, og trykk igjen for å fjerne den. Datoen settes når dere krysser av. Det sponsorene bidrar med, skrives inn under «Endre». Trykk på en kolonneoverskrift for å sortere. Bare administratorer ser kontaktene, og endringene står i loggen.</p>
    ${sponsors.length ? html`<p class="csum"><b>Sponsorer:</b> ${String(sponsors.filter((c) => c.status === "ja").length)} har sagt ja · logo fra ${String(sponsors.filter((c) => c.logo_at).length)} · ${String(sponsors.filter((c) => c.prize_received_at).length)} premier mottatt · ${String(sponsors.filter((c) => c.status === "sendt").length)} venter på svar</p>` : ""}
    <nav class="chips" aria-label="Type">${chip(qs("", vis), "Alle", contacts.length, !type)}${Object.entries(CONTACT_KINDS).map(([k, l]) => chip(qs(k, vis), l, contacts.filter((c) => c.kind === k).length, type === k))}</nav>
    <nav class="chips" aria-label="Status">${chip(qs(type, ""), "Alle", ofType.length, !vis)}${Object.entries(CONTACT_FILTERS).map(([k, [l, f]]) => chip(qs(type, k), l, ofType.filter(f).length, vis === k))}</nav>
@@ -497,10 +531,10 @@ export function renderAdminContacts({ contacts, msg = null, filter = {}, edit = 
    <form method="post" action="/admin/kontakter/${editing.id}/slett${here.slice("/admin/kontakter".length)}"><button type="submit" class="btn sm" aria-label="Slett ${editing.name}">Slett kontakten</button></form>
   </div>` : ""}
   <div class="panel">
-   ${shown.length ? html`<div class="scroll" tabindex="0" role="region" aria-label="Kontakter"><table class="ctab"><thead><tr><th scope="col">Hvem</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Spurt</th><th scope="col">Svar</th><th scope="col">Logo</th><th scope="col">Premie avtalt</th><th scope="col">Premie mottatt</th><th scope="col"><span class="sr">Endre</span></th></tr></thead><tbody>${shown.map((c) => {
-     const [label, cls] = STATUS_BADGE[c.status] ?? [c.status, ""];
-     return html`<tr id="k-${c.id}"${editing?.id === c.id ? html` class="sel"` : ""}><td class="cwho"><b>${c.name}</b>${c.person || c.email ? html`<span class="n">${[c.person, c.email].filter(Boolean).join(" · ")}</span>` : ""}${c.note ? html`<span class="note" title="${c.note}">${c.note}</span>` : ""}</td><td data-l="Type">${CONTACT_KINDS[c.kind]}</td><td data-l="Status"><span class="st${cls ? ` ${cls}` : ""}">${label}</span></td><td data-l="Spurt">${tick(c, "spurt", c.sent_at)}</td><td data-l="Svar"><div class="ans">${tick(c, "ja", c.status === "ja" && c.replied_at, "Ja")}${tick(c, "nei", c.status === "nei" && c.replied_at, "Nei")}</div></td>${CONTACT_STEPS.logo.kinds.includes(c.kind) ? html`<td data-l="Logo">${tick(c, "logo", c.logo_at)}</td>` : html`<td class="na">${tick(c, "logo", c.logo_at)}</td>`}${c.kind === "sponsor" ? html`<td data-l="Premie avtalt">${tick(c, "avtalt", c.prize_agreed_at)}</td><td data-l="Premie mottatt">${tick(c, "mottatt", c.prize_received_at)}</td>` : html`<td class="na">${tick(c, "avtalt", c.prize_agreed_at)}</td><td class="na">${tick(c, "mottatt", c.prize_received_at)}</td>`}<td class="ed"><a href="${qs(type, vis, `endre=${c.id}`)}#endre"><span aria-hidden="true">Endre</span><span class="sr">Endre ${c.name}</span></a></td></tr>`;
-   })}</tbody></table></div>` : html`<p class="n">${contacts.length ? "Ingen kontakter med dette filteret." : "Ingen kontakter ennå."}</p>`}
+   ${shown.length ? html`<div class="scroll" tabindex="0" role="region" aria-label="Kontakter"><table class="ctab">${head}<tbody>${shown.map(row)}</tbody></table></div>` : html`<p class="n">${contacts.length ? (declined.length ? "Alle her har sagt nei eller ikke svart." : "Ingen kontakter med dette filteret.") : "Ingen kontakter ennå."}</p>`}
+   ${declined.length ? html`<details class="cno"${editing && declined.includes(editing) ? html` open` : ""}><summary>Sagt nei eller ikke svart (${String(declined.length)})</summary>
+    <div class="scroll" tabindex="0" role="region" aria-label="Sagt nei eller ikke svart"><table class="ctab">${head}<tbody>${declined.map(row)}</tbody></table></div>
+   </details>` : ""}
   </div>
   <details class="panel addc"${contacts.length ? "" : html` open`}><summary><h3 aria-level="2">Ny kontakt</h3></summary>
    <form method="post" action="/admin/kontakter" class="gform" id="aAddContact" aria-label="Ny kontakt">
