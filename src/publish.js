@@ -58,7 +58,7 @@ export function buildPage(existing, data) {
 
   const fields = {
     title: `Foto- og videokonkurransen ${s.year}`,
-    lead: `Resultatene fra foto- og videokonkurransen ${s.year}, kåret på ${s.eventName} ${formatDate(s.eventDate)}.`,
+    lead: `Resultatene fra foto- og videokonkurransen ${s.year}, kåret ${formatDate(s.eventDate)}.`,
     image: inc.images && firstPhoto ? `/media/competitions/${s.year}/entries/${firstPhoto.file}` : null,
     year: s.year,
     winnerPhoto: inc.winners ? winner("foto") : null,

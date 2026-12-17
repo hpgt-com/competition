@@ -31,8 +31,8 @@ function rulesBody(s, groups) {
 
   return html`
     <h2>${rulesTitle(s)}</h2>
-    <p>Harstad Hang- og Paragliderklubb arrangerer Foto- og videokonkurransen ${s.year}. Vinnerne kåres på
-      ${s.eventName} ${formatDate(s.eventDate)}.</p>
+    <p>Harstad Hang- og Paragliderklubb arrangerer Foto- og videokonkurransen ${s.year}. Vinnerne kåres
+      ${formatDate(s.eventDate)}.</p>
 
     <h3 aria-level="2">Kategorier</h3>
     <div class="scroll" tabindex="0" role="region" aria-label="Kategorier"><table>

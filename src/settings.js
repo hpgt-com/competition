@@ -48,7 +48,7 @@ export const DEFAULT_SETTINGS = {
   webFrom: "2027-10-22",
   webTo: "2027-11-20T23:59",
   eventDate: "2027-11-27",
-  eventName: "julebordet",
+  eventName: "", // brukes ikke lenger: tekstene viser bare datoen for kåringen
   maxPerCat: 1,
   // Hvor mange måneder før fristen innsenderen må ha vært medlem for å bli godkjent automatisk (0: ingen krav)
   minMemberMonths: 0,

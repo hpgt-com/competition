@@ -39,13 +39,13 @@ export function renderHome(s, now, { loggedIn = false, results = {} } = {}) {
   const hero = [
     { chip: html`<span class="chip teal"><i></i>Innsendingen er åpen</span>`, cta: html`<a class="btn main big" href="/delta">Send inn bidrag</a>`, note: html`Fristen er <b>${formatDate(s.deadline)}</b>. Du logger inn med Google eller en lenke på e-post.` },
     { chip: html`<span class="chip lil"><i></i>Juryen vurderer, og nettstemmingen er åpen</span>`, cta: html`<a class="btn main big" href="/stem-nett">Stem på nett</a>`, note: html`Stem på favorittene dine i hver kategori fra ${formatDate(s.webFrom)} til <b>${formatDate(s.webTo)}</b>.` },
-    { chip: html`<span class="chip coral"><i></i>Kåringen er i dag</span>`, cta: html`<a class="btn main big" href="/stem">Stem i salen</a>`, note: html`Er du på ${s.eventName}? Skriv inn koden som står på storskjermen.` },
+    { chip: html`<span class="chip coral"><i></i>Kåringen er i dag</span>`, cta: html`<a class="btn main big" href="/stem">Stem i salen</a>`, note: html`Er du på kåringen? Skriv inn koden som står på storskjermen.` },
     { chip: html`<span class="chip teal"><i></i>Vinnerne er kåret</span>`, cta: html`<a class="btn main big" href="https://hpgt.com/">Se vinnerne på hpgt.com</a>`, note: html`Takk til alle som sendte inn, stemte og var med på kåringen.` },
   ][p];
   const phases = [
     ["Innsending", `Til ${formatDate(s.deadline)}`],
     ["Jury og nettstemming", `${formatDate(s.webFrom)} til ${formatDate(s.webTo)}`],
-    ["Kåring", `${formatDate(s.eventDate)}, ${s.eventName}`],
+    ["Kåring", formatDate(s.eventDate)],
     ["Resultater", "På hpgt.com etter kåringen"],
   ];
   const bars = [["Jury", "j", w.jury], ["Salen", "p", w.hall], ["Nett", "w", w.web]].filter(([, , v]) => v > 0);
@@ -55,7 +55,7 @@ export function renderHome(s, now, { loggedIn = false, results = {} } = {}) {
   return html`<div class="landing" id="v-start">
  <section class="hero"><div class="left">${hero.chip}
   <h1>Foto- og videokonkurransen ${s.year}</h1>
-  <p class="lead">For medlemmene i Harstad Hang- og Paragliderklubb. Send inn bilder, filmer og reels fra sesongen. En jury vurderer, alle kan stemme på nett, og vinnerne kåres på ${s.eventName}.</p>
+  <p class="lead">For medlemmene i Harstad Hang- og Paragliderklubb. Send inn bilder, filmer og reels fra sesongen. En jury vurderer, alle kan stemme på nett, og vinnerne kåres ${formatDate(s.eventDate)}.</p>
   <div class="ctas">${hero.cta}${loggedIn ? html`<a class="btn big" href="/mine">Mine bidrag</a>` : ""}<a class="btn big" href="/regler">Les reglene</a></div>
   <p class="note">${hero.note}</p></div>
   <div class="scene">${SCENE}
@@ -76,7 +76,7 @@ export function renderHome(s, now, { loggedIn = false, results = {} } = {}) {
   <p class="hint">Alle detaljene står i <a href="/regler">reglene</a>.</p></section>
  <section class="sec" id="resultater" aria-labelledby="hRes"><h2 id="hRes">Resultater</h2>
   ${resultCats.length ? html`<div class="res">${resultCats.map((c) => html`<section class="card"><h3>${c.name}</h3>${results[c.id].map((r, i) => html`<div class="r"><span class="m m${i + 1}">${i + 1}</span><span class="th">${r.image ? html`<img src="/stem-nett/bilde/${r.id}" alt="" loading="lazy">` : html`<span class="vid">${c.id === "reels" ? "Reel" : "Film"}</span>`}</span><span><b>${r.title}</b><br><span class="hint">${r.by}${s.prizes?.[c.id]?.[i] ? ` · ${prizeParts(s.prizes[c.id][i]).join(", ")}` : ""}</span></span><b class="d">${r.total}</b></div>`)}</section>`)}</div>`
-    : html`<p class="hint">Vinnerne kåres på ${s.eventName} ${formatDate(s.eventDate)}, og resultatene vises her og på hpgt.com etterpå.</p>`}</section>
+    : html`<p class="hint">Vinnerne kåres ${formatDate(s.eventDate)}, og resultatene vises her og på hpgt.com etterpå.</p>`}</section>
  ${sponsors.length ? html`<section class="sec" aria-labelledby="hSponsor"><h2 id="hSponsor">Sponsorer</h2><div class="sponsors">${sponsors.map((x) => (x.url ? html`<a href="${x.url}" rel="sponsored noopener">${x.name}</a>` : html`<span>${x.name}</span>`))}</div></section>` : ""}
 </div>`;
 }

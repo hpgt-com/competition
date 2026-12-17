@@ -610,7 +610,7 @@ const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
 const PH=[
  {n:'Innsending',d:'Til 15. oktober kl. 18:00',s:'15. okt.'},
  {n:'Jury og nettstemming',d:'22. oktober–20. november',s:'22. okt.–20. nov.'},
- {n:'Kåring',d:'27. november på julebordet',s:'27. november'},
+ {n:'Kåring',d:'27. november',s:'27. november'},
  {n:'Resultater',d:'Publiseres på hpgt.com',s:'Etter kåringen'}
 ];
 const PRIZES={foto:[['Gavekort 1 500 kr / Sponsor A','Klubbjakke / HPGT','Fotobok med bildet / Sponsor B'],['Gavekort 1 000 kr / Sponsor A','Klubbcaps / HPGT'],['Gavekort 500 kr / Sponsor C']],film:[['Gavekort 1 500 kr / Sponsor B','Klubbjakke / HPGT'],['Gavekort 1 000 kr / Sponsor B'],['Gavekort 500 kr / Sponsor C']],reels:[['Gavekort 1 000 kr / Sponsor C','Klubbjakke / HPGT'],['Gavekort 750 kr / Sponsor C'],['Gavekort 500 kr / Sponsor A']]};
@@ -762,7 +762,7 @@ const landing=()=>{
  const hero=[
   {chip:'<span class="chip teal"><i></i>Innsendingen er åpen</span>',cta:'<a class="btn main big" href="#mine">Send inn bidrag</a>',note:`Fristen er <b>15. oktober 2027 kl. 18:00</b>. Du logger inn med Google eller en lenke på e-post.`},
   {chip:'<span class="chip lil"><i></i>Nettstemmingen er åpen</span>',cta:'<a class="btn main big" href="#stem-nett">Stem på nett</a>',note:'Stem på favorittene dine i hver kategori til <b>20. november kl. 23:59</b>.'},
-  {chip:'<span class="chip coral"><i></i>Kåringen er i kveld</span>',cta:'<a class="btn main big" href="#stem-sal">Stem i salen</a>',note:'Er du på julebordet? Skriv inn koden som står på storskjermen.'},
+  {chip:'<span class="chip coral"><i></i>Kåringen er i kveld</span>',cta:'<a class="btn main big" href="#stem-sal">Stem i salen</a>',note:'Er du på kåringen? Skriv inn koden som står på storskjermen.'},
   {chip:'<span class="chip teal"><i></i>Vinnerne er kåret</span>',cta:'<a class="btn main big" href="#resultater">Se vinnerne</a>',note:'Takk til alle som sendte inn, stemte og var med på kåringen.'}
  ][p];
  return `<div class="night" style="min-height:inherit">
@@ -773,7 +773,7 @@ const landing=()=>{
  <div class="wrap">
  <section class="hero"><div class="left">${hero.chip}
   <h1>Foto- og video&shy;konkurransen 2027</h1>
-  <p class="lead">For medlemmene i Harstad Hang- og Paragliderklubb. Send inn bilder, filmer og reels fra sesongen. En jury vurderer, alle kan stemme på nett, og vinnerne kåres på julebordet.</p>
+  <p class="lead">For medlemmene i Harstad Hang- og Paragliderklubb. Send inn bilder, filmer og reels fra sesongen. En jury vurderer, alle kan stemme på nett, og vinnerne kåres 27. november 2027.</p>
   <div class="ctas">${hero.cta}<a class="btn big" href="#regler">Les reglene</a></div>
   <p class="note">${hero.note}</p></div>
   <div class="scene"><svg viewBox="0 0 600 300" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1a55"/><stop offset=".6" stop-color="#8a4f86"/><stop offset="1" stop-color="#f2a7a0"/></linearGradient></defs><rect width="600" height="300" fill="url(#sky)"/><path d="M0 30 C150 70 300 10 600 50" stroke="#3fe0c5" stroke-width="6" fill="none" opacity=".35"/><path d="M0 60 C180 100 340 30 600 80" stroke="#3fe0c5" stroke-width="3" fill="none" opacity=".25"/><path d="M0 200 L120 150 L210 185 L320 120 L430 175 L600 140 L600 300 L0 300 Z" fill="#4a2b63"/><path d="M0 240 L140 205 L260 230 L380 200 L520 235 L600 220 L600 300 L0 300 Z" fill="#24143a"/><path d="M360 90 Q420 60 480 90" stroke="#ff8a6e" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M366 92 L420 140 L474 92" stroke="#f0ebf7" stroke-width="1.5" fill="none" opacity=".7"/><circle cx="420" cy="143" r="5" fill="#f0ebf7"/></svg>
@@ -886,7 +886,7 @@ const results=()=>{
  const done=CATS.filter(c=>S.k[c.id].ph==='done');
  const M=['#ffd678','#d9dde6','#e0a675'];
  return dk('resultater',`<div class="dkwrap"><h1>Resultater 2027</h1>
- ${S.phase<3&&!done.length?`<div class="status">Vinnerne kåres på julebordet 27. november, og resultatene publiseres her og på hpgt.com etterpå.</div>`:''}
+ ${S.phase<3&&!done.length?`<div class="status">Vinnerne kåres 27. november, og resultatene publiseres her og på hpgt.com etterpå.</div>`:''}
  <div class="res">${done.map(c=>{const {rows}=shown(c.id);return `<section class="card"><h2>${c.name}</h2>${rows.slice(0,3).map((r,i)=>`<div class="r"><span class="m" style="background:${M[i]}">${i+1}</span><span class="th">${thumb(r.e)}</span><span><b>${esc(r.e.title)}</b><br><span class="hint">${esc(r.e.by)}${prz(c.id,i).length?' · '+esc(prz(c.id,i).map(pTxt).join(', ')):''}</span></span><b class="d" style="font-size:22px">${r.t}</b></div>`).join('')}</section>`}).join('')}</div>${done.length?'<p class="hint">Premiene er eksempler, og settes per kategori og plass i Admin. Alle deltakerne kan lese juryens kommentar til sitt eget bidrag under Mine bidrag.</p>':''}</div>`);
 };
 /* storskjermen i eget vindu */
