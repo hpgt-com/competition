@@ -190,7 +190,11 @@ Admin → Kontakter er en oversikt over hvem dere tenker å spørre som jury og 
 (Spurt, Ja, Nei, Logo mottatt, og for sponsorer Premie avtalt og Premie mottatt) som krysses av og fjernes med ett trykk,
 og datoen settes når dere krysser av. Alt står i én tabell med statusmerke (Ja, Venter på svar, Ikke spurt, Nei), og
 filteret øverst viser én type eller én status. Over filteret står en oppsummering for sponsorene. «Endre» på raden åpner
-skjemaet for status, kontaktperson, e-post, notat og sletting. På mobil blir hver rad et kort. Kontaktene ligger bare i databasen i hvert miljø, ikke i repoet, og bare
+skjemaet for status, kontaktperson, e-post, hva kontakten bidrar med, notat og sletting. Det kontakten bidrar med
+(for eksempel «3 sekker og 3 bøker (264 euro)») vises under navnet, og loggen får hele teksten hver gang den endres.
+Listen er sortert med Ja øverst, så Venter på svar og Ikke spurt. Trykk på en kolonneoverskrift for å sortere på den
+(datoene med den nyeste først). De som har sagt nei eller ikke svarte, står i en sammenfoldet liste under tabellen,
+og filteret «Nei» viser dem i tabellen. På mobil blir hver rad et kort. Kontaktene ligger bare i databasen i hvert miljø, ikke i repoet, og bare
 administratorer ser dem. Bruk driftsmiljøet for de ekte kontaktene. Tabellen er ikke med i sikkerhetskopien, og den blir
 stående ved nytt år og ved sletting av personopplysninger, fordi den gjelder samarbeidspartnere og ikke deltakere.
 

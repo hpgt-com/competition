@@ -22,7 +22,7 @@ export function parseContactForm(form) {
   if (!name) errors.push("Skriv hvem kontakten er");
   if (rawEmail && !email) errors.push("Ugyldig e-postadresse");
   if (errors.length) return { error: errors.join(". ") };
-  return { value: { kind, status, name, person: clean(form.get("person"), 120), email, note: cleanNote(form.get("note")) } };
+  return { value: { kind, status, name, person: clean(form.get("person"), 120), email, note: cleanNote(form.get("note")), offer: clean(form.get("offer"), 300) } };
 }
 
 // Datoene følger statusen: sendt settes første gang e-posten står som sendt (eller besvart), svar når statusen er ja eller nei
@@ -41,9 +41,9 @@ export async function createContact(env, admin, v) {
   const id = crypto.randomUUID();
   const s = stamps(v.status);
   await env.DB.prepare(
-    "INSERT INTO contacts (id, kind, name, person, email, status, sent_at, replied_at, note, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-  ).bind(id, v.kind, v.name, v.person, v.email, v.status, s.sent_at, s.replied_at, v.note, admin.email).run();
-  await audit(env, admin.email, "La til kontakt", id, `${v.name}: ${CONTACT_STATUS[v.status]}`);
+    "INSERT INTO contacts (id, kind, name, person, email, status, sent_at, replied_at, note, offer, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  ).bind(id, v.kind, v.name, v.person, v.email, v.status, s.sent_at, s.replied_at, v.note, v.offer ?? "", admin.email).run();
+  await audit(env, admin.email, "La til kontakt", id, `${v.name}: ${CONTACT_STATUS[v.status]}${v.offer ? `. Bidrar med: ${v.offer}` : ""}`);
   return id;
 }
 
@@ -52,9 +52,11 @@ export async function updateContact(env, admin, id, v) {
   if (!prev) return { error: "Fant ikke kontakten" };
   const s = stamps(v.status, prev);
   await env.DB.prepare(
-    "UPDATE contacts SET kind = ?, name = ?, person = ?, email = ?, status = ?, sent_at = ?, replied_at = ?, note = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), updated_by = ? WHERE id = ?",
-  ).bind(v.kind, v.name, v.person, v.email, v.status, s.sent_at, s.replied_at, v.note, admin.email, id).run();
-  await audit(env, admin.email, "Endret kontakt", id, `${v.name}: ${CONTACT_STATUS[v.status]}`);
+    "UPDATE contacts SET kind = ?, name = ?, person = ?, email = ?, status = ?, sent_at = ?, replied_at = ?, note = ?, offer = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), updated_by = ? WHERE id = ?",
+  ).bind(v.kind, v.name, v.person, v.email, v.status, s.sent_at, s.replied_at, v.note, v.offer ?? "", admin.email, id).run();
+  // Det kontakten bidrar med, logges i sin helhet når det endres, så loggen viser hva som er avtalt og når
+  const offer = (v.offer ?? "") !== (prev.offer ?? "") ? `. Bidrar med: ${v.offer || "(fjernet)"}` : "";
+  await audit(env, admin.email, "Endret kontakt", id, `${v.name}: ${CONTACT_STATUS[v.status]}${offer}`);
   return { ok: true };
 }
 

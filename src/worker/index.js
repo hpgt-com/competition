@@ -662,14 +662,14 @@ async function adminContacts(request, env) {
   if (response) return response;
   const info = await arrInfo(env, request);
   const p = new URL(request.url).searchParams;
-  return arrView(env, request, "Kontakter", renderAdminContacts({ contacts: await listContacts(env), msg: adminMsg(request), filter: { type: p.get("type") ?? "", vis: p.get("vis") ?? "" }, edit: p.get("endre") }, info), info);
+  return arrView(env, request, "Kontakter", renderAdminContacts({ contacts: await listContacts(env), msg: adminMsg(request), filter: { type: p.get("type") ?? "", vis: p.get("vis") ?? "", sort: p.get("sort") ?? "" }, edit: p.get("endre") }, info), info);
 }
 
 // Tilbake til kontaktlisten med samme filter, og til raden som ble endret
 function contactsBack(env, request, r, id = "") {
   const p = new URL(request.url).searchParams;
   const q = new URLSearchParams();
-  for (const k of ["type", "vis"]) if (/^[a-z]{1,12}$/.test(p.get(k) ?? "")) q.set(k, p.get(k));
+  for (const k of ["type", "vis", "sort"]) if (/^[a-z]{1,12}$/.test(p.get(k) ?? "")) q.set(k, p.get(k));
   if (r.error) q.set("feil", r.error);
   else q.set("ok", "1");
   return redirect(env, `/admin/kontakter?${q}${!r.error && id ? `#k-${id}` : ""}`);

@@ -355,7 +355,18 @@ body.adm-body{margin:0}
 .d27 .ctab{font-size:14px}
 .d27 .ctab th,.d27 .ctab td{padding:6px 8px;vertical-align:middle;white-space:nowrap}
 .d27 .ctab td.cwho{white-space:normal;min-width:180px;max-width:320px}
-.d27 .ctab .cwho b,.d27 .ctab .cwho .n,.d27 .ctab .cwho .note{display:block}
+.d27 .ctab .cwho b,.d27 .ctab .cwho .n,.d27 .ctab .cwho .note,.d27 .ctab .cwho .offer{display:block}
+.d27 .ctab .cwho .offer{font-size:13px;color:var(--ink);margin-top:2px}
+.d27 .ctab .cwho .offer .ol{color:var(--mut);font-size:12px}
+.d27 .cno{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.d27 .cno summary{cursor:pointer;font-weight:600;color:var(--mut);list-style:none}
+.d27 .cno summary::-webkit-details-marker{display:none}
+.d27 .cno summary::before{content:"▸ "}
+.d27 .cno[open] summary::before{content:"▾ "}
+.d27 .cno .ctab{opacity:.85}
+.d27 .ctab th a.srt{color:inherit;text-decoration:none;font-weight:inherit;white-space:nowrap}
+.d27 .ctab th a.srt:hover{text-decoration:underline}
+.d27 .ctab th a.srt.on{color:var(--ink)}
 .d27 .ctab td.cwho{color:var(--ink)}
 .d27 .ctab .cwho b{color:var(--ink)}
 .d27 .ctab .cwho .n{font-size:12px;color:var(--mut)}
