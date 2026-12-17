@@ -10,7 +10,7 @@ test("eksempeldataene er de samme som i prototypen, med faste ID-er", () => {
   assert.equal(a.files.length, 19, "8 foto, 5 film og 6 reels");
   assert.match(a.sql, /'Nordlys ved Gangsåstoppen', ''/);
   assert.match(a.sql, /'Fotojury \(eksempel\)', 'jury@fotoklubb\.eksempel\.no', '\["Anne","Ole","Siri"\]', 50, 50, 50/);
-  assert.match(a.sql, /"Gavekort 1.500 kr \(eksempel\)"/, "premiene i innstillingene");
+  assert.match(a.sql, /"Gavekort 1.500 kr \(Sponsor A\) \+ Klubbjakke \(HPGT\)"/, "premiene i innstillingene");
   assert.equal((a.sql.match(/INSERT INTO web_votes/g) ?? []).length, 214 + 131 + 388);
   assert.equal(Object.values(a.hall.foto).reduce((n, v) => n + v.hall, 0), 46);
   for (const f of a.files) assert.match(f.body, /^<\?xml[^>]*>\n<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" /);

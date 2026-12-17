@@ -273,6 +273,9 @@ export function prizeFromLines(text) {
     .slice(0, 200);
 }
 
+// Sponsoren i parentes sist vises etter en skråstrek i boksene, som i prototypen: «Gavekort 1 500 kr / Sponsor A»
+const slashSponsor = (prize) => prize.replace(/^(.*\S)\s*\(([^()]+)\)$/, "$1 / $2");
+
 // Premiene og sponsorene fra skjemaet på /admin/premier
 export function prizesFromForm(form, current) {
   return {
@@ -288,9 +291,9 @@ export function renderAdminPrizes({ settings: s, errors = [], msg, info }) {
   ${errors.length ? html`<div class="msg err" role="alert"><ul>${errors.map((e) => html`<li>${e}</li>`)}</ul></div>` : ""}
   <form method="post" action="/admin/premier" class="prz-form">
    <p class="hint lead-h">Én premie per linje, med sponsoren i parentes eller etter en skråstrek: <b>Gavekort 1 500 kr / Sponsor A</b>. Den første er hovedpremien: den vises stort på pallen. De andre vises under den. Sponsoren står i parentes bak premien overalt: på forsiden, på pallen og i resultatlisten. La boksen stå tom hvis plassen ikke har premie.</p>
-   <div class="ecards">${CATEGORIES.map((c) => html`<section class="card prz"><h2 class="d">${c.name}</h2>${[0, 1, 2].map((i) => html`<label class="f">${i + 1}. plass<textarea rows="3" id="p-${c.id}-${i}" name="prize_${c.id}_${i}" maxlength="400">${prizeParts(s.prizes[c.id][i]).join("\n")}</textarea></label>`)}</section>`)}</div>
+   <div class="ecards">${CATEGORIES.map((c) => html`<section class="card prz"><h2 class="d">${c.name}</h2>${[0, 1, 2].map((i) => html`<label class="f">${i + 1}. plass<textarea rows="3" id="p-${c.id}-${i}" name="prize_${c.id}_${i}" maxlength="400">${prizeParts(s.prizes[c.id][i]).map(slashSponsor).join("\n")}</textarea></label>`)}</section>`)}</div>
    <section class="card prz"><h2 class="d">Sponsorer</h2>
-    <label class="f" for="s-sponsors">Vises nederst på forsiden. Skill sponsorene med komma, og skriv nettadressen etter navnet for å lenke til bedriften, for eksempel «pgpilot https://pgpilot.app».<input type="text" id="s-sponsors" name="sponsors" maxlength="600" value="${s.sponsors}"></label>
+    <label class="f" for="s-sponsors">Vises nederst på forsiden. Skill sponsorene med komma, og skriv nettadressen etter navnet for å lenke til bedriften, for eksempel «Firmanavn https://firma.no». Sponsorene her er de som vises i egen liste. Sponsoren bak en premie står bare ved premien.<input type="text" id="s-sponsors" name="sponsors" maxlength="600" value="${s.sponsors}"></label>
    </section>
    <div class="acts"><button type="submit" class="btn main">Lagre premiene</button></div>
   </form>`, msg, info);

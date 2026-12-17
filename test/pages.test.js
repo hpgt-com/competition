@@ -123,7 +123,7 @@ test("kontaktene: oversikt og skjema, og verdier escapes", async () => {
 test("forsiden følger fasen, premiene og sponsorene i innstillingene (beslutning 0009)", async () => {
   const { renderHome, homePhase, prizeParts } = await import("../src/pages/home.js");
   const { osloToUtc } = await import("../src/time.js");
-  const s = mergeSettings({ prizes: { foto: ["Gavekort 1 500 kr (Sponsor A) + Klubbjakke (HPGT)", "", ""] }, sponsors: "pgpilot, <Klubb>" });
+  const s = mergeSettings({ prizes: { foto: ["Gavekort 1 500 kr (Sponsor A) + Klubbjakke (HPGT)", "", ""] }, sponsors: "Firma, <Klubb>" });
   assert.equal(homePhase(s, osloToUtc("2027-10-01T12:00")), 0);
   assert.equal(homePhase(s, osloToUtc("2027-11-01T12:00")), 1);
   assert.equal(homePhase(s, osloToUtc("2027-11-27T20:00")), 2);
@@ -134,7 +134,7 @@ test("forsiden følger fasen, premiene og sponsorene i innstillingene (beslutnin
   assert.match(t, /Juryen vurderer, og nettstemmingen er åpen/);
   assert.match(t, /Klubbjakke \(HPGT\)/);
   assert.match(t, /Juryen kan ikke delta/);
-  assert.match(t, /pgpilot/);
+  assert.match(t, /Firma/);
   assert.ok(out.includes("&lt;Klubb&gt;") && !out.includes("<Klubb>"), "sponsorene escapes");
   assert.ok(!/style="/.test(out), "ingen style-attributter (CSP)");
   assert.doesNotMatch(text(renderHome(DEFAULT_SETTINGS, osloToUtc("2027-10-01T12:00"))), /Premier|Sponsorer/);
@@ -143,16 +143,16 @@ test("forsiden følger fasen, premiene og sponsorene i innstillingene (beslutnin
 test("sponsorene kan lenke til bedriften med en https-adresse etter navnet", async () => {
   const { renderHome, sponsorList } = await import("../src/pages/home.js");
   const { osloToUtc } = await import("../src/time.js");
-  const s = mergeSettings({ sponsors: "pgpilot https://pgpilot.app, Klubben, Farlig javascript:alert(1), Gammel http://example.com, https://example.org/side" });
+  const s = mergeSettings({ sponsors: "Firma https://firma.no, Klubben, Farlig javascript:alert(1), Gammel http://example.com, https://example.org/side" });
   assert.deepEqual(sponsorList(s), [
-    { name: "pgpilot", url: "https://pgpilot.app/" },
+    { name: "Firma", url: "https://firma.no/" },
     { name: "Klubben", url: "" },
     { name: "Farlig javascript:alert(1)", url: "" },
     { name: "Gammel http://example.com", url: "" },
     { name: "example.org", url: "https://example.org/side" },
   ]);
   const out = String(renderHome(s, osloToUtc("2027-10-01T12:00")));
-  assert.ok(out.includes('<a href="https://pgpilot.app/" rel="sponsored noopener">pgpilot</a>'));
+  assert.ok(out.includes('<a href="https://firma.no/" rel="sponsored noopener">Firma</a>'));
   assert.ok(out.includes("<span>Klubben</span>"));
   assert.ok(!out.includes('href="javascript') && !out.includes('href="http:'), "bare https blir lenker");
 });
@@ -182,11 +182,11 @@ test("premiene skrives én per linje, med sponsoren etter en skråstrek eller i 
   assert.equal(prizeFromLines("A + B"), "A + B", "den gamle måten med + virker fortsatt");
   const form = new FormData();
   form.set("prize_foto_0", "Gavekort / Sponsor A");
-  form.set("sponsors", "pgpilot https://pgpilot.app");
+  form.set("sponsors", "Firma https://firma.no");
   const next = prizesFromForm(form, mergeSettings({ year: 2027 }));
   assert.deepEqual(next.prizes.foto, ["Gavekort (Sponsor A)", "", ""]);
-  assert.equal(next.sponsors, "pgpilot https://pgpilot.app");
+  assert.equal(next.sponsors, "Firma https://firma.no");
   assert.equal(next.year, 2027, "resten av innstillingene står");
   const out = String(renderAdminPrizes({ settings: mergeSettings({ prizes: { foto: ["A (S) + <B>", "", ""] } }), info: null }));
-  assert.ok(out.includes(">A (S)\n&lt;B&gt;</textarea>"), "én premie per linje, og teksten escapes");
+  assert.ok(out.includes(">A / S\n&lt;B&gt;</textarea>"), "én premie per linje med sponsoren etter skråstrek, og teksten escapes");
 });
