@@ -1,5 +1,6 @@
 // Personvernerklæringen for appen, laget fra innstillingene. Bygger på privacyHTML i reference/prototype.html, rettet etter
-// beslutning 0002 (innlogging med lenke på e-post, ikke Google) og arkitekturen (Cloudflare, data i EU, ingen IP-adresser).
+// beslutning 0002 (innlogging med lenke på e-post), 0010 (Google og Microsoft) og arkitekturen (Cloudflare, data i EU, ingen
+// IP-adresser). Medlemskapet sjekkes av styret i KlubbAdmin, og medlemslisten i appen er valgfri (beslutning 0009).
 import { html, docPage } from "./html.js";
 import { addDays, formatDate } from "../settings.js";
 
@@ -28,14 +29,16 @@ function privacyBody(s) {
     <ul>
       <li><b>Deltakere:</b> navn, e-postadresse og bidragene, med lenker og filer. Logger du inn med Google eller
         Microsoft, får vi navnet og e-postadressen fra kontoen din, ikke noe annet.</li>
-      <li><b>Medlemslisten:</b> e-postadressen og innmeldingsdatoen til klubbens medlemmer, fra klubbens medlemsregister
-        (KlubbAdmin i Min idrett), for å sjekke at den som sender inn, er medlem. Ikke navn.</li>
+      <li><b>Medlemskap:</b> styret sjekker navnet og e-postadressen til den som sender inn, mot klubbens medlemsregister
+        (KlubbAdmin i Min idrett). Laster klubben opp medlemslisten i appen, lagres bare e-postadressen og
+        innmeldingsdatoen til medlemmene, ikke navn.</li>
       <li><b>Juryen:</b> navn på medlemmene, en e-postadresse per jurygruppe og poengene med begrunnelser.</li>
       <li><b>Stemmer på internett:</b> e-postadressen du logger inn med, slik at hver person bare kan stemme én
         gang per kategori, og hvilket bidrag du stemte på.</li>
       <li><b>Stemmer i salen:</b> lagres uten navn. Telefonen får en midlertidig nøkkel som bare brukes den
         kvelden.</li>
-      <li><b>Arrangøren:</b> hvem som har gjort endringer, i en logg.</li>
+      <li><b>Administratorene:</b> e-postadressen til dem som har tilgang til admin, og hvem som har gjort endringer, i
+        en logg.</li>
       <li><b>Meld fra:</b> hva det gjelder, hvilken side, meldingen din og e-post hvis du vil ha svar. Det blir en
         sak i et lukket arkiv hos GitHub, som bare de som har ansvaret for konkurransen og nettsidene, kan lese. Saken
         slettes når den er ferdig behandlet og ikke trengs lenger.</li>
@@ -59,7 +62,8 @@ function privacyBody(s) {
       senere at navnet ditt fjernes fra en publisert side, kan du be om det.</p>
 
     <h3 aria-level="2">Hvem som har tilgang</h3>
-    <p>De som administrerer konkurransen for klubben. Juryen ser bidragene, men ikke e-postadresser. Løsningen driftes hos
+    <p>Styret og de som administrerer konkurransen for klubben. Den som godkjenner bidragene, ser navnet og
+      e-postadressen til innsenderen for å sjekke medlemskapet. Juryen ser bidragene, men ikke e-postadresser. Løsningen driftes hos
       Cloudflare som databehandler for klubben. Databasen ligger i EU. Innloggingslenker sendes med Resend.
       Logger du inn med Google eller Microsoft, ser de at du logger inn her.
       Meldinger fra «Meld fra» lagres hos GitHub. Cloudflare, GitHub, Google, Microsoft og Resend er amerikanske selskaper, så opplysninger kan bli

@@ -53,8 +53,9 @@ function rulesBody(s, groups) {
     <h3 aria-level="2">Innsending</h3>
     <p>Bidrag sendes inn på påmeldingssiden innen ${formatDate(s.deadline)}. Originalfilen lastes alltid opp, for film og
       reels i tillegg til lenken, slik at bidraget kan vises i best mulig kvalitet på kåringen. Videofiler kan være opptil
-      ${formatSize(s.maxVideoMB)} og bilder opptil ${formatSize(s.maxImageMB)}. Arrangøren godkjenner bidragene før de går
-      videre til juryen. Er e-postadressen i klubbens medlemsliste, godkjennes bidraget automatisk.</p>
+      ${formatSize(s.maxVideoMB)} og bilder opptil ${formatSize(s.maxImageMB)}. Styret sjekker at du er medlem i klubbens
+      medlemsregister (KlubbAdmin i Min idrett) og godkjenner bidraget før det går videre til juryen. Har klubben lastet opp
+      medlemslisten i appen, godkjennes bidrag fra e-postadresser i listen automatisk.</p>
 
     <h3 aria-level="2">Krav til innholdet</h3>
     <ul>
@@ -133,6 +134,7 @@ function rulesBody(s, groups) {
           <tbody>${prizeCats.map((k) => html`<tr><td>${k.name}</td>${[0, 1, 2].map((i) => html`<td>${s.prizes[k.id][i] || ""}</td>`)}</tr>`)}</tbody>
         </table></div>`
       : html`<p>Premiene blir kunngjort senere.</p>`}
+    ${prizeCats.length ? html`<p>Sponsoren står i parentes bak premien.</p>` : ""}
 
     <h3 aria-level="2">Personvern</h3>
     <p>Navn og e-post brukes bare til å gjennomføre konkurransen. E-postadresser og stemmelogg slettes
