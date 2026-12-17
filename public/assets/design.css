@@ -15,6 +15,13 @@ body.pub .site-footer a{color:#b0a6c2}
 body.pub .vote h1,body.pub .doc h1{font-weight:800}
 body.pub .docbar{position:static;background:none;border-bottom:0;padding:4px 0 8px}
 body.pub .docbody p,body.pub .docbody li{max-width:none;font-size:17px}
+/* Luft mellom avsnitt og overskrifter i Regler og Personvern: d27.css nullstiller margene, så de settes her */
+body.pub .docbody h2{margin:8px 0 12px}
+body.pub .docbody h3{margin:32px 0 10px}
+body.pub .docbody p{margin:0 0 12px}
+body.pub .docbody ul,body.pub .docbody ol{margin:0 0 12px}
+body.pub .docbody li{margin:0 0 6px}
+body.pub .docbody .scroll{margin:8px 0 16px}
 body.pub .vote h1{font-size:clamp(40px,8vw,56px)}
 body.pub input,body.pub select,body.pub textarea{background:#0f0918;border-color:rgba(240,235,247,.22);color:#f0ebf7}
 

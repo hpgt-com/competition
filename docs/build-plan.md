@@ -13,7 +13,7 @@ requests med tester, og ingenting er ferdig før det er testet mot det som publi
 | 15. oktober 2027 kl. 18:00 | Frist for innsending |
 | 22. oktober–20. november 2027 | Juryene vurderer og internettstemmingen er åpen, samtidig. Begge er ferdige 20. november kl. 23:59 |
 | Uka før 27. november 2027 | Generalprøve og lasttest mot testmiljøet |
-| 27. november 2027 | Kåring på julebordet |
+| 27. november 2027 | Kåring (datoen er foreløpig) |
 
 ## Må gjøres av en eier (før fase 1)
 

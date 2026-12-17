@@ -179,7 +179,6 @@ export function renderAdminSettings({ settings: s, errors = [], msg, info, testP
       ${field("eventDate", "Dato for kåringen", s.eventDate, "date")}
       ${field("webFrom", "Internettstemmingen åpner", s.webFrom, "date")}
       ${field("webTo", "Internettstemmingen stenger, og juryene leverer innen", s.webTo, "datetime-local")}
-      ${field("eventName", "Hvor kåringen skjer", s.eventName)}
       ${field("maxPerCat", "Maks bidrag per kategori per deltaker", s.maxPerCat, "number", { min: 1, max: 5 })}
       ${field("minMemberMonths", "Medlem minst antall måneder før fristen (0: ingen krav)", s.minMemberMonths, "number", { min: 0, max: 24 })}
       ${field("contact", "Kontakt for konkurransen (valgfri)", s.contact, "text", { full: true, optional: true, maxlength: 200 })}

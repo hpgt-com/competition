@@ -10,8 +10,8 @@ export function renderWebVote({ settings, user, category, entries, votes, phase,
   const status = phase === "before"
     ? `Internettstemmingen åpner ${formatDate(settings.webFrom)} og stenger ${formatDate(settings.webTo)}.`
     : phase === "after"
-      ? `Internettstemmingen stengte ${formatDate(settings.webTo)}. Resultatet avsløres på ${settings.eventName} ${formatDate(settings.eventDate)}.`
-      : `Åpen til ${formatDate(settings.webTo)}. Én stemme per kategori, og du kan endre den til stemmingen stenger. Resultatet avsløres på ${settings.eventName} ${formatDate(settings.eventDate)}.`;
+      ? `Internettstemmingen stengte ${formatDate(settings.webTo)}. Resultatet avsløres på kåringen ${formatDate(settings.eventDate)}.`
+      : `Åpen til ${formatDate(settings.webTo)}. Én stemme per kategori, og du kan endre den til stemmingen stenger. Resultatet avsløres på kåringen ${formatDate(settings.eventDate)}.`;
   const open = phase === "open";
   return html`<div class="dkwrap" id="v-nett">
   <h1>Stem på nett</h1>

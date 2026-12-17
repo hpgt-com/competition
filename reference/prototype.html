@@ -550,7 +550,7 @@ body.arr #v-admin .grid2{display:contents}
     </div>
     <p class="msg" id="eMsg"></p>
     <div class="acts"><button class="btn main" id="fSave" type="submit">Legg til bidrag</button><button class="btn" id="fCancel" type="button" hidden>Avbryt redigering</button></div>
-    <p class="n">Med egen videofil spilles bidraget av lokalt på julebordet, uten å være avhengig av nettet i lokalet. I prototypen ligger filene bare i denne nettleseren.</p>
+    <p class="n">Med egen videofil spilles bidraget av lokalt på kåringen, uten å være avhengig av nettet i lokalet. I prototypen ligger filene bare i denne nettleseren.</p>
    </form>
    <div class="panel">
     <h3 id="eListHead"></h3>
@@ -803,7 +803,6 @@ body.arr #v-admin .grid2{display:contents}
      <label class="f">Dato for kåringen<input type="date" data-cfg="eventDate"></label>
      <label class="f">Internettstemmingen åpner<input type="date" data-cfg="webFrom"></label>
      <label class="f">Internettstemmingen stenger, og juryene leverer innen<input type="datetime-local" data-cfg="webTo"></label>
-     <label class="f">Hvor kåringen skjer<input type="text" data-cfg="eventName" maxlength="60"></label>
      <label class="f">Maks bidrag per kategori per deltaker<input type="number" min="1" max="5" data-cfg="maxPerCat"></label>
      <label class="f full">Kontakt-e-post for konkurransen<input type="text" inputmode="email" data-cfg="contact" maxlength="80"></label>
     </div>
@@ -1256,7 +1255,7 @@ function renderVote(){
  $('#vCodeForm').hidden=!needCode;
  const st=$('#vStatus'),ok=canVote(c);st.className='status'+(ok?' open':'');
  st.textContent=vMode==='nett'
-  ?(ok?'Nettavstemmingen er åpen fram til julebordet. I ferdig løsning logger du inn med e-post før du stemmer. Stemmene fra nett teller lite, men kan avgjøre et jevnt løp.':'Nettavstemmingen er stengt. Resultatet avsløres på julebordet.')
+  ?(ok?'Nettavstemmingen er åpen fram til kåringen. I ferdig løsning logger du inn med e-post før du stemmer. Stemmene fra nett teller lite, men kan avgjøre et jevnt løp.':'Nettavstemmingen er stengt. Resultatet avsløres på kåringen.')
   :(isClosed(c)?'Stemmingen er stengt. Følg med på storskjermen!':closeLeft(c)!=null&&hallOK()?`Stemmingen stenger om ${mmss(closeLeft(c))}. Én stemme per kategori, og du kan endre den til nedtellingen er ferdig.`:needCode?(c.phase==='open'?'Stemmingen er åpen. Skriv inn koden fra storskjermen for å stemme.':'Skriv inn koden fra storskjermen for å koble deg til. Da er du klar når stemmingen åpner.'):ok?'Stemmingen er åpen. Én stemme per kategori, og du kan endre den helt til stemmingen stenger.':c.phase==='ready'?(hallOK()?'Du er koblet til. Stemmingen åpner når bidragene i denne kategorien er vist på storskjermen.':'Stemmingen i salen åpner når bidragene i denne kategorien er vist på storskjermen.'):'Stemmingen er stengt. Følg med på storskjermen!');
  const kind=CAT[vCat].kind;
  $('#vCards').innerHTML=c.entries.length?c.entries.map(e=>{const sel=my[vMode+vCat]===e.id;return `<div class="card${sel?' sel':''}"><span class="art ${kind}">${thumb(e,kind)}</span><div><h3>${esc(e.title)}</h3><p>${esc(e.by)} · ${linkHTML(e)}</p><button type="button" class="btn" data-vote="${esc(e.id)}" ${ok?'':'disabled'}>${sel?'Din stemme ✓':'Stem på dette'}</button></div></div>`;}).join(''):'<p class="n">Ingen bidrag i denne kategorien ennå.</p>';
@@ -1487,7 +1486,7 @@ function genTest(o){
  const y=seasonYear();state.title=`Foto- og videokonkurransen ${y} (testdata)`;state.short=`Kåring ${y}`;state.note='Testdata: oppdiktede bidrag, vurderinger og stemmer.';state.subs=null;state.ds='test';state.last=null;state.simConn=o.sal?o.sal+5:0;
  logAdd('Admin','Fylte siden med testdata');
 }
-const CFG0={periodFrom:'2027-01-01',periodTo:'2027-10-15',deadline:'2027-10-15T18:00',eventDate:'2027-11-27',eventName:'julebordet',maxPerCat:1,contact:'',deleteAfterDays:90,maxVideoMB:4000,maxImageMB:50,webFrom:'2027-10-22',webTo:'2027-11-20T23:59'};
+const CFG0={periodFrom:'2027-01-01',periodTo:'2027-10-15',deadline:'2027-10-15T18:00',eventDate:'2027-11-27',eventName:'',maxPerCat:1,contact:'',deleteAfterDays:90,maxVideoMB:4000,maxImageMB:50,webFrom:'2027-10-22',webTo:'2027-11-20T23:59'};
 const cfg=()=>{state.cfg=Object.assign({},CFG0,state.cfg||{});return state.cfg;};
 const dNo=v=>{if(!v)return '';const d=new Date(v.length<=10?v+'T12:00':v);if(isNaN(d))return v;const M=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];return `${d.getDate()}. ${M[d.getMonth()]} ${d.getFullYear()}${v.length>10?` kl. ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`:''}`;};
 const KINDTXT={foto:['Ett bilde','Lastes opp i full oppløsning','Følg årets tema'],film:['Film, 16:9, minst 1080p, 1–3 minutter','Publiseres på YouTube, originalfil lastes opp','Lyd og musikk må være lov å bruke'],reels:['Reel, 9:16, 15–90 sekunder','Publiseres på Instagram som samarbeidsinnlegg med @harstadparagliding, originalfil lastes opp','Lyd og musikk må være lov å bruke']};
@@ -1495,7 +1494,7 @@ function rulesHTML(){
  const C=cfg(),y=seasonYear(),G=G_(),title=`Regler for Foto- og videokonkurransen ${y}`,P=state.prizes||{};
  const e=esc,mode=state.mode,xj=state.wJ/10,xp=wS()/10,xn=state.wN/10;
  const share=(g,k)=>{const t=G.reduce((a,x)=>a+(+x.share[k]||0),0)||1;return Math.round(100*(+g.share[k]||0)/t);};
- let h=`<h2>${e(title)}</h2><p>Harstad Hang- og Paragliderklubb arrangerer Foto- og videokonkurransen ${y}. Vinnerne kåres på ${e(C.eventName)} ${e(dNo(C.eventDate))}.</p>`;
+ let h=`<h2>${e(title)}</h2><p>Harstad Hang- og Paragliderklubb arrangerer Foto- og videokonkurransen ${y}. Vinnerne kåres ${e(dNo(C.eventDate))}.</p>`;
  h+=`<h3>Kategorier</h3><table><thead><tr><th>Kategori</th><th>Format</th><th>Publisering</th><th>Merk</th></tr></thead><tbody>${CATS.map(k=>`<tr><td>${e(k.name)}</td><td>${e(KINDTXT[k.kind][0])}</td><td>${e(KINDTXT[k.kind][1])}</td><td>${e(k.id==='foto'?subFor('foto'):KINDTXT[k.kind][2])}</td></tr>`).join('')}</tbody></table>`;
  h+=`<h3>Hvem kan delta</h3><ul><li>Du må være medlem av HPGT i Min idrett, og du må selv ha tatt og redigert bildet eller filmen du sender inn.</li><li>Styret, arrangørene og sponsorene kan delta. Juryen kan ikke delta.</li><li>Materialet må være tatt mellom ${e(dNo(C.periodFrom))} og ${e(dNo(C.periodTo))}.</li><li>Hver deltaker kan sende inn ${C.maxPerCat} bidrag per kategori. Samme opptak kan ikke sendes inn i flere kategorier.</li></ul>`;
  h+=`<h3>Innsending</h3><p>Bidrag sendes inn på påmeldingssiden innen ${e(dNo(C.deadline))}. Originalfilen lastes alltid opp, for film og reels i tillegg til lenken, slik at bidraget kan vises i best mulig kvalitet på kåringen. Videofiler kan være opptil ${e(fmtSize(C.maxVideoMB*1e6))} og bilder opptil ${e(fmtSize(C.maxImageMB*1e6))}. Styret godkjenner bidragene før de går videre til juryen.</p>`;
@@ -1541,7 +1540,7 @@ const webBallots=()=>state.webVotes||(state.webVotes={});
 function renderNett(){
  if(view()!=='nett')return;const C=cfg(),ph=webPhase();
  $('#nStatus').className='status'+(ph==='open'?' open':'');
- $('#nStatus').textContent=ph==='before'?`Internettstemmingen åpner ${dNo(C.webFrom)} og stenger ${dNo(C.webTo)}.`:ph==='after'?`Internettstemmingen stengte ${dNo(C.webTo)}. Resultatet avsløres på ${C.eventName} ${dNo(C.eventDate)}.`:`Åpen til ${dNo(C.webTo)}. Én stemme per kategori, og du kan endre den til stemmingen stenger. Resultatet avsløres på ${C.eventName} ${dNo(C.eventDate)}.`;
+ $('#nStatus').textContent=ph==='before'?`Internettstemmingen åpner ${dNo(C.webFrom)} og stenger ${dNo(C.webTo)}.`:ph==='after'?`Internettstemmingen stengte ${dNo(C.webTo)}. Resultatet avsløres på kåringen ${dNo(C.eventDate)}.`:`Åpen til ${dNo(C.webTo)}. Én stemme per kategori, og du kan endre den til stemmingen stenger. Resultatet avsløres på kåringen ${dNo(C.eventDate)}.`;
  $('#nLogin').hidden=!!nUser||ph!=='open';$('#nMain').hidden=!nUser||ph!=='open';if(!nUser||ph!=='open')return;
  const mine=webBallots()[nUser]||{};
  $('#nTabs').innerHTML=CATS.map(k=>`<button type="button" class="btn sm" data-ncat="${k.id}" aria-pressed="${k.id===nCat}">${esc(k.name)}${mine[k.id]?' ✓':''}</button>`).join('');
@@ -1668,11 +1667,11 @@ function publishModel(){
  const fileFor=e=>{let b=slugify(e.title)+(e.pub===false?'':'-'+slugify(e.by)),n=b,i=2;while(used.has(n))n=`${b}-${i++}`;used.add(n);const path=dir+n+'.jpg';files.push({e,path});return path;};
  const win=k=>res[k]&&res[k][0]&&res[k][0].e;
  if(done.length){
-  fm.lead=`Vinnerne ble kåret på ${C.eventName} ${dNo(C.eventDate)}.`;
+  fm.lead=`Vinnerne ble kåret ${dNo(C.eventDate)}.`;
   if(win('foto'))fm.winnerPhoto=pubName(win('foto'));
   const v=win('film')||win('reels');if(v)fm.winnerVideo=pubName(v);
- }else fm.lead=`Send inn bilder, filmer og reels innen ${dNo(C.deadline)}. Vinnerne kåres på ${C.eventName} ${dNo(C.eventDate)}.`;
- const intro=done.length?'Takk til alle som sendte inn bidrag og stemte, og til juryene for grundig arbeid!':`Konkurransen er åpen for medlemmer. Frist for innsending er ${dNo(C.deadline)}, og vinnerne kåres på ${C.eventName} ${dNo(C.eventDate)}. Les reglene under.`;
+ }else fm.lead=`Send inn bilder, filmer og reels innen ${dNo(C.deadline)}. Vinnerne kåres ${dNo(C.eventDate)}.`;
+ const intro=done.length?'Takk til alle som sendte inn bidrag og stemte, og til juryene for grundig arbeid!':`Konkurransen er åpen for medlemmer. Frist for innsending er ${dNo(C.deadline)}, og vinnerne kåres ${dNo(C.eventDate)}. Les reglene under.`;
  if(done.length&&O.winners){
   let t=`| Plass | ${done.map(k=>mdE(k.name)).join(' | ')} |\n|---|${done.map(()=>'---').join('|')}|\n`;
   for(let i=0;i<3;i++)t+=`| ${i+1}. | ${done.map(k=>{const r=res[k.id][i];return r?`${mdE(pubName(r.e))} – «${mdE(r.e.title)}»`:'';}).join(' | ')} |\n`;
@@ -2010,7 +2009,7 @@ function renderArr(){
  const chip=$('#aPhase');chip.classList.toggle('live',P==='kaaring');
  chip.lastElementChild.textContent=P==='inn'?`Innsending åpen til ${dNo(C.deadline)}`:P==='jury'?`Jury og nettstemming til ${dNo(C.webTo)}`:P==='kaaring'?'Kåringen pågår':P==='pub'?'Alle kategorier er kåret':'Resultatene er publisert';
  if(sub!=='oversikt')return;
- const idx=P==='ferdig'?4:PHASES.findIndex(x=>x[0]===P),when={inn:`Til ${dNo(C.deadline)}`,jury:`${dNo(C.webFrom)}–${dNo(C.webTo)}`,kaaring:`${dNo(C.eventDate)} på ${C.eventName}`,pub:state.published?`Publisert ${fmtDate(state.published.at)}`:'Etter kåringen'};
+ const idx=P==='ferdig'?4:PHASES.findIndex(x=>x[0]===P),when={inn:`Til ${dNo(C.deadline)}`,jury:`${dNo(C.webFrom)}–${dNo(C.webTo)}`,kaaring:`${dNo(C.eventDate)}`,pub:state.published?`Publisert ${fmtDate(state.published.at)}`:'Etter kåringen'};
  $('#oSteps').innerHTML=PHASES.map(([k,n],i)=>`<li class="${i<idx?'done':i===idx?'now':''}"${i===idx?' aria-current="step"':''}><b>${esc(n)}</b><span>${esc(when[k])}</span></li>`).join('');
  const T=[];
  if(pend){const by=CATS.map(k=>[k,inbox().filter(x=>x.status==='pending'&&x.cat===k.id).length]).filter(x=>x[1]);T.push({h:'#admin-bidrag',hot:1,b:`${pend} bidrag venter på godkjenning`,s:by.map(([k,n])=>`${n} i ${k.name.toLowerCase()}`).join(', ')+'.',e:'Se bidragene'});}
