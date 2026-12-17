@@ -31,6 +31,45 @@ const fmtLeft = (s) => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// ---- Plassene til venstre åpner delen for kategorien (som i den klikkbare prototypen) ----
+
+const pick = $("dPick");
+const foot = $("dFoot");
+const openButtons = [...document.querySelectorAll("[data-open]")];
+function refreshOpen() {
+  const open = sections.filter((fs) => !fs.hidden);
+  if (pick) pick.hidden = open.length > 0;
+  if (foot) foot.hidden = open.length === 0 && !msg.textContent;
+  for (const b of openButtons) {
+    const on = !$(`dSec-${b.dataset.open}`).hidden;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-expanded", String(on));
+  }
+}
+for (const b of openButtons) {
+  b.addEventListener("click", () => {
+    const fs = $(`dSec-${b.dataset.open}`);
+    fs.hidden = false;
+    refreshOpen();
+    fs.querySelector("input")?.focus();
+  });
+}
+for (const b of document.querySelectorAll("[data-close]")) {
+  b.addEventListener("click", () => {
+    const fs = $(`dSec-${b.dataset.close}`);
+    for (const input of fs.querySelectorAll("input")) input.value = "";
+    show(b.dataset.close, null);
+    checks[b.dataset.close] = null;
+    fs.hidden = true;
+    refreshOpen();
+  });
+}
+// Dra og slipp på feltet for filen
+for (const drop of document.querySelectorAll(".drop")) {
+  drop.addEventListener("dragover", () => drop.classList.add("over"));
+  for (const ev of ["dragleave", "drop"]) drop.addEventListener(ev, () => drop.classList.remove("over"));
+}
+
 // ---- Sjekken av filen, per kategori (#dInfo-<kategori>) ----
 
 const checks = {};
@@ -261,7 +300,7 @@ async function collect() {
   const errs = [];
   for (const cat of cats) {
     const fs = sections.find((s) => s.dataset.dsec === cat);
-    if (fs.disabled) continue;
+    if (fs.disabled || fs.hidden) continue;
     const n = NAMES[cat];
     const title = $(`dT-${cat}`)?.value.trim() ?? "";
     const url = $(`dUrl-${cat}`)?.value.trim() ?? "";

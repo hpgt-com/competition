@@ -200,6 +200,7 @@ function render(v) {
   $("cJoin").textContent = v.showJoin ? "Skjul QR-koden på skjermen" : "Vis QR-kode på skjermen";
   $("cHallNew").hidden = !v.hallCode;
   $("cNext").textContent = v.label;
+  $("cPh").textContent = PHASE[v.phase];
   $("cNext").disabled = !n || v.label === "Kåringen er ferdig";
   $("cAllJ").disabled = !(v.phase === "jury" && v.label !== "Gå videre til internett" && v.label !== "Gå videre til salen");
   $("cPrev").disabled = !(!locked && (v.presentIndex >= 0 || v.presented));

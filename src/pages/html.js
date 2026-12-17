@@ -32,14 +32,28 @@ export function html(strings, ...values) {
 
 import { arrNav } from "./arr.js";
 
-// Lenkene i toppen av hver side. Siden man er på, får aria-current.
+// Lenkene i toppen av sidene for publikum og deltakerne, som i den klikkbare prototypen (reference/design-2027). Siden
+// man er på, får aria-current. Knappen til høyre er «Logg inn» eller «Logg ut».
 const NAV = [
-  ["/", "Konkurransen"],
-  ["/delta", "Delta"],
+  ["/mine", "Mine bidrag"],
   ["/stem-nett", "Stem"],
-  ["/regler", "Regler"],
-  ["/personvern", "Personvern"],
+  ["/#resultater", "Resultater"],
 ];
+const HOME_NAV = [
+  ["/#slik", "Slik fungerer det"],
+  ["/regler", "Regler"],
+  ["/stem-nett", "Stem"],
+  ["/#resultater", "Resultater"],
+];
+
+const topBar = (path, loggedIn) => {
+  const home = path === "/";
+  return html`<div class="wrap"><header class="top ptop${home ? " home-top" : ""}"><a class="logo" href="/"><span>HPGT</span><span>${home ? "Foto- og videokonkurransen" : "Konkurransen"}</span></a><nav class="nv" aria-label="Konkurransen">${(home ? HOME_NAV : NAV).map(
+    ([href, label]) => html`<a href="${href}"${href === path || (href === "/mine" && path === "/delta") ? html` aria-current="page"` : ""}>${label}</a>`,
+  )}</nav>${loggedIn ? html`<a class="btn" href="/logg-ut" id="topOut">Logg ut</a>` : html`<a class="btn" href="/delta">Logg inn</a>`}</header></div>`;
+};
+
+const footer = (path) => html`<div class="wrap"><footer class="foot"><span>Harstad Hang- og Paragliderklubb</span>${[["/regler", "Regler"], ["/personvern", "Personvern"]].map(([h, t]) => html`<a href="${h}"${h === path ? html` aria-current="page"` : ""}>${t}</a>`)}<a href="/meld-fra${path && path !== "/meld-fra" ? html`?side=${path}` : ""}">Meld fra om feil</a><a href="https://hpgt.com/">hpgt.com</a></footer></div>`;
 
 // Hele siden, med samme oppbygging og stilark som de statiske sidene i public/
 // arr: arrangørsidene (Admin og Kåring) får menyen for arrangøren (src/pages/arr.js) i stedet for lenkene i toppen.
@@ -64,7 +78,7 @@ const tourBox = (path) => html`<details class="tour" id="tour" open><summary>Tes
   ([href, label]) => html`<li${href.split("#")[0] === path ? html` aria-current="step"` : ""}><span>${label}</span><a href="${href}" aria-label="Gå hit: ${label}">Gå hit</a></li>`,
 )}</ol><p>Testmiljøet. Alt her er testdata, og ingenting påvirker driftsmiljøet.</p></details>`;
 
-export function page({ title, description = "", body, noindex = false, path = "", bare = false, arr = null, tour = false }) {
+export function page({ title, description = "", body, noindex = false, path = "", bare = false, arr = null, tour = false, loggedIn = false, plain = false }) {
   // bare: storskjermen, uten meny og bunntekst
   if (bare) {
     return html`<!doctype html>
@@ -99,20 +113,33 @@ ${body}
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/d27.css">
   <link rel="stylesheet" href="/assets/design.css">
 </head>
-<body class="${arr ? "arr" : "pub"}">
+<body class="${arr ? "adm-body" : "pub"}">
   <a class="skip" href="#main">Gå til innholdet</a>
-  ${arr ? arrNav(path, arr) : html`<nav class="nav" aria-label="Konkurransen"><a class="home" href="/" aria-label="Foto- og videokonkurransen, til forsiden">HPGT</a>${NAV.map(
-    ([href, label]) => html`<a href="${href}"${href === path ? html` aria-current="page"` : ""}>${label}</a>`,
-  )}</nav>`}
+  ${arr
+    ? html`<div class="d27"><div class="adm">${arrNav(path, arr)}
+  <main id="main" class="amain">
+${body}
+  <footer class="afoot">
+    <a href="/meld-fra${path && path !== "/meld-fra" ? html`?side=${path}` : ""}">Meld fra om feil, forslag eller sikkerhetsproblemer</a>
+  </footer>
+  </main></div></div>`
+    : plain
+    // plain: fjernkontrollen for konferansieren på mobilen, uten lenkene for publikum, som i reference/prototype.html
+    ? html`<main id="main">
+${body}
+  </main>`
+    : html`<div class="d27"><div class="dk">
+  ${topBar(path, loggedIn)}
   <main id="main">
 ${body}
   </main>
+  ${footer(path)}
+  ${loggedIn ? html`<form method="post" action="/logg-ut" id="topOutForm" hidden></form><script type="module" src="/assets/js/logout.js"></script>` : ""}
+  </div></div>`}
   ${tour ? tourBox(path) : ""}
-  <footer class="site-footer">
-    <a href="/meld-fra${path && path !== "/meld-fra" ? html`?side=${path}` : ""}">Meld fra om feil, forslag eller sikkerhetsproblemer</a>
-  </footer>
 </body>
 </html>
 `.value;

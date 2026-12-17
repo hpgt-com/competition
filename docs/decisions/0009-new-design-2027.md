@@ -37,12 +37,28 @@ arrangøren sjekker medlemskapet i Min idrett. Listen slettes sammen med de andr
 - I testmiljøet (`ENVIRONMENT=staging`) har hver side en testløype nederst til høyre med stegene i hele kjeden, fra
   innsending til publisering. Den finnes ikke i drift.
 
+## Sidene bygd som den klikkbare prototypen (desember 2026)
+Etter at testmiljøet ble prøvd, ble sidene for publikum, deltakerne, juryen og arrangøren bygd om med samme elementer og
+klasser som i den klikkbare prototypen i `reference/design-2027/`:
+- Stilene i prototypen kopieres til `public/assets/d27.css` med `node scripts/design-css.mjs`. Alle velgere får `.d27`
+  foran, så de bare gjelder inne i `<div class="d27">` og ikke krasjer med `site.css`, som fortsatt er uendret.
+  `design.css` har det appen trenger i tillegg, og nullstiller regler fra `site.css` med samme klassenavn.
+- Sidene for publikum og deltakerne har toppen (logo, Mine bidrag, Stem, Resultater, Logg inn/ut) og bunnteksten fra
+  prototypen. Mine bidrag har én plass per kategori, og skjemaet åpnes med «Legg til …». Resultatene står på forsiden
+  (`/#resultater`) når en kategori er kåret, fordi en ny adresse også måtte inn i brannmurregelen.
+- Admin har menyen til venstre (nederst på mobil) med gruppene 1–4 og «Mer» (`/admin/mer`) for oppsettet. Bidrag har
+  fanene Venter, Godkjent og Avvist (`?vis=`). Kåring har fjernkontrollen øverst og resten av innstillingene under.
+- Avvik fra prototypen: knappen «Neste» på Kåring viser hva neste klikk gjør (prototypen skriver det over knappen),
+  storskjermen vises ikke i en ramme på Kåring (den åpnes i eget vindu), og «Underveis»-publiseringen på hpgt.com
+  finnes ikke ennå. Juryen gir poeng med tallfelt i stedet for nedtrekkslister.
+- Storskjermen og fjernkontrollen er som i `reference/prototype.html`.
+
 ## Visuell sammenligning
-`npm run test:visual` sammenligner fortsatt hver visning med prototypen. For sidene med `body.pub` får prototypen
-samme stilark og klasse før skjermbildet (`pub: true` i `test/visual/compare.mjs`), så elementene og klassene
-sammenlignes som før. Forsiden er ny og sammenlignes ikke med prototypen. Den kontrolleres med axe og ende-til-ende-
-testene.
+`npm run test:visual` sammenligner storskjermen og fjernkontrollen med `reference/prototype.html` (grense 1 %).
+`node test/visual/design.mjs` tar bilder av appen og den klikkbare prototypen side om side for hver visning på mobil,
+nettbrett og PC, til gjennomgang for øyet, fordi prototypen har egne eksempeldata.
 
 ## Konsekvenser
-- En endring i utseendet gjøres i `design.css`, og i `reference/design-2027/` når den er ny.
+- En endring i utseendet gjøres i `reference/design-2027/` og kopieres med `node scripts/design-css.mjs`, eller i
+  `design.css` når den bare gjelder appen.
 - Endringer i oppførsel og poeng gjøres fortsatt i `reference/prototype.html` først.

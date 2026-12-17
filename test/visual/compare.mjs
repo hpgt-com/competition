@@ -30,44 +30,23 @@ const PARTICIPANT = { email: "kari@example.com", name: "Kari Testesen" };
 // flere tilstander av samme visning, now er klokken (ellers kåringskvelden), og proto setter tilstanden i prototypen.
 // pub: siden har den lilla bakgrunnen for publikum og deltakerne (body.pub i design.css, beslutning 0009). Prototypen
 // får samme stilark og klasse før skjermbildet, så elementene og klassene sammenlignes fortsatt.
+// Fra desember 2026 følger sidene for publikum, deltakerne, juryen og arrangøren den klikkbare prototypen i
+// reference/design-2027/ (beslutning 0009), og sammenlignes med den i test/visual/design.mjs (bilder side om side, uten
+// grense). Her sammenlignes bare visningene som fortsatt er som i reference/prototype.html: storskjermen og
+// fjernkontrollen.
 export const VIEWS = [
-  { id: "stem", app: "/stem", pub: true },
-  { id: "nett", app: "/stem-nett", pub: true },
   // Avvik på tavla: når juryene gir poeng gruppe for gruppe, har appen én kolonne per jurygruppe (maks 3) med navnet over
   // og gruppen som gir poeng markert, der prototypen legger poengene sammen i én Jury-kolonne. Arrangøren ville se hvem
   // som ga hvilke poeng. I bildet her vises begrunnelsen over tavla, så kolonnene er ikke med. Testen i
   // test/show.test.js sjekker at summen av kolonnene er juryens poeng i prototypen, steg for steg.
   { id: "skjerm", app: "/skjerm", as: "admin" },
-  { id: "jury", app: "/jury", as: "jury", pub: true },
-  { id: "kontroll", app: "/kontroll", as: "admin" },
   { id: "fjern", app: "/fjernkontroll", as: "admin", pub: true },
-  { id: "deltaker", app: "/delta", pub: true },
-  {
-    id: "deltaker",
-    name: "deltaker-innlogget",
-    app: "/mine",
-    as: "participant",
-    pub: true,
-    now: BEFORE_DEADLINE,
-    // Prototypen logges inn med skjemaet sitt («Fortsett med Google» er simulert der)
-    proto: async (page, { name, email }) => {
-      await page.fill("#dName", name);
-      await page.fill("#dEmail", email);
-      await page.click("#dGoogle");
-      await page.locator("#dMain").waitFor();
-    },
-  },
-  // Oversikten for arrangøren (#admin i prototypen). De andre sidene i Admin har innhold som bare finnes i appen
-  // (Access, Google, GitHub), og sammenlignes ikke. Menyen til venstre er med i bildet.
-  { id: "admin", app: "/admin", as: "admin" },
-  { id: "regler", app: "/regler", pub: true },
-  { id: "personvern", app: "/personvern", pub: true },
 ];
 const WIDTHS = [400, 1280];
 const THEMES = ["light", "dark"];
 
 // Skjules i begge før skjermbildet:
-//  - .nav i prototypen er fanene mellom visningene (finnes bare i prototypen). Menyen og bunnteksten i appen er
+//  - .nav i prototypen er fanene mellom visningene (finnes bare i prototypen). Menyen og bunnteksten i appen (.ptop og .foot) er
 //    navigasjonen mellom sidene, og sammenlignes ikke med fanene.
 //  - Storskjermen fyller vinduet i begge, som i appen der den står uten meny (screen.css). Prototypen trekker fra
 //    høyden på fanene, som er skjult her.
@@ -183,7 +162,7 @@ const writeTexts = ([sel, texts]) => {
   return n;
 };
 
-const HIDE = `.nav,.site-header,.site-footer,.skip{display:none!important}
+const HIDE = `.nav,.site-header,.site-footer,.skip,.wrap:has(>.ptop),.wrap:has(>.foot){display:none!important}
 #v-skjerm .screen{min-height:100vh!important}
 *,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}`;
 

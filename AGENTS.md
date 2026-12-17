@@ -24,7 +24,9 @@ annet `innerHTML` og innebygd skript. Bygg på nytt etter retningslinjene, og br
 | `npm test` | Etter endringer i koden: enhetstester |
 | `npm run test:e2e` | Etter bygget: Playwright med samme hoder som i drift, med axe, og hele innsendingen |
 | `npm run test:load` | Før kåringen og etter endringer i stemmingen: lasttestene for salen, etter spiken |
-| `npm run test:visual` | Etter endringer i sidene: skjermbilder av hver visning i appen og i `reference/prototype.html` med eksempeldataene, sammenlignet med pixelmatch (grense 1 %). Bildene og rapporten i `test/visual/out/` |
+| `npm run test:visual` | Etter endringer i storskjermen og fjernkontrollen: skjermbilder i appen og i `reference/prototype.html` med eksempeldataene, sammenlignet med pixelmatch (grense 1 %). Bildene og rapporten i `test/visual/out/` |
+| `node test/visual/design.mjs [visning …]` | Etter endringer i sidene: appen og den klikkbare prototypen (`reference/design-2027/`) side om side på mobil, nettbrett og PC, i `test/visual/out/design/` |
+| `node scripts/design-css.mjs` | Etter endringer i stilene i `reference/design-2027/index.html`: lager `public/assets/d27.css` |
 | `node test/load/staging.mjs --kode …` | Generalprøven: simulerte mobiler stemmer mot testmiljøet med et midlertidig `LOAD_TEST_TOKEN` (se fila) |
 | `node scripts/seed-sample.mjs --local` | Fyller den lokale databasen med eksempeldataene fra prototypen (`--staging --yes` for testmiljøet) |
 
@@ -56,11 +58,13 @@ Slik går en endring fra gren til testmiljøet, uten at noen må følge med på 
   «Nullstill kåringen» i testmiljøet (`ENVIRONMENT=staging`), for generalprøven. Den finnes ikke i drift.
 - Logger og lagrede data inneholder ikke IP-adresser. Grenser per IP holdes bare i minnet.
 - Tekster brukerne ser, er på norsk (bokmål). Kode, mapper, felt og ressurser er på engelsk.
-- Designet er `reference/prototype.html` (beslutning 0007): `public/assets/site.css` er CSS-en derfra, uendret, og hver
-  visning har samme elementer og klasser. Avvik begrunnes i pull requesten og i `test/visual/compare.mjs`, og
-  `npm run test:visual` skal være under 1 % per visning.
-- Den nye designen fra desember 2026 (beslutning 0009) ligger i `public/assets/design.css` og `reference/design-2027/`:
-  lilla bakgrunn på sidene for publikum og deltakerne (`body.pub`) og forsiden. `site.css` er fortsatt uendret.
+- Oppførselen er `reference/prototype.html` (beslutning 0007): `public/assets/site.css` er CSS-en derfra, uendret.
+  Storskjermen og fjernkontrollen har samme elementer og klasser som der, og `npm run test:visual` skal være under 1 %.
+  De andre sidene følger den klikkbare prototypen (se neste punkt). Avvik begrunnes i pull requesten.
+- Den nye designen fra desember 2026 (beslutning 0009): sidene for publikum, deltakerne, juryen og arrangøren har samme
+  elementer og klasser som den klikkbare prototypen i `reference/design-2027/`. Stilene derfra er `public/assets/d27.css`
+  (laget med `node scripts/design-css.mjs`, ikke rediger for hånd), og `design.css` har resten. `site.css` er uendret,
+  og storskjermen og fjernkontrollen følger fortsatt `reference/prototype.html`.
 - Sikkerhetshodene står bare i `src/headers.js`. Bygget skriver `dist/_headers` derfra, og Workeren bruker samme fil.
 - Workeren kjører bare for stiene i `run_worker_first` i `wrangler.jsonc`. Statiske filer går utenom den og teller ikke mot
   døgnkvoten.

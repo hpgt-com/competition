@@ -9,19 +9,6 @@
 body.pub{color-scheme:dark;--card:rgba(28,19,41,.86);--line:rgba(240,235,247,.14);--soft:rgba(240,235,247,.06);
   background:#0b0714 radial-gradient(120% 90% at 85% 0%,#3a1a55 0%,#1a0d2b 50%,#0b0714 100%) fixed;min-height:100vh}
 html:has(body.pub){background:#0b0714}
-body.pub .nav{background:rgba(11,7,20,.72);border-bottom-color:rgba(240,235,247,.1);backdrop-filter:blur(8px)}
-body.pub .nav a{color:#f0ebf7}
-body.pub .nav{padding-inline:max(20px,calc((100% - 1200px)/2));gap:6px}
-body.pub .nav a{font-weight:600}
-body.pub .nav a[aria-current=page]{background:none;color:#c9a6ff;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
-body.pub .nav a[href="/delta"]{border:1.5px solid rgba(240,235,247,.55);margin-left:8px}
-body.pub .nav a[href="/delta"][aria-current=page]{border-color:#c9a6ff;text-decoration:none}
-body.pub .nav .home{display:inline-flex;gap:10px;color:#f0ebf7;font:800 15px "Barlow Condensed",sans-serif;padding-left:0}
-body.pub .nav .home::before{content:"HPGT";width:34px;height:34px;border-radius:9px;background:#c9a6ff;color:#1c1230;display:grid;place-items:center;font:800 12px "Barlow Condensed",sans-serif}
-body.pub .nav .home{font-size:0;margin-right:auto}
-body.pub .nav .home::after{content:"Foto- og videokonkurransen";font:800 18px "Barlow Condensed",sans-serif;color:#f0ebf7;align-self:center}
-@media(max-width:700px){body.pub .nav .home::after{display:none}}
-body.pub .nav .home::before{font-size:12px}
 body.pub .btn.main{background:#c9a6ff;border-color:#c9a6ff;color:#1c1230}
 body.pub .site-footer{border-top:1px solid rgba(240,235,247,.1)}
 body.pub .site-footer a{color:#b0a6c2}
@@ -30,6 +17,52 @@ body.pub .docbar{position:static;background:none;border-bottom:0;padding:4px 0 8
 body.pub .docbody p,body.pub .docbody li{max-width:none;font-size:17px}
 body.pub .vote h1{font-size:clamp(40px,8vw,56px)}
 body.pub input,body.pub select,body.pub textarea{background:#0f0918;border-color:rgba(240,235,247,.22);color:#f0ebf7}
+
+/* ---- Rammen og sidene for deltakerne, som den klikkbare prototypen (d27.css er stilarket derfra) ---- */
+body.pub{margin:0}
+.d27 .dk{min-height:100vh}
+.d27 .dk>main{min-height:calc(100vh - 220px)}
+.d27 .top .logo span:last-child{color:#c9a6ff}
+.d27 .top.home-top .logo span:last-child{color:#f0ebf7}
+.d27 .ptop .nv a[aria-current=page]{color:#fff}
+.d27 .foot{margin-top:24px}
+.d27 .login .brandline{font-weight:700}
+.d27 .login .lead{font-size:16px}
+.d27 .lform{display:flex;flex-direction:column;gap:14px}
+.d27 .login .card p{margin:0}
+.d27 .status.bad{border-color:rgba(255,138,128,.5);background:rgba(255,138,128,.1)}
+.d27 .msg:empty{display:none}
+.d27 .msg{margin:0;font-weight:600}
+.d27 .dmsg{padding:14px 18px;border-radius:16px;border:1px solid rgba(63,224,197,.5);background:rgba(63,224,197,.1);margin-bottom:8px}
+.d27 .phead .hello{color:#b0a6c2;font-weight:700;font-size:14px}
+.d27 .slots .slots{gap:12px}
+.d27 .slot.dim{opacity:.7}
+.d27 .drop svg.i{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.d27 .drop svg.i{width:44px;height:44px;stroke:var(--acc)}
+.d27 .slot .st{justify-self:start;margin-top:4px}
+.d27 .slot .hint{margin:4px 0 0}
+.d27 .slot .acts form{display:inline}
+.d27 .slot .acts a{font-weight:700;min-height:32px;display:inline-flex;align-items:center}
+.d27 .slot .fb{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:rgba(201,166,255,.1);border:1px solid rgba(201,166,255,.3)}
+.d27 .slot .fb p{margin:0}.d27 .slot .fb p+p{margin-top:4px}
+.d27 .slot .fb .fbw{color:var(--mut)}.d27 .slot .fb .fbw span{font-weight:700;color:var(--ink)}
+.d27 .dform{display:flex;flex-direction:column;gap:18px}
+.d27 #wiz{display:flex;flex-direction:column;gap:18px}
+.d27 fieldset.wiz{margin:0;min-inline-size:0;position:relative}
+.d27 fieldset.wiz legend{padding:0;float:left;width:100%}
+.d27 fieldset.wiz legend+*{clear:both}
+.d27 fieldset.wiz .dclose{position:absolute;top:22px;right:24px}
+.d27 fieldset[disabled]{opacity:.6}
+.d27 .finfo{margin:0;padding:12px 16px;border-radius:14px;background:rgba(240,235,247,.05);list-style:none;display:flex;flex-direction:column;gap:4px}
+.d27 .finfo li.stat{color:var(--mut)}
+.d27 .upbox{display:flex;flex-direction:column;gap:10px}
+.d27 .upbox .uphead{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.d27 .upbox .uphead .d{font-size:28px}
+.d27 .upbox progress{width:100%;height:14px;border-radius:999px;overflow:hidden;appearance:none;border:0;background:var(--soft)}
+.d27 .upbox progress::-webkit-progress-bar{background:var(--soft)}
+.d27 .upbox progress::-webkit-progress-value{background:var(--acc);border-radius:999px}
+.d27 .upbox progress::-moz-progress-bar{background:var(--acc)}
+.d27 .wfoot .hint{flex:1}
 
 /* ---- Forsiden (/): samme uttrykk som kåringen ---- */
 .landing{max-width:1240px;margin:0 auto;padding:0 20px 24px;color:#f0ebf7}
@@ -134,3 +167,132 @@ body.pub input,body.pub select,body.pub textarea{background:#0f0918;border-color
 .tour p{margin:8px 2px 0;color:#6b6280;font-size:12px}
 @media(max-width:700px){.tour{position:static;width:auto;margin:16px;box-shadow:none}}
 @media print{.tour{display:none}}
+
+/* ---- Navn som også finnes i site.css (tavla på storskjermen bruker .row), nullstilt inne i d27 ---- */
+.d27 .row{position:static;height:auto;transform:none;background:none;border-radius:0;overflow:visible;grid-template-columns:none;transition:none}
+.d27 .row>*{position:static}
+.d27 .slot b.d{font-size:22px}
+
+/* ---- Juryen og stemmingen, som i den klikkbare prototypen ---- */
+.d27 .brandline{font-weight:700}
+.d27 .seg a{display:grid;place-items:center;border-radius:10px;padding:10px 8px;min-height:44px;font-weight:700;color:var(--mut);text-decoration:none}
+.d27 .seg a[aria-current=page]{background:var(--card);color:var(--ink);font-weight:800;box-shadow:0 1px 3px rgba(28,18,48,.15)}
+.d27 .dk .seg{background:rgba(240,235,247,.06)}
+.d27 .dk .seg a[aria-current=page],.d27 .dk .seg button[aria-pressed=true]{background:#c9a6ff;color:#1c1230}
+.d27 .jwho{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.d27 .jwho .f select{max-width:360px}
+.d27 .f select,.d27 .f textarea{font:inherit;font-size:16px;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.d27 .f textarea{min-height:84px;resize:vertical}
+.d27 .dk .f input,.d27 .dk .f textarea,.d27 .dk .f select{background:#0f0918;border-color:#3a2f52;color:var(--ink)}
+.d27 .jl{display:flex;flex-direction:column;gap:14px}
+.d27 .je .th{position:relative;background:rgba(240,235,247,.06);display:grid;place-items:center}
+.d27 .je .th .vid{font:800 22px "Barlow Condensed",sans-serif;color:var(--mut)}
+.d27 .je .zoom{position:absolute;right:8px;bottom:8px;padding:4px 10px;border-radius:999px;background:rgba(11,7,20,.8);color:#f0ebf7;font-size:13px;font-weight:700;text-decoration:none}
+.d27 .je .jb{display:flex;flex-direction:column;gap:12px}
+.d27 .je .jh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.d27 .je .jsum{text-align:right}
+.d27 .je .jsum small{display:block;font:500 13px Barlow,sans-serif;color:var(--mut)}
+.d27 .je .jsum.miss{color:var(--wait)}
+.d27 .je .jsum .st{font:700 13px Barlow,sans-serif;vertical-align:middle}
+.d27 .je .crit .f input{width:100%}
+.d27 .jdel{padding:16px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.d27 .jdel .btn,.d27 .jdel .st{margin-left:auto}
+.d27 .jdel .msg{flex-basis:100%}
+.d27 .vstat{color:var(--mut)}
+.d27 .jbody{display:flex;flex-direction:column;gap:18px}
+.d27 .nlogin{padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.d27 .vcw{border:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.d27 .vcw form{display:block}
+.d27 .vc .th{display:grid;place-items:center;background:rgba(240,235,247,.06)}
+.d27 .vc .th .vid{font:800 22px "Barlow Condensed",sans-serif;color:var(--mut)}
+.d27 .vlink{font-weight:700;font-size:14px;padding:2px 4px}
+.d27 .vcw.card{background:none;border:0;border-radius:0}
+.d27 .vc:disabled{cursor:default;opacity:.85}
+.d27 .vc .th.reels{aspect-ratio:9/12}
+.d27 .codeform{padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+/* Resultatlisten på forsiden (Resultater i prototypen) */
+.d27 .res .m1{background:#ffd678}.d27 .res .m2{background:#d9dde6}.d27 .res .m3{background:#e0a675}
+.d27 .res .r b.d{font-size:22px}
+.d27 .res .th{display:grid;place-items:center;background:rgba(240,235,247,.06)}
+.d27 .res .th .vid{font:800 13px "Barlow Condensed",sans-serif;color:var(--mut)}
+.d27 .res h3{font:800 30px/1 "Barlow Condensed",sans-serif;margin:0}
+@container app (max-width:900px){.d27 .res{grid-template-columns:1fr}}
+.d27 .slot .th svg.i{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+/* Arrangørsidene som i den klikkbare prototypen (reference/design-2027): menyen .anav, .amain, oversikten og Kåring.
+   Klassene fra prototypen står i d27.css; her er det appen trenger i tillegg. */
+body.adm-body{margin:0}
+.d27 .adm{min-height:100vh}
+.d27 .amain{min-width:0}
+.d27 .anav .brand .logo{color:#f0ebf7}
+.d27 .anav .cnt.soft{background:rgba(240,235,247,.16);color:#f0ebf7}
+.d27 .apage{display:flex;flex-direction:column;gap:20px;min-width:0}
+.d27 .afoot{margin-top:auto;padding-top:24px;font-size:14px}
+.d27 .ah .k a{color:inherit}
+.d27 .ah .kmode{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.d27 .achip{background:var(--soft);color:var(--ink)}
+.d27 .achip i{background:#1f8a5b}.d27 .achip.jury i{background:#7a4fc0}.d27 .achip.kaaring i{background:#d2542f}
+.d27 .ph .pc{width:100%;display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);min-height:44px;height:100%;box-sizing:border-box}
+.d27 .ph .on .pc{border:2px solid var(--acc)}
+.d27 .ph .pb .w100{width:100%}.d27 .ph .pb .w60{width:60%}.d27 .ph .pb .w0{width:0}
+.d27 .tiles b.hot{color:var(--p)}
+.d27 .next .btn{justify-self:start}
+.d27 .seg button.on{background:var(--card);color:var(--ink);font-weight:800;box-shadow:0 1px 3px rgba(28,18,48,.15)}
+.d27 .ctl{max-width:none;margin:0}
+.d27 .ctl .seg button.on{background:var(--l);color:#1c1230;box-shadow:none}
+.d27 .ctl .now .nk{color:#b0a6c2;font-size:14px}
+.d27 .ctl #cPh{background:#c9b6ff;color:#1c1230}
+.d27 .ctl .split{display:flex;gap:4px}
+.d27 .ctl .split .go{flex:1;font:800 28px/1.1 "Barlow Condensed",sans-serif;min-height:84px;cursor:pointer}
+.d27 .ctl .split .sarrow{width:56px;border:0;border-radius:18px;background:rgba(201,166,255,.25);color:#f0ebf7;font-size:20px;cursor:pointer}
+.d27 .ctl .split .sarrow:disabled{opacity:.4;cursor:default}
+.d27 .ctl .kacts{display:flex;gap:8px;flex-wrap:wrap}
+.d27 .ctl .kacts .btn{min-height:40px;padding:8px 14px;font-size:15px}
+.d27 .ctl .kacts select{min-height:40px;border-radius:10px;margin-left:4px}
+.d27 .ctl .msg{color:#ffd0c2}
+.d27 .ctl .meta{display:block;line-height:1.6}
+.d27 .kp{padding:20px 24px;display:flex;flex-direction:column;gap:10px}
+.d27 .kp h2{font-size:26px}
+.d27 .apage .panel{background:var(--card);border:1px solid var(--line);border-radius:18px}
+.d27 .apage .seg a{display:grid;place-items:center;border-radius:10px;padding:10px 8px;min-height:44px;font-weight:700;color:var(--mut);text-decoration:none}
+.d27 .apage .seg a[aria-current=page]{background:var(--card);color:var(--ink);font-weight:800;box-shadow:0 1px 3px rgba(28,18,48,.15)}
+.d27 .ec .thb{aspect-ratio:16/10}
+.d27 .ec .vthumb{display:grid;place-items:center;background:var(--soft);cursor:default}
+.d27 .ec .vthumb .vid{font:800 24px "Barlow Condensed",sans-serif;color:var(--mut)}
+.d27 .ec .mchip{margin:0;font-size:14px;font-weight:600}
+.d27 .ec .mchip.ok{color:var(--ok)}.d27 .ec .mchip.warn{color:var(--wait)}
+.d27 .ec .decide{margin-top:auto}
+.d27 .ec .two{align-items:start}
+.d27 .ec .rej summary{list-style:none;cursor:pointer;text-align:center}
+.d27 .ec .rej summary::-webkit-details-marker{display:none}
+.d27 .ec .rej[open]{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
+.d27 .ec .decide>.rej .btn.main{align-self:flex-start}
+/* site.css har egne regler for .card, .anav og .it fra den gamle designen. De nullstilles her, med lav spesifisitet
+   der reglene i d27.css skal vinne. */
+.d27 .adm{background:var(--bg);color:var(--ink)}
+.d27 :where(.card){display:block;grid-template-columns:none;gap:normal;align-items:normal;padding:0}
+.d27 .anav{left:auto;right:auto;grid-template-columns:none}
+@container app (max-width:699px){.d27 .anav{display:block;padding:0}}
+.d27 .anav .sub{min-height:0;justify-items:start}
+.d27 .anav a,.d27 .anav button{border-radius:12px}
+.d27 .ec.it{padding:0;border:1px solid var(--line);grid-template-columns:none}
+.d27 .anav .it{grid-template-columns:none;border-bottom:0}
+.d27 .anav .sub{font-weight:500}
+.d27 .ah .kmode{background:none;padding:0;color:inherit}
+.d27 .ah .kmode a.btn{background:var(--card);color:var(--ink);border-color:var(--line)}
+.d27 .ctl .meta{text-align:left}
+.d27 :where(.card) .btn{width:auto}
+.d27 #cPrizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@container app (max-width:640px){.d27 #cPrizes{grid-template-columns:1fr}}
+.d27 .jgh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.d27 .pbar{appearance:none;width:100%;height:10px;border:0;border-radius:999px;background:var(--soft);overflow:hidden}
+.d27 .pbar::-webkit-progress-bar{background:var(--soft);border-radius:999px}
+.d27 .pbar::-webkit-progress-value{background:var(--acc);border-radius:999px}
+.d27 .pbar::-moz-progress-bar{background:var(--acc)}
+.d27 .pbar.full::-webkit-progress-value{background:#1f8a5b}
+.d27 .pbar.full::-moz-progress-bar{background:#1f8a5b}
+.d27 .sech{font:800 30px/1.1 "Barlow Condensed",sans-serif;margin:8px 0 0}
+.d27 .gcard{display:flex;flex-direction:column;gap:10px;padding:20px 22px}
+.d27 .gcard .stat,.d27 .gcard p{margin:0}
+.d27 .gform{display:flex;flex-direction:column;gap:10px}
+.d27 .gedit summary{cursor:pointer;font-weight:700;color:var(--acc);min-height:44px;display:flex;align-items:center}
+.d27 .gcard .acts{display:flex;gap:8px;flex-wrap:wrap}
