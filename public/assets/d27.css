@@ -527,3 +527,76 @@
 .d27 .przl li>b{color:#ffd678;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
 .d27 .przl li span{display:flex;flex-direction:column}
 .d27 .przl small{color:#b0a6c2}
+.d27 .anav .chev{display:none}
+@container app (min-width:1100px){
+.d27 .anav .it[data-v=mer]{display:grid;grid-template-columns:36px 1fr auto;grid-template-rows:auto auto;column-gap:12px;row-gap:0;align-items:center;margin-top:auto;padding:12px;border:1px solid rgba(240,235,247,.12);border-radius:14px;background:rgba(240,235,247,.05)}
+.d27 .anav .it[data-v=mer]:hover{background:rgba(240,235,247,.1)}
+.d27 .anav .it[data-v=mer] svg{grid-row:span 2;width:20px;height:20px;padding:8px;border-radius:10px;background:rgba(201,166,255,.16);box-sizing:content-box}
+.d27 .anav .it[data-v=mer] .t{grid-column:2;line-height:1.2}
+.d27 .anav .it[data-v=mer] .more-l{grid-column:2;margin:0;line-height:1.3}
+.d27 .anav .it[data-v=mer] .chev{display:block;grid-column:3;grid-row:1/span 2;font-size:22px;color:#b0a6c2}
+.d27 .anav .it[data-v=mer][aria-current=page]{background:rgba(201,166,255,.18);border-color:rgba(201,166,255,.35)}
+.d27 .anav .it[data-v=mer][aria-current=page] svg{background:rgba(201,166,255,.28);width:20px;padding:8px}
+}
+.d27 .scr.thx{align-items:center;justify-content:center;text-align:center;gap:2cqh;background:radial-gradient(120% 80% at 50% 0%,#3a1a55 0%,var(--night) 60%)}
+.d27 .scr.thx .brand{color:#cdbfe0;font-size:max(11px,1.4cqi);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.d27 .scr.thx h2{font:800 max(28px,min(7cqi,11cqh))/1 "Barlow Condensed",sans-serif;color:#fff}
+.d27 .scr.thx .sub{color:#cdbfe0;font-size:max(13px,min(1.9cqi,3.2cqh))}
+.d27 .scr.thx .tg{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2cqi;width:100%;max-width:150cqh;margin-top:1cqh}
+.d27 .scr.thx .tl{display:flex;flex-direction:column;align-items:center;gap:1.2cqh;min-width:0}
+.d27 .scr.thx .lg{background:#fff;border-radius:1.6cqi;width:100%;aspect-ratio:8/3;display:grid;place-items:center;padding:1.4cqi;box-sizing:border-box;box-shadow:0 1cqh 3cqh rgba(0,0,0,.35)}
+.d27 .scr.thx .lg svg,.d27 .scr.thx .lg img{max-width:100%;max-height:100%;display:block}
+.d27 .scr.thx .tl small{color:#cdbfe0;font-size:max(10px,min(1.2cqi,2.2cqh));line-height:1.35}
+.d27 .scr.thx .end{color:var(--l);font:800 max(15px,min(2.4cqi,4cqh)) "Barlow Condensed",sans-serif;margin-top:1cqh}
+.d27 .spc{padding:20px 24px;display:flex;flex-direction:column;gap:14px}
+.d27 .sph{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.d27 .sph .btn{flex:none}
+.d27 .spl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.d27 .spl li{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,260px) auto auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.d27 .spl .lgb{background:#fff;border:1px solid var(--line);border-radius:12px;height:56px;display:grid;place-items:center;padding:6px 10px;box-sizing:border-box}
+.d27 .spl .lgb svg,.d27 .spl .lgb img{max-width:100%;max-height:100%;display:block}
+.d27 .spl .spn{display:flex;flex-direction:column;gap:2px;min-width:0}
+.d27 .spl .spn small{color:var(--mut);font-size:13px}
+.d27 .spl .spu{gap:4px}
+.d27 .spl .spf{position:relative;overflow:hidden;white-space:nowrap}
+.d27 .spl .spf input{position:absolute;inset:0;opacity:0;cursor:pointer}
+@container app (max-width:899px){
+.d27 .spl li{grid-template-columns:120px minmax(0,1fr);}
+.d27 .spl .spu{grid-column:1/-1}
+}
+.d27 .asbar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:60;border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,.35);max-width:calc(100vw - 24px);display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;padding:10px 18px;background:#2a1747;color:#f0ebf7;font-size:15px}
+.d27 .asbar .btn{min-height:40px}
+.d27 .acc{display:grid;gap:12px}
+.d27 .accu{padding:18px 22px;display:flex;flex-direction:column;gap:12px}
+.d27 .acch{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.d27 .acch>span:first-child{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.d27 .acca{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.d27 .pre{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.d27 .pill{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:700;cursor:pointer}
+.d27 .pill[aria-pressed="true"]{background:var(--ink);color:var(--bg,#fff)}
+.d27 .areas{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.d27 .ar{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.d27 .ar input{width:20px;height:20px}
+.d27 .acc-legend ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.d27 .acc-legend li{display:flex;gap:10px;align-items:flex-start}
+.d27 .acc-legend li span{display:flex;flex-direction:column}
+.d27 .acc-legend small{color:var(--mut)}
+.d27 .addu{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:12px;align-items:end}
+@media(max-width:700px){
+.d27 .addu{grid-template-columns:1fr}
+.d27 .acca{margin-left:0}
+}
+.d27 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:899px){
+.d27 .asbar{bottom:96px;border-radius:16px}
+}
+.d27 .ar span{display:flex;flex-direction:column}
+.d27 .ar small{color:var(--mut);font-size:13px;line-height:1.35}
+.d27 .ar input{margin-top:2px;flex:none}
+.d27 .adesc{margin:0;font-size:15px;color:var(--mut);max-width:70ch}
+.d27 .tipw{position:relative;display:inline-flex}
+.d27 .tip{position:absolute;left:0;bottom:calc(100% + 8px);z-index:40;width:max-content;max-width:280px;padding:10px 12px;border-radius:12px;background:#1d1030;color:#f0ebf7;font-size:14px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.3);opacity:0;visibility:hidden;transition:opacity .15s;pointer-events:none}
+.d27 .tipw:hover .tip,.d27 .tipw:focus-within .tip{opacity:1;visibility:visible}
+@media(hover:none){
+.d27 .tip{display:none}
+}

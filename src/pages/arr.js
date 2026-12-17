@@ -3,6 +3,7 @@
 import { html } from "./html.js";
 import { CATEGORIES, formatDate } from "../settings.js";
 import { osloToUtc, TEST_PHASES, utcToOslo } from "../time.js";
+import { AREAS, ALL_AREAS, PRESETS, presetName } from "../access.js";
 
 const icon = (d) => html`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 // Lages første gang de brukes: arr.js og html.js importerer hverandre, så html`` kan ikke kalles når modulen lastes
@@ -44,22 +45,23 @@ export const ARR_PAGES = {
   "/admin/aar": { key: "admin-aaret", title: "Sikkerhetskopi og nytt år", more: true },
   "/admin/logg": { key: "admin-logg", title: "Logg", more: true },
 };
-// Listen på «Mer»: side, ikon, tittel og forklaring
+// Listen på «Mer»: side, ikon, tittel, forklaring og delen av admin siden hører til (src/worker/admins.js)
 export const MORE_PAGES = [
-  ["/admin/innstillinger", "sliders", "Innstillinger", "Frister, kategorier og vekter"],
-  ["/admin/tilgang", "key", "Brukere og tilgang", "Administratorer og jurygrupper"],
-  ["/admin/kontakter", "mail", "Kontakter", "Jury og sponsorer"],
-  ["/admin/premier", "star", "Premier", "Premiene for hver plass i hver kategori, og sponsorene"],
-  ["/admin/medlemmer", "jury", "Medlemsliste", "Fra KlubbAdmin, for å sjekke at innsenderne er medlemmer"],
-  ["/admin/aar", "archive", "Sikkerhetskopi og nytt år", "Last ned alt, og slett persondata"],
-  ["/admin/logg", "list", "Logg", "Alt som er endret, og av hvem"],
+  ["/admin/innstillinger", "sliders", "Innstillinger", "Frister, kategorier og vekter", "oppsett"],
+  ["/admin/tilgang", "key", "Brukere og tilgang", "Hvem som har tilgang til hva", "oppsett"],
+  ["/admin/kontakter", "mail", "Kontakter", "Jury og sponsorer", "oppsett"],
+  ["/admin/premier", "star", "Premier", "Premiene for hver plass i hver kategori, og sponsorene", "oppsett"],
+  ["/admin/medlemmer", "jury", "Medlemsliste", "Fra KlubbAdmin, for å sjekke at innsenderne er medlemmer", "oppsett"],
+  ["/admin/aar", "archive", "Sikkerhetskopi og nytt år", "Last ned alt, og slett persondata", "data"],
+  ["/admin/logg", "list", "Logg", "Alt som er endret, og av hvem", "data"],
 ];
 export const arrIcon = (name) => iconSet()[name];
 const NEW_WINDOW = () => html` target="_blank" rel="noopener"`;
 
 // Menyen, som .anav i prototypen: til venstre på PC (med gruppene), smal på nettbrett og nederst på mobil.
-// counts: { pending, groups, delivered }
-export function arrNav(current, { pending = 0, groups = 0, delivered = 0 } = {}) {
+// counts: { pending, groups, delivered, areas }. Menyen viser bare delene av admin personen har tilgang til.
+export function arrNav(current, { pending = 0, groups = 0, delivered = 0, areas = ALL_AREAS } = {}) {
+  const has = (a) => areas.includes(a);
   const I = iconSet();
   const curKey = ARR_PAGES[current]?.more ? "admin-mer" : ARR_PAGES[current]?.key;
   const it = (path, ico, label, extra = "", opts = {}) => {
@@ -70,19 +72,19 @@ export function arrNav(current, { pending = 0, groups = 0, delivered = 0 } = {})
   const grp = (t) => html`<span class="grp-t">${t}</span>`;
   const bid = html`<span class="cnt" id="aBidCnt"${pending ? "" : html` hidden`}>${pending ? String(pending) : ""}</span>`;
   return html`<nav class="anav" id="aSide" aria-label="Arrangør"><div class="brand"><a class="logo" href="/admin"><span>HPGT</span><span>Arrangør</span></a></div><div class="list">
- ${it("/admin", I.home, "Oversikt")}
- ${grp("1 · INNSENDING")}${it("/admin/bidrag", I.inbox, "Bidrag", bid)}
- ${grp("2 · JURY")}${it("/admin/jury", I.jury, "Jury")}
- ${grp("3 · KÅRING")}${it("/kontroll", I.trophy, "Kåring")}${sub("/skjerm", "Storskjerm ↗")}${sub("/stem", "Stem i salen ↗")}
- ${grp("4 · ETTERPÅ")}${it("/admin/publiser", I.globe, "Publiser", "", { hm: true, long: "Publiser på hpgt.com" })}
- ${it("/admin/mer", I.more, "Mer", html`<span class="more-l">Oppsett, tilgang, logg</span><span class="chev" aria-hidden="true">›</span>`, { mer: true })}
+ ${has("oppsett") ? it("/admin", I.home, "Oversikt") : ""}
+ ${has("bidrag") ? html`${grp("1 · INNSENDING")}${it("/admin/bidrag", I.inbox, "Bidrag", bid)}` : ""}
+ ${has("jury") ? html`${grp("2 · JURY")}${it("/admin/jury", I.jury, "Jury")}` : ""}
+ ${has("karing") ? html`${grp("3 · KÅRING")}${it("/kontroll", I.trophy, "Kåring")}${sub("/skjerm", "Storskjerm ↗")}${sub("/stem", "Stem i salen ↗")}` : ""}
+ ${has("publiser") ? html`${grp("4 · ETTERPÅ")}${it("/admin/publiser", I.globe, "Publiser", "", { hm: true, long: "Publiser på hpgt.com" })}` : ""}
+ ${has("oppsett") || has("data") ? it("/admin/mer", I.more, "Mer", html`<span class="more-l">Oppsett, tilgang, logg</span><span class="chev" aria-hidden="true">›</span>`, { mer: true }) : ""}
  </div></nav>`;
 }
 
 // «Mer»: resten av sidene i Admin, som visningen admin-mer i prototypen
-export function renderMore() {
+export function renderMore(areas = ALL_AREAS) {
   const I = iconSet();
-  return html`<div class="mer">${MORE_PAGES.map(([href, ico, t, d]) => html`<a class="mbtn" href="${href}">${I[ico]}<span><b>${t}</b><small>${d}</small></span></a>`)}</div>`;
+  return html`<div class="mer">${MORE_PAGES.filter((p) => areas.includes(p[4])).map(([href, ico, t, d]) => html`<a class="mbtn" href="${href}">${I[ico]}<span><b>${t}</b><small>${d}</small></span></a>`)}</div>`;
 }
 
 // Fasen konkurransen er i, som arrPhase() i prototypen. phases: fasen i kåringen per kategori.
@@ -165,33 +167,50 @@ export function renderAdminOverview(data) {
 
 // «Brukere og tilgang»: hvem som er administrator (beslutning 0008), og hva hver rolle kan gjøre. Eierne står i
 // oppsettet til Workeren (ADMIN_OWNERS), og bare de kan legge til og fjerne administratorer her.
+const AREA_ICONS = { bidrag: "inbox", jury: "jury", karing: "trophy", oppsett: "sliders", publiser: "globe", data: "archive" };
 export function renderAdminAccess({ groups, owners = [], admins = [], candidates = [], me = { role: "admin" } }) {
   const isOwner = me.role === "owner";
   const rows = [
     ["Sende inn og endre egne bidrag", "–", "–", "Ja, til fristen"],
-    ["Godkjenne og avvise bidrag", "Ja", "–", "–"],
+    ["Godkjenne og avvise bidrag", "Med Bidrag", "–", "–"],
     ["Gi jurypoeng og begrunnelse", "Nei", "Ja, til gruppen har levert", "–"],
     ["Stemme på nett", "–", "–", "Ja, i perioden, ikke på egne bidrag"],
     ["Endre stemmer eller poeng", "Nei", "Nei", "Nei"],
-    ["Lage ny kode for salen", "Ja", "–", "–"],
-    ["Styre presentasjon og avsløring", "Ja", "–", "–"],
-    ["Se fasit før avsløringen", "Ja", "–", "–"],
-    ["Sikkerhetskopi, sletting og nytt år", "Ja", "–", "–"],
-    ["Legge til og fjerne administratorer", "Bare eierne", "–", "–"],
+    ["Lage ny kode for salen", "Med Kåring", "–", "–"],
+    ["Styre presentasjon og avsløring", "Med Kåring", "–", "–"],
+    ["Se fasit før avsløringen", "Med Kåring", "–", "–"],
+    ["Sikkerhetskopi, sletting og nytt år", "Med Sikkerhetskopi og logg", "–", "–"],
+    ["Gi og endre tilgang til admin", "Bare eierne", "–", "–"],
   ];
+  const presetBtns = (a, i) => html`<div class="pre"><span class="hint">Ferdige oppsett:</span>${PRESETS.map(([n, , d], pi) => html`<span class="tipw"><button type="submit" class="pill" name="preset" value="${n}" aria-pressed="${presetName(a.areas) === n ? "true" : "false"}" aria-describedby="tp${i}-${pi}">${n}</button><span class="tip" role="tooltip" id="tp${i}-${pi}">${d}</span></span>`)}</div>`;
+  const desc = (areas) => PRESETS.find(([n]) => n === presetName(areas))?.[2] ?? `Har tilgang til: ${AREAS.filter(([k]) => areas.includes(k)).map(([, t]) => t).join(", ")}.`;
+  const areaBoxes = (a, i) => html`<fieldset class="areas"><legend class="sr">Tilgang for ${a.email}</legend>${AREAS.map(([k, t, d]) => html`<label class="ar"><input type="checkbox" name="areas" value="${k}"${a.areas.includes(k) ? html` checked` : ""}${isOwner ? "" : html` disabled`}><span><b>${t}</b><small>${d}</small></span></label>`)}</fieldset>`;
   return html`<div class="panel" data-asec="tilgang">
    <h3 aria-level="2">Administratorer</h3>
-   <p class="stat">Administratorene (også konferansier) logger inn med engangskode på e-post gjennom Cloudflare Access, og appen slipper bare inn adressene under. Eierne står i oppsettet til appen og kan ikke fjernes her. Bare eierne kan legge til og fjerne administratorer, og alle endringer logges.</p>
-   <div class="scroll" tabindex="0" role="region" aria-label="Administratorer"><table><thead><tr><th>E-post</th><th>Rolle</th><th>Lagt til</th><th>Handling</th></tr></thead><tbody>
-    ${owners.map((e) => html`<tr><td>${e}</td><td>Eier</td><td>I oppsettet</td><td></td></tr>`)}
-    ${admins.map((a) => html`<tr><td>${a.email}</td><td>Administrator</td><td>${a.added_at.slice(0, 10)} av ${a.added_by}</td><td>${isOwner ? html`<form method="post" action="/admin/tilgang/fjern"><input type="hidden" name="email" value="${a.email}"><button type="submit" class="btn sm" aria-label="Fjern ${a.email} som administrator">Fjern</button></form>` : ""}</td></tr>`)}
-   </tbody></table></div>
-   ${isOwner ? html`<form method="post" action="/admin/tilgang" class="form" id="aAddAdmin">
+   <p class="stat">Hver person får tilgang til de delene av admin de trenger. De logger inn på /admin med engangskode på e-post gjennom Cloudflare Access, og ser bare sine deler i menyen. Tilgangen gjelder bare i dette miljøet. Eierne står i oppsettet til appen, har alltid alt og kan ikke fjernes her. Bare eierne kan gi og endre tilgang, og alle endringer logges.</p>
+   <div class="acc-legend"><ul>${AREAS.map(([k, t, d]) => html`<li>${iconSet()[AREA_ICONS[k]]}<span><b>${t}</b><small>${d}</small></span></li>`)}<li>${iconSet().key}<span><b>Brukere og tilgang</b><small>Bare eierne kan endre den</small></span></li></ul></div>
+  </div>
+  <div class="acc" data-asec="tilgang">
+   ${owners.map((e) => html`<section class="panel accu"><div class="acch"><span><b>${e}</b><small class="hint">Eier · alt, også tilgangen</small></span></div></section>`)}
+   ${admins.map((a, i) => html`<section class="panel accu" aria-label="${a.email}">
+    <div class="acch"><span><b>${a.email}</b><small class="hint">${presetName(a.areas)} · lagt til ${a.added_at.slice(0, 10)} av ${a.added_by}</small></span>${isOwner ? html`<form method="post" action="/admin/tilgang/fjern" class="acca"><input type="hidden" name="email" value="${a.email}"><button type="submit" class="btn sm" aria-label="Fjern ${a.email} som administrator">Fjern</button></form>` : ""}</div>
+    ${isOwner ? html`<form method="post" action="/admin/tilgang/deler" class="accf" aria-label="Tilgang for ${a.email}"><input type="hidden" name="email" value="${a.email}">
+     ${presetBtns(a, i)}
+     <p class="adesc">${desc(a.areas)}</p>
+     ${areaBoxes(a, i)}
+     <div class="acts"><button type="submit" class="btn sm main">Lagre delene</button></div>
+    </form>` : html`<p class="adesc">${desc(a.areas)}</p>`}
+   </section>`)}
+  </div>
+  <div class="panel" data-asec="tilgang">
+   ${isOwner ? html`<h3 aria-level="2">Gi en ny person tilgang</h3>
+   <form method="post" action="/admin/tilgang" class="form" id="aAddAdmin">
     <label class="f">Registrert bruker<select name="user"><option value="">Velg en deltaker eller et jurymedlem</option>${candidates.map((u) => html`<option value="${u.email}">${u.name ? `${u.name} (${u.email})` : u.email}</option>`)}</select></label>
     <label class="f">Eller en annen e-postadresse<input type="email" name="email" maxlength="254" autocomplete="off"></label>
-    <div class="acts"><button type="submit" class="btn main">Gjør til administrator</button></div>
+    <label class="f">Tilgang<select name="preset" aria-describedby="aPreD">${PRESETS.map(([n]) => html`<option value="${n}"${n === "Administrator" ? html` selected` : ""}>${n}</option>`)}</select></label>
+    <div class="acts"><button type="submit" class="btn main">Gi tilgang</button></div>
    </form>
-   <p class="n">Den nye administratoren logger inn på /admin med engangskode til adressen. Fjernes noen, mister de tilgangen ved neste forespørsel.</p>` : html`<p class="n">Du er administrator. Be en av eierne om å legge til eller fjerne administratorer.</p>`}
+   <p class="n" id="aPreD">${PRESETS.map(([n, , d]) => html`<b>${n}:</b> ${d}<br>`)}Du kan justere delene etterpå. Personen får ingen e-post fra appen: si fra selv at de kan logge inn på /admin med engangskode til adressen. Fjernes noen, mister de tilgangen ved neste forespørsel.</p>` : html`<p class="n">Du er administrator. Be en av eierne om å gi eller endre tilgang.</p>`}
   </div>
   <div class="panel" data-asec="tilgang">
    <h3 aria-level="2">Jury og deltakere</h3>
@@ -199,7 +218,7 @@ export function renderAdminAccess({ groups, owners = [], admins = [], candidates
   </div>
   <div class="panel" data-asec="tilgang">
    <h3 aria-level="2">Hvem kan gjøre hva</h3>
-   <div class="scroll" tabindex="0" role="region" aria-label="Hvem kan gjøre hva"><table><thead><tr><th>Handling</th><th>Admin</th><th>Jury</th><th>Deltaker</th></tr></thead><tbody>
+   <div class="scroll" tabindex="0" role="region" aria-label="Hvem kan gjøre hva"><table><thead><tr><th>Handling</th><th>Administrator</th><th>Jury</th><th>Deltaker</th></tr></thead><tbody>
     ${rows.map((r) => html`<tr>${r.map((c) => html`<td>${c}</td>`)}</tr>`)}
    </tbody></table></div>
    <p class="n">Alle endringer logges med hvem og når. Juryens poeng låses når gruppen leverer, og etter det kan ingen endre dem.</p>

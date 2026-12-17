@@ -32,7 +32,7 @@ import {
   parseGroupForm, createGroup, updateGroup, periodClosed, groupProgress, groupActivity, reminderText, AUDIT_INVITE, AUDIT_REMIND,
 } from "./jury.js";
 import { myVotes, castVote, webTotals } from "./webvote.js";
-import { adminRole, listAdmins, adminCandidates, addAdmin, removeAdmin } from "./admins.js";
+import { adminRole, listAdmins, adminCandidates, addAdmin, removeAdmin, setAdminAreas, areaFor, allowed, AREA_HOME, ALL_AREAS, PRESETS, parseAreas } from "./admins.js";
 import { parseContactForm, listContacts, createContact, updateContact, deleteContact, setStep } from "./contacts.js";
 import { osloToUtc } from "../time.js";
 import { memberInfo, lookupMembers, cleanMembers, replaceMembers, deleteMembers, autoApprovable, joinedBy } from "./members.js";
@@ -80,6 +80,7 @@ const ROUTES = [
   ["/admin", { GET: adminHome }],
   ["/admin/tilgang", { GET: adminAccess, POST: adminAccessAdd }],
   ["/admin/tilgang/fjern", { POST: adminAccessRemove }],
+  ["/admin/tilgang/deler", { POST: adminAccessAreas }],
   ["/admin/kontakter", { GET: adminContacts, POST: adminContactCreate }],
   [/^\/admin\/kontakter\/([0-9a-f-]{36})$/, { POST: adminContactUpdate }],
   [/^\/admin\/kontakter\/([0-9a-f-]{36})\/slett$/, { POST: adminContactDelete }],
@@ -183,7 +184,8 @@ async function arrInfo(env, request) {
     ).first(),
   ]);
   const now = appNow(env, request, settings);
-  return { settings, phases, now, phase: arrPhase(settings, phases, now), nav: { pending: counts.pending, groups: counts.groups, delivered: counts.delivered } };
+  const admin = ADMIN_OF.get(request);
+  return { settings, phases, now, phase: arrPhase(settings, phases, now), admin, nav: { pending: counts.pending, groups: counts.groups, delivered: counts.delivered, areas: admin?.areas ?? ALL_AREAS } };
 }
 const arrView = (env, request, title, body, info, opts = {}) => view(env, request, title, body, { noindex: true, ...opts, arr: info.nav });
 
@@ -591,25 +593,38 @@ async function apiComplete(request, env, id) {
 
 // ---- Administratorene ----
 
-// Access bekrefter e-postadressen, og appen avgjør om den er administrator (beslutning 0008)
+// Administratoren for forespørselen, til menyen (arrInfo), som bare viser delene personen har tilgang til
+const ADMIN_OF = new WeakMap();
+
+// Access bekrefter e-postadressen, og appen avgjør om den er administrator (beslutning 0008), og om personen har
+// tilgang til delen av admin adressen hører til (areaFor i admins.js)
 async function requireAdmin(request, env) {
   const id = await accessIdentity(env, request, { testMode: testMode(env, request) });
   if (id.error === 503) return { response: view(env, request, "Admin", html`<h1>Admin er ikke satt opp</h1><p>Cloudflare Access mangler for denne adressen.</p>`, { status: 503 }) };
   if (id.error) return { response: json(env, 403, { error: "forbidden" }) };
-  const { role, error } = await adminRole(env, id.email);
+  const { role, areas, error } = await adminRole(env, id.email);
   if (error === 503) return { response: view(env, request, "Admin", html`<h1>Admin er ikke satt opp</h1><p>Eierne av admin (ADMIN_OWNERS) mangler på Workeren.</p>`, { status: 503 }) };
   if (!role) {
     const path = new URL(request.url).pathname;
     if (path.startsWith("/api/") || path.startsWith("/ws/") || request.method !== "GET") return { response: json(env, 403, { error: "forbidden" }) };
     return { response: view(env, request, "Admin", html`<h1>Ingen tilgang til admin</h1><p>${id.email} er ikke administrator i konkurransen. Be en av eierne om tilgang.</p>`, { status: 403, noindex: true }) };
   }
-  return { admin: { ...id, role } };
+  const admin = { ...id, role, areas };
+  const path = new URL(request.url).pathname;
+  if (!allowed(admin, areaFor(path))) {
+    if (path.startsWith("/api/") || path.startsWith("/ws/") || request.method !== "GET") return { response: json(env, 403, { error: "forbidden" }) };
+    return { response: view(env, request, "Admin", html`<h1>Ingen tilgang til denne delen</h1><p>${id.email} har ikke tilgang til denne delen av admin. Be en av eierne om tilgang under Mer › Brukere og tilgang.</p><p><a href="/admin">Til admin</a></p>`, { status: 403, noindex: true }) };
+  }
+  ADMIN_OF.set(request, admin);
+  return { admin };
 }
 
 // Oversikten for arrangøren: fasene, det som venter, nøkkeltall og snarveier
 async function adminHome(request, env) {
-  const { response } = await requireAdmin(request, env);
+  const { admin, response } = await requireAdmin(request, env);
   if (response) return response;
+  // Oversikten hører til oppsettet. De andre kommer rett til den første delen de har tilgang til.
+  if (!allowed(admin, "oppsett")) return redirect(env, AREA_HOME[admin.areas[0]] ?? "/admin/mer");
   const info = await arrInfo(env, request);
   const { results: byStatus } = await env.DB.prepare("SELECT category, status, COUNT(*) AS n FROM entries GROUP BY category, status").all();
   const count = (status) => Object.fromEntries(byStatus.filter((r) => r.status === status).map((r) => [r.category, r.n]));
@@ -681,7 +696,18 @@ async function adminAccessAdd(request, env) {
   const { admin, form, response } = await adminForm(request, env);
   if (response) return response;
   if (admin.role !== "owner") return redirect(env, "/admin/tilgang?feil=Bare%20eierne%20kan%20endre%20administratorene");
-  const r = await addAdmin(env, admin, String(form.get("email") ?? "").trim() || form.get("user"));
+  const preset = PRESETS.find(([n]) => n === form.get("preset"));
+  const r = await addAdmin(env, admin, String(form.get("email") ?? "").trim() || form.get("user"), preset ? preset[1] : ALL_AREAS);
+  return redirect(env, r.error ? `/admin/tilgang?feil=${encodeURIComponent(r.error)}` : "/admin/tilgang?ok=1");
+}
+
+// Eierne endrer hvilke deler av admin en administrator har tilgang til: et ferdig oppsett eller avkryssede deler
+async function adminAccessAreas(request, env) {
+  const { admin, form, response } = await adminForm(request, env);
+  if (response) return response;
+  if (admin.role !== "owner") return redirect(env, "/admin/tilgang?feil=Bare%20eierne%20kan%20endre%20administratorene");
+  const preset = PRESETS.find(([n]) => n === form.get("preset"));
+  const r = await setAdminAreas(env, admin, form.get("email"), preset ? preset[1] : parseAreas(form.getAll("areas")));
   return redirect(env, r.error ? `/admin/tilgang?feil=${encodeURIComponent(r.error)}` : "/admin/tilgang?ok=1");
 }
 

@@ -32,9 +32,9 @@ test("eieren gjør en deltaker til administrator og fjerner henne igjen", async 
   await owner.goto(`${env.origin}/admin/tilgang`);
   assert.match(await owner.textContent("main"), /admin@example\.com\s*Eier/);
   await owner.locator('select[name="user"]').selectOption("kari@example.com");
-  await owner.getByRole("button", { name: "Gjør til administrator" }).click();
+  await owner.getByRole("button", { name: "Gi tilgang" }).click();
   await owner.waitForURL(/ok=1/);
-  assert.match(await owner.textContent("main"), /kari@example\.com\s*Administrator\s*\d{4}-\d\d-\d\d av admin@example\.com/);
+  assert.match(await owner.textContent("main"), /kari@example\.com\s*Administrator · lagt til \d{4}-\d\d-\d\d av admin@example\.com/);
 
   // Kari kommer inn, men kan ikke endre administratorene
   const kari = await as("kari@example.com");
@@ -59,4 +59,39 @@ test("eieren gjør en deltaker til administrator og fjerner henne igjen", async 
   const log = await owner.textContent("main");
   assert.match(log, /admin@example\.com\s*La til administrator\s*kari@example\.com/);
   assert.match(log, /admin@example\.com\s*Fjernet administrator\s*kari@example\.com/);
+});
+
+test("en godkjenner ser bare bidragene, og eieren kan endre delene", async () => {
+  const owner = await as("admin@example.com");
+  assert.match((await post(owner, "/admin/tilgang", { email: "leder@example.com", preset: "Godkjenner" })).location, /ok=1/);
+
+  // Godkjenneren kommer rett til bidragene og ser bare dem i menyen
+  const leder = await as("leder@example.com");
+  await leder.goto(`${env.origin}/admin`);
+  assert.match(leder.url(), /\/admin\/bidrag$/);
+  assert.deepEqual(await leder.locator("#aSide .it").evaluateAll((els) => els.map((e) => e.getAttribute("href"))), ["/admin/bidrag"]);
+  assert.match(await leder.textContent("main"), /Sjekk at innsenderen er medlem i KlubbAdmin/);
+
+  // Resten av admin er stengt, også når adressen skrives inn eller skjemaene sendes direkte
+  for (const path of ["/admin/jury", "/kontroll", "/admin/innstillinger", "/admin/tilgang", "/admin/logg", "/admin/mer", "/admin/publiser"]) {
+    const res = await leder.goto(`${env.origin}${path}`);
+    assert.equal(res.status(), 403, path);
+  }
+  assert.match(await leder.textContent("main"), /har ikke tilgang til denne delen/);
+  assert.equal((await post(leder, "/admin/jury", { name: "X", email: "x@example.com", share_foto: "100", share_film: "0", share_reels: "0" })).status, 403);
+  assert.equal((await post(leder, "/admin/tilgang/deler", { email: "leder@example.com", preset: "Administrator" })).status, 403);
+
+  // Eieren ser rollen og beskrivelsen, og gir Kåring i tillegg
+  await owner.goto(`${env.origin}/admin/tilgang`);
+  const card = owner.locator("section.accu", { hasText: "leder@example.com" });
+  assert.match(await card.textContent(), /Godkjenner/);
+  await card.locator('input[name="areas"][value="karing"]').check();
+  await card.getByRole("button", { name: "Lagre delene" }).click();
+  await owner.waitForURL(/ok=1/);
+  assert.equal((await leder.goto(`${env.origin}/kontroll`)).status(), 200);
+
+  await owner.goto(`${env.origin}/admin/logg`);
+  const log = await owner.textContent("main");
+  assert.match(log, /La til administrator\s*leder@example\.com/);
+  assert.match(log, /Endret tilgang\s*leder@example\.com/);
 });

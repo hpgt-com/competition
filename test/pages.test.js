@@ -89,7 +89,7 @@ test("admin ser fremdriften til juryen, men ikke poeng eller begrunnelser", asyn
 
 test("«Brukere og tilgang»: bare eierne får skjemaet, og adressene escapes", async () => {
   const { renderAdminAccess } = await import("../src/pages/arr.js");
-  const data = { groups: [], owners: ["eier@example.com"], admins: [{ email: "<ola>@example.com", added_at: "2026-12-05T10:00:00Z", added_by: "eier@example.com" }], candidates: [{ email: "kari@example.com", name: "Kari" }] };
+  const data = { groups: [], owners: ["eier@example.com"], admins: [{ email: "<ola>@example.com", added_at: "2026-12-05T10:00:00Z", added_by: "eier@example.com", areas: ["bidrag"] }], candidates: [{ email: "kari@example.com", name: "Kari" }] };
   const asOwner = String(renderAdminAccess({ ...data, me: { role: "owner" } }));
   assert.match(asOwner, /id="aAddAdmin"/);
   assert.match(asOwner, /<option value="kari@example.com">Kari \(kari@example.com\)<\/option>/);
@@ -98,6 +98,30 @@ test("«Brukere og tilgang»: bare eierne får skjemaet, og adressene escapes", 
   const asAdmin = String(renderAdminAccess({ ...data, me: { role: "admin" } }));
   assert.doesNotMatch(asAdmin, /aAddAdmin|\/admin\/tilgang\/fjern/);
   assert.match(text(asAdmin), /Du er administrator/);
+});
+
+test("«Brukere og tilgang»: eierne ser delene med ferdige oppsett og beskrivelser, administratorene bare beskrivelsen", async () => {
+  const { renderAdminAccess } = await import("../src/pages/arr.js");
+  const data = { groups: [], owners: ["eier@example.com"], admins: [{ email: "leder@example.com", added_at: "2026-12-17T10:00:00Z", added_by: "eier@example.com", areas: ["bidrag"] }], candidates: [] };
+  const asOwner = String(renderAdminAccess({ ...data, me: { role: "owner" } }));
+  assert.match(asOwner, /action="\/admin\/tilgang\/deler"/);
+  assert.match(asOwner, /name="preset" value="Godkjenner" aria-pressed="true"/);
+  assert.match(asOwner, /role="tooltip"[^>]*>Ser bidragene og godkjenner/);
+  assert.match(asOwner, /name="areas" value="bidrag" checked/);
+  assert.doesNotMatch(asOwner, /name="areas" value="jury" checked/);
+  const asAdmin = String(renderAdminAccess({ ...data, me: { role: "admin" } }));
+  assert.doesNotMatch(asAdmin, /tilgang\/deler/);
+  assert.match(text(asAdmin), /Ser bidragene og godkjenner/);
+});
+
+test("menyen og «Mer» viser bare delene av admin personen har tilgang til", async () => {
+  const { arrNav, renderMore } = await import("../src/pages/arr.js");
+  const nav = String(arrNav("/admin/bidrag", { areas: ["bidrag"] }));
+  assert.match(nav, /href="\/admin\/bidrag"/);
+  for (const p of ["/admin\"", "/admin/jury", "/kontroll", "/admin/publiser", "/admin/mer"]) assert.doesNotMatch(nav, new RegExp(`class="it" href="${p}`));
+  const more = String(renderMore(["data"]));
+  assert.match(more, /\/admin\/logg/);
+  assert.doesNotMatch(more, /\/admin\/innstillinger|\/admin\/tilgang/);
 });
 
 test("reglene viser lengden på reels fra innstillingene", () => {
