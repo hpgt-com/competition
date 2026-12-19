@@ -37,7 +37,7 @@
     "GOOGLE_CLIENT_ID": "519443895612-44g6jabfqtolguin08ful6eo2nii1p5k.apps.googleusercontent.com",
     // Innlogging med Microsoft (beslutning 0010): Application (client) ID fra app-registreringen i Microsoft Entra, ikke
     // hemmelig. MICROSOFT_CLIENT_SECRET er en secret. Tom betyr at knappen ikke vises (docs/operations.md).
-    "MICROSOFT_CLIENT_ID": "",
+    "MICROSOFT_CLIENT_ID": "572a0721-7d41-42c1-bd34-8be32a0b2528",
     // Kortadressen på storskjermen og i QR-koden. stem.hpgt.com sendes videre til konkurranse.hpgt.com/stem av en regel i
     // sonen (infra/ i hpgt-com/operations). Testmiljøet bruker sin egen adresse.
     "VOTE_URL": "https://stem.hpgt.com",
