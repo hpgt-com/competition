@@ -1,0 +1,32 @@
+name: Hold planene i live
+
+# GitHub slår av planlagte arbeidsflyter (schedule) i offentlige repo etter 60 dager uten aktivitet i repoet. Denne
+# slår alle aktive arbeidsflyter i repoet «på» igjen via API-et den 1. hver måned, også seg selv, og det nullstiller
+# telleren uten commits. En arbeidsflyt som er slått av for hånd (disabled_manually), røres ikke. En som GitHub alt har
+# slått av for inaktivitet (disabled_inactivity), slås på igjen. Kjører ingen kode fra repoet.
+
+on:
+  schedule:
+    - cron: "41 5 1 * *" # den 1. hver måned, 05:41 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Slå på de planlagte arbeidsflytene
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh api "repos/$GH_REPO/actions/workflows?per_page=100" \
+            --jq '.workflows[] | select(.path | startswith(".github/workflows/")) | select(.state == "active" or .state == "disabled_inactivity") | "\(.id) \(.state) \(.path)"' |
+          while read -r id state path; do
+            gh api -X PUT "repos/$GH_REPO/actions/workflows/$id/enable" --silent
+            echo "$path: $state → active"
+          done
