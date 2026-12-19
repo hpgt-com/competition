@@ -27,6 +27,7 @@ forhåndsvisningsadressene er av i begge. Testmiljøet har `X-Robots-Tag: noinde
 | `.github/workflows/code-scanning.yml` | `analyze` | CodeQL for JavaScript og arbeidsflytene. Høy alvorlighet stopper merge |
 | `.github/workflows/deploy.yml` | `build`, `publish` | Bygger uten nøkler, kjører D1-migreringene og publiserer, og sjekker `/api/health` og CSP-en etterpå |
 | `.github/workflows/scorecard.yml` | `analysis` | OpenSSF Scorecard hver mandag |
+| `.github/workflows/keepalive.yml` | `keepalive` | Slår de aktive arbeidsflytene på igjen via API-et den 1. hver måned, så GitHub ikke stopper de planlagte kjøringene (CodeQL, Scorecard) etter 60 dager uten aktivitet i repoet. Ingen commits |
 | `.github/workflows/dependabot-automerge.yml` | `automerge` | Automatisk merge av patch og minor for npm-pakker og GitHub Actions, med et token fra GitHub-appen «HPGT Automation» |
 
 Byggjobbene installerer med `npm ci --ignore-scripts` og kontrollerer signaturene og attestasjonene til pakkene med
