@@ -56,7 +56,7 @@ export function renderVote({ year, cat, categories, state, entries, code, siteke
      return html`<div class="card vcw${sel ? " sel" : ""}"><button type="submit" class="vc" name="entry" value="${e.id}" aria-pressed="${sel ? "true" : "false"}"${st.ok ? "" : " disabled"}><span class="th ${kind}">${e.image ? html`<img src="/stem-nett/bilde/${e.id}" alt="">` : html`<span class="vid">${kind === "reels" ? "Reel" : "Film"}</span>`}</span><span class="b"><span><b>${e.title}</b><br><span class="hint">${e.by}</span></span><span class="mk">${sel ? "Din stemme ✓" : "Stem på dette"}</span></span></button>${e.url ? html`<span class="vlink">${linkHtml(e.url)}</span>` : ""}</div>`;
    }) : html`<section class="empty"><h2>Ingen bidrag i denne kategorien ennå</h2></section>`}
    ${st.ok ? (testToken ? html`<input type="hidden" name="cf-turnstile-response" value="${testToken}">`
-     : html`<div class="cf-turnstile" data-sitekey="${sitekey}" data-action="vote" data-language="nb"></div>`) : ""}
+     : html`<div class="cf-turnstile" data-size="flexible" data-sitekey="${sitekey}" data-action="vote" data-language="nb"></div>`) : ""}
   </form>
 </div>
 ${st.ok && !testToken ? html`<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>` : ""}

@@ -31,7 +31,7 @@ export function renderReport({ sitekey, testToken, msg, values = {} }) {
    <div class="hp" aria-hidden="true"><label for="report-website">Nettside</label><input id="report-website" name="website" tabindex="-1" autocomplete="off"></div>
    ${testToken
      ? html`<input type="hidden" name="cf-turnstile-response" value="${testToken}">`
-     : html`<div class="cf-turnstile" data-sitekey="${sitekey}" data-action="meldfra" data-language="nb"></div>
+     : html`<div class="cf-turnstile" data-size="flexible" data-sitekey="${sitekey}" data-action="meldfra" data-language="nb"></div>
        <noscript><p class="msg">Skjemaet trenger JavaScript for å skille mennesker fra roboter.</p></noscript>`}
    <div class="acts"><button type="submit" class="btn main">Send</button></div>
   </form>
