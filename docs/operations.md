@@ -309,6 +309,8 @@ Beslutning 0010. Krever en katalog (tenant) i Microsoft Entra. Den som registrer
 8. **Application (client) ID** fra Overview settes i `MICROSOFT_CLIENT_ID` i `wrangler.jsonc` for begge miljøene, i en
    pull request. Den er ikke hemmelig.
 
+App-registreringen ligger i klubbens katalog `hpgtcom.onmicrosoft.com` (Harstad Hang- og Paragliderklubb), som også brukes til Microsoft for Nonprofits. hpgt.com er ikke lagt inn som domene i Entra, fordi e-posten ligger i Google Workspace.
+
 Er `MICROSOFT_CLIENT_ID` tom, vises ikke knappen. Utløpsdatoen for hemmeligheten står under Certificates & secrets;
 lag en ny før den går ut, bytt secreten på begge Workerne og slett den gamle.
 
