@@ -37,7 +37,7 @@ export function renderLogin(s, { sitekey, testToken, msg, next = "", closed = fa
    <input type="hidden" name="neste" value="${next}">
    ${testToken
      ? html`<input type="hidden" name="cf-turnstile-response" value="${testToken}">`
-     : html`<div class="cf-turnstile" data-sitekey="${sitekey}" data-action="login" data-language="nb"></div>
+     : html`<div class="cf-turnstile" data-size="flexible" data-sitekey="${sitekey}" data-action="login" data-language="nb"></div>
        <noscript><p class="msg">Innloggingen med lenke trenger JavaScript for å skille mennesker fra roboter.</p></noscript>`}
    <button type="submit" class="btn full${google || microsoft ? "" : " main"}" id="dLink">Send innloggingslenke</button>
    <p class="msg" id="dLoginMsg" role="${msg?.kind === "error" ? "alert" : "status"}">${msg?.text ?? ""}</p>
