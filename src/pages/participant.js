@@ -27,8 +27,8 @@ export function renderLogin(s, { sitekey, testToken, msg, next = "", closed = fa
  <h1 id="dTitle">Logg inn</h1>
  <p class="hint lead">${lead}</p>
  <div class="card">
-  ${google ? html`<a class="btn main big full" id="dGoogle" href="/logg-inn/google${q}">Fortsett med Google</a>` : ""}
-  ${microsoft ? html`<a class="btn big full${google ? "" : " main"}" id="dMicrosoft" href="/logg-inn/microsoft${q}">Fortsett med Microsoft</a>` : ""}
+  ${google ? html`<a class="btn main big full" id="dGoogle" href="/logg-inn/google${q}"><img class="idp" src="/assets/idp/google.svg" alt="" width="28" height="28">Fortsett med Google</a>` : ""}
+  ${microsoft ? html`<a class="btn big full${google ? "" : " main"}" id="dMicrosoft" href="/logg-inn/microsoft${q}"><img class="idp" src="/assets/idp/microsoft.svg" alt="" width="28" height="28">Fortsett med Microsoft</a>` : ""}
   ${google || microsoft ? html`<div class="or">eller få en lenke på e-post</div>` : ""}
   <form id="dLogin" class="lform" method="post" action="/logg-inn/epost">
    <label class="f">Navn<input type="text" id="dName" name="name" maxlength="100" autocomplete="name" required></label>

@@ -18,7 +18,7 @@ export function renderWebVote({ settings, user, category, entries, votes, phase,
   <div class="status${open ? " open" : ""}" id="nStatus">${status}</div>
   ${!user && open ? html`<div id="nLogin" class="card nlogin">
    <p>Logg inn, så kan du stemme. Én stemme per kategori.</p>
-   <div class="wfoot">${google ? html`<a class="btn main" href="/logg-inn/google?neste=%2Fstem-nett">Fortsett med Google</a>` : ""}${microsoft ? html`<a class="btn${google ? "" : " main"}" href="/logg-inn/microsoft?neste=%2Fstem-nett">Fortsett med Microsoft</a>` : ""}<a class="btn${google || microsoft ? "" : " main"}" href="/delta?neste=%2Fstem-nett">Få en innloggingslenke på e-post</a></div>
+   <div class="wfoot">${google ? html`<a class="btn main" href="/logg-inn/google?neste=%2Fstem-nett"><img class="idp" src="/assets/idp/google.svg" alt="" width="28" height="28">Fortsett med Google</a>` : ""}${microsoft ? html`<a class="btn${google ? "" : " main"}" href="/logg-inn/microsoft?neste=%2Fstem-nett"><img class="idp" src="/assets/idp/microsoft.svg" alt="" width="28" height="28">Fortsett med Microsoft</a>` : ""}<a class="btn${google || microsoft ? "" : " main"}" href="/delta?neste=%2Fstem-nett">Få en innloggingslenke på e-post</a></div>
   </div>` : ""}
   ${user && open ? html`<div id="nMain" class="jbody">
    <nav class="seg" id="nTabs" aria-label="Kategorier">${CATEGORIES.map(
