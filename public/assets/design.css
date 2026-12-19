@@ -413,4 +413,6 @@ body.adm-body{margin:0}
 @container app (min-width:900px){.d27 .addadm{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.8fr) auto;align-items:end}.d27 .addadm .acts{margin:0}}
 @container app (max-width:699px){.d27 .accr{grid-template-columns:minmax(0,1fr) auto}.d27 .accr .parts{grid-column:1/-1;grid-row:2}.d27 .accr .acced{grid-row:1;grid-column:2}.d27 .acced[open]{grid-row:3;grid-column:1/-1}}
 /* Logoene til Google og Microsoft på innloggingsknappene, på hvit bunn etter merkevarereglene deres */
-.btn .idp{width:28px;height:28px;padding:5px;background:#fff;border-radius:6px;box-sizing:border-box;flex:none}
+/* Logoen står fast til venstre, så de to knappene har logoen på samme sted og teksten midt på */
+.btn:has(>.idp){position:relative;padding-left:60px;padding-right:60px}
+.btn .idp{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:28px;height:28px;padding:5px;background:#fff;border-radius:6px;box-sizing:border-box}
