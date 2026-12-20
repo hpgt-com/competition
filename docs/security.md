@@ -72,7 +72,7 @@ forespørselen.
 | `CLOUDFLARE_ACCOUNT_ID` | Samme miljøer | Ikke hemmelig, men følger tokenet |
 | `GITHUB_APP_PRIVATE_KEY` | Secret på Workeren `competition` | Nøkkelen til GitHub-appen «HPGT Competition», som har Contents og Pull requests (skrive) på hpgt-web og Issues (skrive) på form-submissions. Hvert token varer én time og gjelder bare ett av repoene, med bare rettighetene den ene oppgaven trenger |
 | `GOOGLE_CLIENT_SECRET` | Secret på Workerne `competition` og `competition-staging` | Hemmeligheten til OAuth-klienten «konkurranse.hpgt.com» i Google Cloud-prosjektet `hpgt-competition`. Klient-ID-en står i `wrangler.jsonc` (`GOOGLE_CLIENT_ID`) |
-| `MICROSOFT_CLIENT_SECRET` | Secret på Workerne `competition` og `competition-staging` | Klienthemmeligheten til app-registreringen «Foto- og videokonkurransen – HPGT» i Microsoft Entra, med utløpsdato (høyst 24 måneder). Klient-ID-en står i `wrangler.jsonc` (`MICROSOFT_CLIENT_ID`) |
+| `MICROSOFT_CLIENT_SECRET` | Secret på Workerne `competition` og `competition-staging` | Klienthemmeligheten til app-registreringen «Konkurranse HPGT» i Microsoft Entra (kode i `infra/entra/` i operations), med utløpsdato (høyst 24 måneder). Klient-ID-en står i `wrangler.jsonc` (`MICROSOFT_CLIENT_ID`) |
 | `RESEND_API_KEY` | Secret på Workerne `competition` og `competition-staging` | API-nøkkel i Resend med bare *Sending access* for domenet hpgt.com. Uten den brukes Cloudflare Email Service |
 | `TURNSTILE_SECRET` | Secret på Workerne `competition` og `competition-staging` | Hemmeligheten til Turnstile-widgeten «konkurranse.hpgt.com». Settes i Cloudflare, aldri i repoet |
 
