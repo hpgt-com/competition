@@ -292,7 +292,7 @@ Beslutning 0010. Krever en katalog (tenant) i Microsoft Entra. Den som registrer
 *Application Developer* der.
 
 1. https://entra.microsoft.com → **Entra ID** → **App registrations** → **New registration**.
-   - Name: `Foto- og videokonkurransen – HPGT` (vises når folk logger inn).
+   - Name: `Konkurranse HPGT` (vises når folk logger inn).
    - Supported account types: **Any Entra ID Tenant + Personal Microsoft accounts**.
    - Redirect URI: plattform **Web**, `https://konkurranse.hpgt.com/logg-inn/microsoft/svar`.
 2. **Authentication** → under Web → **Add URI**: `https://konkurranse-test.hpgt.com/logg-inn/microsoft/svar`. Lagre.
@@ -309,6 +309,9 @@ Beslutning 0010. Krever en katalog (tenant) i Microsoft Entra. Den som registrer
    (Workers & Pages → Settings → Variables and Secrets → Add → Secret).
 8. **Application (client) ID** fra Overview settes i `MICROSOFT_CLIENT_ID` i `wrangler.jsonc` for begge miljøene, i en
    pull request. Den er ikke hemmelig.
+
+Registreringen (alt unntatt hemmeligheten og logoen) er kode i `infra/entra/` i operations, og endres der, ikke i
+portalen. Utløpsdatoen for hemmeligheten står i `expiry.json` i operations.
 
 App-registreringen ligger i klubbens katalog `hpgtcom.onmicrosoft.com` (Harstad Hang- og Paragliderklubb), som også brukes til Microsoft for Nonprofits. hpgt.com er ikke lagt inn som domene i Entra, fordi e-posten ligger i Google Workspace.
 
