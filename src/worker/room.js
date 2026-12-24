@@ -279,7 +279,7 @@ export class VoteRoom extends DurableObject {
       }
       case "prev": {
         // Forrige bidrag i presentasjonen, som prev() i prototypen. Etter at avsløringen har startet: angre.
-        if (revealStarted(c)) return this.command("undo", args, actor);
+        if (revealStarted(c)) return this.run("undo", args, actor);
         if (c.show >= 0) c = { ...c, show: c.show - 1 };
         else if (c.presented) c = { ...c, presented: false, show: c.entries.length - 1 };
         else return { error: "Ingenting å gå tilbake til" };
