@@ -155,6 +155,15 @@ test("kåringen: presentasjon, stemmer i salen, avsløring, angre, pause og podi
   await screen.locator("#ov.why #ovWhy", { hasText: "Begrunnelse for Fjell." }).waitFor();
   await next();
   await screen.locator("#board .row.hit", { hasText: "Fjell" }).waitFor();
+  // «Forrige» etter at avsløringen har startet, er det samme som å angre, og svarer med en gang
+  const prev = await control.evaluate(async () => {
+    const res = await fetch("/api/show", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"action":"prev"}', signal: AbortSignal.timeout(5000) });
+    return res.status;
+  });
+  assert.equal(prev, 200);
+  await screen.locator(".screen.presenting #ov.why").waitFor();
+  await next();
+  await screen.locator("#board .row.hit", { hasText: "Fjell" }).waitFor();
   // Angre og gjenta
   await control.getByRole("button", { name: "Angre siste steg" }).click();
   await screen.locator(".screen.presenting #ov.why").waitFor();
