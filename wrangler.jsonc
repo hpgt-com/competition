@@ -57,7 +57,7 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["VoteRoom"] }],
   // Originalfilene, i EU. Bare Workeren har tilgang.
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "competition-media", "jurisdiction": "eu" }],
-  // E-post med Cloudflare Email Service fra konkurranse.hpgt.com. Lokalt vises e-posten i konsollen i stedet for å sendes.
+  // Reserve for e-post (Cloudflare Email Service). I drift sendes e-posten med Resend (RESEND_API_KEY). Lokalt vises e-posten i konsollen i stedet for å sendes.
   "send_email": [{ "name": "EMAIL" }],
   // Workers Logs: bare Workerens egne linjer (console.log), uten Cloudflares logg per kall, som tar med IP-adresse og
   // nettleser (web-security.md). Workeren logger aldri IP eller innhold fra brukeren.

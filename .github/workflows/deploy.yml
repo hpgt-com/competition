@@ -28,7 +28,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: deploy
+  # Én kø per miljø, så en driftspublisering som venter på godkjenning ikke holder igjen testmiljøet
+  group: deploy-${{ inputs.target || 'staging' }}
   cancel-in-progress: false
 
 env:

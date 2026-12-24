@@ -31,6 +31,19 @@ export function normalizeEmail(value) {
   return email.length <= 254 && EMAIL_RE.test(email) ? email : null;
 }
 
+// Postkassen adressen hører til, så én person ikke kan stemme flere ganger med ulike skrivemåter av samme adresse:
+// alt etter «+» er et merke, og Gmail ser bort fra punktum. Brukes bare til å sammenligne. E-post sendes alltid til
+// adressen slik den er skrevet, og innloggingen skiller fortsatt adressene.
+export function mailboxKey(email) {
+  const at = email.lastIndexOf("@");
+  let local = email.slice(0, at).toLowerCase();
+  let domain = email.slice(at + 1).toLowerCase();
+  if (domain === "googlemail.com") domain = "gmail.com";
+  local = local.split("+")[0] || local;
+  if (domain === "gmail.com") local = local.replace(/\./g, "") || local;
+  return `${local}@${domain}`;
+}
+
 export function cleanName(value) {
   return String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 100);
 }

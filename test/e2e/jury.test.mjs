@@ -98,11 +98,24 @@ test("jury og internettstemming fra start til låsing", async () => {
   await j1.goto(`${env.origin}/jury`);
   assert.match(await text(j1), /Gruppe: Fotoklubben\./);
   await score(j1, "Nordlys", [9, 8, 9, 7], "Sterkt lys.");
+  assert.equal(await j1.locator("#jDeliver").isDisabled(), true, "ett bidrag gjenstår");
+  await j1.locator("#jDelStat", { hasText: "1 vurdering mangler" }).waitFor();
   await score(j1, "Midnattsol", [6, 7, 6, 6], "Fin stemning.");
-  await j1.reload();
-  assert.match(await text(j1), /Alle bidrag i alle kategorier er vurdert/);
+  // Uten nett: endringen er ikke lagret, så «Lever» er stengt til den er sendt på nytt av seg selv
+  const c4 = j1.locator(".jcard", { hasText: "Nordlys" }).first().locator('input[name="c4"]');
+  await j1.context().setOffline(true);
+  await c4.fill("8");
+  await c4.press("Tab");
+  await j1.locator("#jDelMsg", { hasText: "Kunne ikke lagre" }).waitFor();
+  assert.equal(await j1.locator("#jDeliver").isDisabled(), true);
+  await j1.context().setOffline(false);
+  await j1.locator("#jDelStat", { hasText: "Alle bidrag i alle kategorier er vurdert" }).waitFor();
+  // «Lever» åpnes med en gang alt er vurdert, uten at siden lastes på nytt, og krever to trykk
+  await j1.locator("#jDelStat", { hasText: "Alle bidrag i alle kategorier er vurdert" }).waitFor();
   await j1.locator("#jMember").selectOption("Ole");
   await j1.getByRole("button", { name: "Lever endelig vurdering" }).click();
+  assert.doesNotMatch(j1.url(), /ok=levert/, "ett trykk leverer ikke");
+  await j1.getByRole("button", { name: "Trykk igjen for å levere og låse" }).click();
   await j1.waitForURL(/ok=levert/);
   assert.match(await text(j1), /levert[\s\S]*av Ole og er låst/);
   assert.equal(await j1.locator(".jcard input[type=number]:disabled").count(), 8, "skjemaene er låst");
@@ -121,9 +134,8 @@ test("jury og internettstemming fra start til låsing", async () => {
   await mid.getByLabel(/Inhabil/).check();
   await inh;
   await j2.waitForLoadState("networkidle");
-  await j2.reload();
-  await j2.locator("#jMember").selectOption("Hilde");
   await j2.getByRole("button", { name: "Lever endelig vurdering" }).click();
+  await j2.getByRole("button", { name: "Trykk igjen for å levere og låse" }).click();
   await j2.waitForURL(/ok=levert/);
   assert.deepEqual(await axe(env, "/jury", { storageState: await j2.context().storageState() }), []);
 
@@ -145,6 +157,19 @@ test("jury og internettstemming fra start til låsing", async () => {
   assert.doesNotMatch(await text(admin), /Godt\.|Sterkt lys|Fin stemning/, "begrunnelsene vises ikke for admin");
   assert.match(await admin.locator(".gcard", { hasText: "Avisa" }).textContent(), /Midnattsol\s*Foto\s*Inhabil/);
   assert.deepEqual(await axe(env, "/admin/jury", { extraHTTPHeaders: { "x-test-admin": "admin@example.com" } }), []);
+  // Sikkerhetskopien har poengene, så bare eierne får den før vurderingen er stengt
+  await env.sql("INSERT INTO admins (email, added_by) VALUES ('arr@example.com', 'admin@example.com')");
+  const backup = (who) => admin.context().request.get(`${env.origin}/admin/sikkerhetskopi`, { headers: { "x-test-admin": who }, maxRedirects: 0 });
+  assert.equal((await backup("admin@example.com")).status(), 200);
+  const denied = await backup("arr@example.com");
+  assert.equal(denied.status(), 303);
+  assert.match(decodeURIComponent(denied.headers().location), /Bare eierne/);
+  // Loggen viser hvem som har vurdert, men ikke poengene
+  await admin.goto(`${env.origin}/admin/logg`);
+  const log = await text(admin);
+  assert.match(log, /Lagret juryvurdering/);
+  assert.doesNotMatch(log, /9, 8, 9, 7|6, 7, 6, 6/, "poengene står ikke i loggen");
+  await admin.goto(`${env.origin}/admin/jury`);
   // Påminnelse til gruppen som ikke har levert
   await reserve.getByRole("button", { name: "Send påminnelse" }).click();
   await admin.waitForURL(/ok=1/);

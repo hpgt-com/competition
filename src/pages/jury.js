@@ -6,6 +6,11 @@ import { CATEGORIES, formatDate } from "../settings.js";
 import { isComplete } from "../worker/jury.js";
 
 
+// Samme tekster som public/assets/js/jury.js viser etter hver lagring
+export const missingText = (missing) => missing
+  ? `${missing} ${missing === 1 ? "vurdering" : "vurderinger"} mangler i alle kategorier til sammen. Bidrag merket inhabil teller som ferdige.`
+  : "Alle bidrag i alle kategorier er vurdert. Klar til levering.";
+
 export function renderJuryNoGroup(email) {
   return html`<div class="dkwrap" id="v-jury">
   <span class="hint brandline">Jury</span><h1>Juryens poeng</h1>
@@ -69,15 +74,15 @@ export function renderJury({ settings, group, groups, category, entries, scores,
       </div></form>`;
      })
      : html`<section class="empty"><h2>Ingen bidrag i denne kategorien ennå</h2></section>`}</div>
-   <div class="sticky"><form class="card jdel" id="jDeliverP" method="post" action="/jury/lever?g=${group.id}">
+   <div class="sticky"><form class="card jdel" id="jDeliverP" method="post" action="/jury/lever?g=${group.id}" data-missing="${String(missing)}" data-twostep="Trykk igjen for å levere og låse">
     <span id="jDelStat">${group.deliveredAt ? `Levert ${shortDate(group.deliveredAt)} av ${group.deliveredBy}.`
-      : missing ? `${missing} vurderinger mangler i alle kategorier til sammen. Bidrag merket inhabil teller som ferdige.`
-      : "Alle bidrag i alle kategorier er vurdert. Klar til levering."}</span>
+      : missingText(missing)}</span>
     <input type="hidden" name="member" value="${member}">
     ${group.deliveredAt ? html`<span class="st ok">Levert</span>` : html`<button type="submit" class="btn main" id="jDeliver"${missing || noName || locked ? html` disabled` : ""}>Lever endelig vurdering</button>`}
     <p class="msg" id="jDelMsg" role="status"></p>
    </form></div>
   </div>
 </div>
-<script type="module" src="/assets/js/jury.js"></script>`;
+<script type="module" src="/assets/js/jury.js"></script>
+<script type="module" src="/assets/js/two-step.js"></script>`;
 }

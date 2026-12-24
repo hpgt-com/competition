@@ -112,7 +112,11 @@ $("cManualP").addEventListener("submit", (e) => {
   e.preventDefault();
   twoStep($("cManualGo"), "Trykk igjen for å erstatte stemmene", () => {
     const counts = {};
-    for (const input of $("cManual").querySelectorAll("input[data-id]")) (counts[input.dataset.id] ??= {})[input.dataset.kind] = Number(input.value) || 0;
+    for (const input of $("cManual").querySelectorAll("input[data-id]")) {
+      // Tomt felt for internett: tallet er skjult, og stemmene på nett brukes som de er
+      if (input.dataset.kind === "web" && input.value === "") continue;
+      (counts[input.dataset.id] ??= {})[input.dataset.kind] = Number(input.value) || 0;
+    }
     run("manual", { counts }, "cManualMsg");
   });
 });
@@ -236,7 +240,7 @@ function render(v) {
   const key = `${v.cat}|${v.manualRows.map((m) => `${m.id}:${m.hall}:${m.web}`).join()}|${locked}`;
   if (key !== manualKey && !$("cManualP").contains(document.activeElement)) {
     manualKey = key;
-    const input = (row, kind, value, max) => el("input", { type: "number", min: "0", max, "data-id": row.id, "data-kind": kind, value: String(value), "aria-label": `${kind === "hall" ? "Salen" : "Internett"}: ${row.title}`, ...(locked ? { disabled: "" } : {}) });
+    const input = (row, kind, value, max) => el("input", { type: "number", min: "0", max, "data-id": row.id, "data-kind": kind, value: value == null ? "" : String(value), ...(value == null ? { placeholder: "Skjult" } : {}), "aria-label": `${kind === "hall" ? "Salen" : "Internett"}: ${row.title}`, ...(locked ? { disabled: "" } : {}) });
     $("cManual").replaceChildren(...v.manualRows.map((row) => el("tr", {}, el("td", { text: row.title }), el("td", { class: "n" }, input(row, "hall", row.hall, "9999")), el("td", { class: "n" }, input(row, "web", row.web, "99999")))));
   }
   $("cManualGo").disabled = locked || !v.manualRows.length;
@@ -252,7 +256,9 @@ function render(v) {
     }));
   }
 
-  // Fasit
+  // Fasit, når juryen og internettstemmingen er stengt (secretsOpen i src/worker/room.js)
+  $("cFasitWait").hidden = v.fasitOpen;
+  $("cFasitN").hidden = !v.fasitOpen;
   $("cTable").replaceChildren(...v.fasit.map((f, i) => el("tr", { class: i === 0 ? "lead" : "" },
     el("td", { text: `${i + 1}. ${f.title}` }), el("td", { class: "n", text: ptxt(f.jurySum) }), el("td", { class: "n", text: ptxt(f.jury) }),
     el("td", { class: "n", text: String(f.votesWeb) }), el("td", { class: "n", text: ptxt(f.web) }), el("td", { class: "n", text: String(f.votesHall) }),
@@ -269,5 +275,5 @@ connect(render, (ok) => {
     $("cMsg").textContent = "Mistet forbindelsen. Kobler til igjen …";
     delete $("cMsg").dataset.auto;
   } else if (view) render(view);
-});
+}, "kontroll");
 keys((text) => say("cMsg", text));

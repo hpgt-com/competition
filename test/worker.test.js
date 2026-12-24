@@ -16,7 +16,7 @@ test("helsesjekk med og uten database", async () => {
   assert.match(ok.headers.get("content-security-policy"), /^default-src 'none'/);
   const down = await call("/api/health", {}, env({ prepare: () => ({ first: async () => { throw new Error("nede"); } }) }));
   assert.equal(down.status, 503);
-  assert.deepEqual(await down.json(), { ok: false });
+  assert.deepEqual(await down.json(), { ok: false, deletion: "unknown" });
 });
 
 test("testmiljøet får noindex på Workerens svar", async () => {

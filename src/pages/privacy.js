@@ -58,7 +58,8 @@ function privacyBody(s) {
     <h3 aria-level="2">Hvor lenge</h3>
     <p>E-postadresser, medlemslisten, innlogginger og stemmelogg slettes ${s.deleteAfterDays} dager etter kåringen
       ${formatDate(s.eventDate)}, det vil si ${formatDate(deletion)}. Originalfilene (bilder og videoer) slettes samtidig.
-      Resultater og bilder som er publisert på hpgt.com, blir liggende der som en del av klubbens historikk. Ønsker du
+      Resultater og bilder som er publisert på hpgt.com, blir liggende der som en del av klubbens historikk. Listen over administratorer og
+      kontaktpersonene hos jury og sponsorer beholdes så lenge klubben samarbeider med dem. Ønsker du
       senere at navnet ditt fjernes fra en publisert side, kan du be om det.</p>
 
     <h3 aria-level="2">Hvem som har tilgang</h3>

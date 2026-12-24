@@ -14,7 +14,7 @@ test("helsesjekken svarer med databasen tilgjengelig", async () => {
   const res = await req("/api/health");
   assert.equal(res.status, 200);
   assert.equal(res.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await res.json(), { ok: true });
+  assert.deepEqual(await res.json(), { ok: true, deletion: "ok" });
   const head = await req("/api/health", { method: "HEAD" });
   assert.equal(head.status, 200);
 });

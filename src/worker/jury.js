@@ -122,7 +122,8 @@ export async function saveScore(env, group, entry, form, member, settings, now =
        reason = excluded.reason, inhabil = excluded.inhabil, updated_by = excluded.updated_by,
        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
   ).bind(group.id, entry.id, ...(inhabil ? [null, null, null, null] : values), reason, inhabil, member).run();
-  await audit(env, `${member} (${group.name})`, inhabil ? "Meldte inhabil" : "Lagret juryvurdering", entry.id, inhabil ? null : values.join(", "));
+  // Uten poengene: loggen vises i admin, og en administrator kan delta selv
+  await audit(env, `${member} (${group.name})`, inhabil ? "Meldte inhabil" : "Lagret juryvurdering", entry.id, null);
   return { ok: true };
 }
 
@@ -167,10 +168,11 @@ export async function createGroup(env, admin, g) {
 
 // Gruppen kan endres til den har levert. Andelene påvirker poengberegningen, så endringen logges.
 export async function updateGroup(env, admin, id, g) {
+  const before = await env.DB.prepare("SELECT email FROM jury_groups WHERE id = ?").bind(id).first();
   const row = await env.DB.prepare(
     "UPDATE jury_groups SET name = ?, email = ?, members = ?, share_foto = ?, share_film = ?, share_reels = ? WHERE id = ? AND delivered_at IS NULL RETURNING id",
   ).bind(g.name, g.email, JSON.stringify(g.members), g.share.foto, g.share.film, g.share.reels, id).first();
   if (!row) return { error: "Gruppen finnes ikke eller har levert" };
-  await audit(env, admin.email, "Endret jurygruppe", id, `${g.name}: ${g.share.foto}/${g.share.film}/${g.share.reels} %`);
+  await audit(env, admin.email, "Endret jurygruppe", id, `${g.name}: ${g.share.foto}/${g.share.film}/${g.share.reels} %${before.email === g.email ? "" : ". E-postadressen til gruppen ble endret"}`);
   return { ok: true };
 }

@@ -19,7 +19,7 @@ import { renderPreview } from "../preview.js";
 import { publicationData, parseInclude } from "./publication.js";
 import { configured as githubConfigured, currentPage, createPullRequest, reportConfigured, createIssue } from "./github.js";
 import { renderReport, renderReportSent, reportTitle, FEEDBACK_TYPES } from "../pages/report.js";
-import { backup, restore, wipedAt, deletionDue, wipePersonalData, scheduledDeletion, resetForNextYear } from "./lifecycle.js";
+import { backup, restore, wipedAt, deletionDue, wipePersonalData, scheduledDeletion, deletionLate, nightlyCleanup, judgingStarted, resetForNextYear } from "./lifecycle.js";
 import { addDays, formatDate } from "../settings.js";
 import { renderJury, renderJuryNoGroup } from "../pages/jury.js";
 import { renderWebVote } from "../pages/webvote.js";
@@ -164,9 +164,16 @@ export default {
     }
   },
 
-  // Hver natt: sletter personopplysningene når fristen i innstillingene er passert (src/worker/lifecycle.js)
+  // Hver natt: sletter personopplysningene når fristen i innstillingene er passert, og rydder bort utløpte innlogginger
+  // og avbrutte opplastinger (src/worker/lifecycle.js)
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(scheduledDeletion(env).then((r) => console.log(JSON.stringify({ event: "scheduled-deletion", ...r }))));
+    // Hver for seg, så en feil i ryddingen ikke stopper slettingen
+    const run = (event, job) => job.then(
+      (r) => console.log(JSON.stringify({ event, ...r })),
+      (err) => console.error(JSON.stringify({ event: `${event}-failed`, type: err?.name ?? "Error" })),
+    );
+    ctx.waitUntil(run("scheduled-deletion", scheduledDeletion(env)));
+    ctx.waitUntil(run("nightly-cleanup", nightlyCleanup(env)));
   },
 };
 
@@ -199,14 +206,21 @@ const arrView = (env, request, title, body, info, opts = {}) => view(env, reques
 
 async function health(request, env) {
   let db = false;
+  let late = false;
   try {
     db = (await env.DB.prepare("SELECT 1 AS ok").first("ok")) === 1;
   } catch {
     db = false;
   }
+  try {
+    late = db && (await deletionLate(env));
+  } catch {
+    // Innstillingene kan ikke leses: databasen svarer, så appen meldes ikke som nede
+  }
   const status = db ? 200 : 503;
   if (request.method === "HEAD") return new Response(null, { status, headers: headers(env, { "Cache-Control": "no-store" }) });
-  return json(env, status, { ok: db });
+  // deletion: «late» når den nattlige slettingen skulle vært gjort for over to døgn siden, så overvåkingen sier fra
+  return json(env, status, { ok: db, deletion: !db ? "unknown" : late ? "late" : "ok" });
 }
 
 async function cspReport(request, env, url = new URL(request.url)) {
@@ -427,8 +441,12 @@ async function loginVerify(request, env) {
 
 // ---- Innlogging med Google og Microsoft (src/worker/oauth.js) ----
 
+// Hver start skriver en rad i D1. Grensen er romslig, fordi mange kan dele IP-adresse.
+const oauthLimit = new RateLimiter({ limit: 30, windowMs: 10 * 60_000 });
+
 async function oauthStart(provider, request, env) {
   if (!providerEnabled(provider, env, request)) return redirect(env, "/delta");
+  if (!oauthLimit.allow(clientIp(request))) return view(env, request, "Logg inn", renderOAuthFailed(PROVIDERS[provider].name, "limit"), { status: 429, path: "/delta" });
   const { url, cookie } = await startOAuth(provider, env, request, safeNext(new URL(request.url).searchParams.get("neste")));
   return new Response(null, { status: 303, headers: headers(env, { Location: url, "Cache-Control": "no-store", "Set-Cookie": cookie }) });
 }
@@ -550,10 +568,10 @@ async function apiCreateEntry(request, env) {
   if (deadlinePassed(settings, appNow(env, request, settings))) return json(env, 409, { error: "Fristen for innsending har gått ut" });
   const checked = validateNewEntry(body.value, settings);
   if (checked.error) return json(env, 400, { error: checked.error });
-  if ((await activeCount(env, user.id, checked.entry.category)) >= settings.maxPerCat) {
-    return json(env, 409, { error: `Du har allerede sendt inn ${settings.maxPerCat} bidrag i denne kategorien` });
-  }
-  return json(env, 201, await createEntry(env, user, checked.entry, settings));
+  const full = () => json(env, 409, { error: `Du har allerede sendt inn ${settings.maxPerCat} bidrag i denne kategorien` });
+  if ((await activeCount(env, user.id, checked.entry.category)) >= settings.maxPerCat) return full();
+  const created = await createEntry(env, user, checked.entry, settings);
+  return created ? json(env, 201, created) : full();
 }
 
 async function ownUploading(request, env, id) {
@@ -1091,7 +1109,10 @@ async function adminPrizesSave(request, env) {
 async function adminLog(request, env) {
   const { response } = await requireAdmin(request, env);
   if (response) return response;
-  const { results } = await env.DB.prepare("SELECT at, actor, action, details FROM audit_log ORDER BY id DESC LIMIT 500").all();
+  const { results } = await env.DB.prepare(
+    // Eldre rader om juryvurderinger har poengene i details. De vises aldri: en administrator kan delta selv.
+    "SELECT at, actor, action, CASE WHEN action = 'Lagret juryvurdering' THEN NULL ELSE details END AS details FROM audit_log ORDER BY id DESC LIMIT 500",
+  ).all();
   const info = await arrInfo(env, request);
   return arrView(env, request, "Logg", renderAdminLog(results, info), info);
 }
@@ -1165,7 +1186,7 @@ async function juryScore(request, env, id) {
   }
   // Lagring fra skriptet (public/assets/js/jury.js) får JSON, skjemaet uten skript sendes tilbake til siden
   const res = request.headers.get("accept") === "application/json"
-    ? json(env, r.error ? 409 : 200, r.error ? { error: r.error } : { ok: true })
+    ? json(env, r.error ? 409 : 200, r.error ? { error: r.error } : { ok: true, missing: await missingForGroup(env, group) })
     : back(r.error ? `feil=${encodeURIComponent(r.error)}` : "ok=1");
   res.headers.append("Set-Cookie", memberCookie(member));
   return res;
@@ -1276,7 +1297,8 @@ async function hallPage(request, env) {
   const { settings } = await loadSettings(env);
   const entries = (await approvedEntries(env, cat)).map((e) => ({ id: e.id, title: e.title, by: e.user_name, url: e.url, image: e.file_type.startsWith("image/") }));
   const msg = p.get("stemt") ? { kind: "ok", text: "Stemmen er registrert. Du kan endre den til stemmingen stenger." }
-    : p.get("feil") ? { kind: "error", text: p.get("feil").slice(0, 200) } : null;
+    : p.get("feil") ? { kind: "error", text: p.get("feil").slice(0, 200) }
+    : p.get("k") && info.cats[cat].open && !info.cats[cat].codeOk ? { kind: "error", text: "Koden stemmer ikke. Sjekk koden på storskjermen og prøv igjen." } : null;
   const res = view(env, request, "Stem", renderVote({
     year: settings.year,
     cat,
@@ -1332,7 +1354,8 @@ async function screenSocket(request, env) {
   const { response } = await requireAdmin(request, env);
   if (response) return response;
   const fwd = new Request(request, { headers: new Headers(request.headers) });
-  fwd.headers.set("x-role", "screen");
+  // Bare Kåring (/kontroll) ber om fasiten. Storskjermen og fjernkontrollen får visningen uten den.
+  fwd.headers.set("x-role", new URL(request.url).searchParams.get("rolle") === "kontroll" ? "control" : "screen");
   fwd.headers.set("x-ip-key", "");
   return room(env).fetch(fwd);
 }
@@ -1533,6 +1556,10 @@ async function adminBackup(request, env) {
   const { admin, response } = await requireAdmin(request, env);
   if (response) return response;
   const { settings } = await loadSettings(env);
+  // Kopien har poengene og stemmene. En administrator kan delta selv, så til vurderingen er stengt, er den bare for eierne.
+  if (admin.role !== "owner" && !periodClosed(settings, appNow(env, request, settings)) && (await judgingStarted(env))) {
+    return redirect(env, `/admin/aar?feil=${encodeURIComponent("Bare eierne kan laste ned sikkerhetskopien før juryen og internettstemmingen er stengt, fordi den inneholder poeng og stemmer")}`);
+  }
   const data = await backup(env);
   await audit(env, admin.email, "Lastet ned sikkerhetskopi", null, null);
   const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Oslo" }).format(new Date());

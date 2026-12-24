@@ -12,6 +12,9 @@ import { score } from "../scoring.js";
 import { mergeSettings, SETTINGS_KEY, CATEGORIES, CATEGORY_IDS, reelsLength } from "../settings.js";
 import { freshCategory, next, visible, juryColumns, pendingReason, podium, nextLabel, hallOpen, revealStarted, announcement, nowText, phaseText, categoryDone, followingCategory } from "../show.js";
 import { sponsorList, juryList } from "../sponsors.js";
+import { loadSettings, testPhaseAllowed } from "./settings-store.js";
+import { periodClosed } from "./jury.js";
+import { phaseInstant } from "../time.js";
 
 const MAX_VOTER_SOCKETS = 2000;
 const MAX_SOCKETS_PER_IP = 600; // hele salen deler ofte én IP bak wifi
@@ -487,6 +490,21 @@ export class VoteRoom extends DurableObject {
     this.broadcast();
   }
 
+  // Fasiten og nettstemmene per bidrag, bare til Kåring. En administrator kan delta selv, så de holdes tilbake til
+  // juryen og internettstemmingen er stengt (webTo) eller avsløringen har startet. Testfasen gjelder som ellers.
+  async secretsOpen(settings, locked) {
+    if (locked) return true;
+    const testPhase = testPhaseAllowed(this.env) ? (await loadSettings(this.env)).testPhase : "";
+    const t = phaseInstant(settings, testPhase);
+    return periodClosed(settings, Number.isFinite(t) ? t : Date.now());
+  }
+
+  // Meldingen til en klient. Storskjermen får aldri fasiten eller tallene per bidrag.
+  message(view, role) {
+    const { fasit, manualRows, ...open } = view;
+    return JSON.stringify({ type: "view", view: role === "control" ? view : open });
+  }
+
   // ---- Visningen ----
 
   async view() {
@@ -517,7 +535,8 @@ export class VoteRoom extends DurableObject {
     const hist = this.get("hist", []);
     const locked = revealStarted(c);
     // Fasiten for konferansieren: resultatet når avsløringen har startet, ellers regnet med stemmene så langt
-    const preview = result ?? (data.entries.length ? score({ entries: data.entries.map((e) => ({ id: e.id })), groups: data.groups, scores: data.scores ?? {}, hall: hallCounts, web, settings }) : null);
+    const open = await this.secretsOpen(settings, locked);
+    const preview = !open ? null : result ?? (data.entries.length ? score({ entries: data.entries.map((e) => ({ id: e.id })), groups: data.groups, scores: data.scores ?? {}, hall: hallCounts, web, settings }) : null);
     const missing = data.groups.filter((g) => g.share > 0).reduce((n, g) => n + data.entries.filter((e) => {
       const x = data.scores?.[e.id]?.[g.id];
       return !x || (!x.inh && x.sc.some((v) => v == null));
@@ -554,14 +573,16 @@ export class VoteRoom extends DurableObject {
       groups: data.groups.map((g) => ({ name: g.name, share: g.share, delivered: g.delivered })),
       missing,
       fasit: preview ? preview.rows.map((r) => ({ title: titles[r.id] ?? "", jurySum: r.jurySum, jury: r.jury, votesWeb: r.votesWeb, web: r.web, votesHall: r.votesHall, hall: r.hall, total: r.total })) : [],
-      manualRows: data.entries.map((e) => ({ id: e.id, title: e.title, hall: hallCounts[e.id] ?? 0, web: web[e.id] ?? 0 })),
+      manualRows: data.entries.map((e) => ({ id: e.id, title: e.title, hall: hallCounts[e.id] ?? 0, web: open ? web[e.id] ?? 0 : manualMap?.[e.id]?.web ?? null })),
+      fasitOpen: open,
       shown: { jury: c.phase === "jury" ? c.jStep : ["web", "pub", "done"].includes(c.phase) ? c.entries.length : 0, web: c.wStep ?? 0, hall: c.phase === "pub" ? c.pStep : c.phase === "done" ? c.entries.length : 0 },
       showAll: !!st.showAll,
       ann,
       now: now,
       nowText: nowText(st, c, { catName: catName(st.cat), titles }, ann, now),
       phaseText: phaseText(c.phase),
-      webVotes: Object.values(web).reduce((a, b) => a + b, 0),
+      // Før fasiten er åpen: bare de ekte nettstemmene, ellers kunne tall for hånd brukt til å regne ut stemmene per bidrag
+      webVotes: Object.values(open ? web : data.web ?? {}).reduce((a, b) => a + b, 0),
       canUndo: hist.some((h) => h.cat === st.cat) || (!locked && (c.show >= 0 || c.presented)),
       locked,
       presented: !!c.presented,
@@ -590,6 +611,7 @@ export class VoteRoom extends DurableObject {
       label: categoryDone(c) && followingCategory(included(st), st.cats, st.cat)
         ? `Videre til neste kategori: ${catName(followingCategory(included(st), st.cats, st.cat))}`
         : categoryDone(c) && thanks && !st.showThanks ? "Takk til juryen og sponsorene"
+        : !c.entries.length && !st.cats[st.cat].prepared ? "Klargjør kategorien først"
         : nextLabel(c, result, opts, Object.fromEntries(data.groups.map((g) => [g.id, g.name]))),
       prepared: c.entries.length > 0,
       manual: !!this.get(`manual:${st.cat}`, null),
@@ -611,9 +633,11 @@ export class VoteRoom extends DurableObject {
 
   async broadcast() {
     const view = await this.view();
-    const full = JSON.stringify({ type: "view", view });
     const small = JSON.stringify({ type: "voter", cat: view.cat, open: view.phase === "open" && (!view.closeAt || Date.now() < view.closeAt), closeAt: view.closeAt });
-    for (const ws of this.ctx.getWebSockets("screen")) try { ws.send(full); } catch {}
+    for (const role of ["screen", "control"]) {
+      const text = this.message(view, role);
+      for (const ws of this.ctx.getWebSockets(role)) try { ws.send(text); } catch {}
+    }
     for (const ws of this.ctx.getWebSockets("voter")) try { ws.send(small); } catch {}
   }
 
@@ -627,9 +651,9 @@ export class VoteRoom extends DurableObject {
       if (this.ctx.getWebSockets(`ip:${ipKey}`).length >= MAX_SOCKETS_PER_IP) return new Response("limited", { status: 429 });
     }
     const pair = new WebSocketPair();
-    this.ctx.acceptWebSocket(pair[1], [role === "screen" ? "screen" : "voter", `ip:${ipKey}`]);
+    this.ctx.acceptWebSocket(pair[1], [["screen", "control"].includes(role) ? role : "voter", `ip:${ipKey}`]);
     pair[1].serializeAttachment({ msgs: 0, t: Date.now() });
-    if (role === "screen") pair[1].send(JSON.stringify({ type: "view", view: await this.view() }));
+    if (role === "screen" || role === "control") pair[1].send(this.message(await this.view(), role));
     else this.schedule();
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
