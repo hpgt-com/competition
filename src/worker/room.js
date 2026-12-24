@@ -38,6 +38,7 @@ export class VoteRoom extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
     this.buckets = new Map();
     this.timer = null;
+    this.queue = Promise.resolve(); // kommandoene, én om gangen
     this.ready = null; // fremdriften for nedlasting på storskjermen, bare i minnet
   }
 
@@ -197,7 +198,15 @@ export class VoteRoom extends DurableObject {
 
   // ---- Kommandoer fra kontrollen og fjernkontrollen ----
 
-  async command(action, args, actor) {
+  // Én kommando om gangen. En kommando venter på D1 underveis, så to samtidige (raske klikk, eller Kåring og
+  // fjernkontrollen) ville ellers lest samme tilstand, og det ene steget ville blitt borte.
+  command(action, args, actor) {
+    const run = this.queue.then(() => this.run(action, args, actor));
+    this.queue = run.catch(() => {});
+    return run;
+  }
+
+  async run(action, args, actor) {
     const st = this.state();
     const settings = await this.settings();
     const opts = this.opts(settings);

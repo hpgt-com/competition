@@ -135,3 +135,19 @@ test("overvåkingen ser når slettingen er mer enn to døgn for sen", async () =
   await wipePersonalData(e, "system");
   assert.equal(await deletionLate(e, due + 3 * 86_400_000), false);
 });
+
+test("samtidige kommandoer i kåringen tas én om gangen, så ingen steg blir borte", async () => {
+  const { VoteRoom } = await import("../src/worker/room.js");
+  const room = Object.create(VoteRoom.prototype);
+  room.queue = Promise.resolve();
+  let steps = 0;
+  room.run = async (action) => {
+    const read = steps;
+    await new Promise((r) => setTimeout(r, 5));
+    if (action === "feil") throw new Error("feil");
+    steps = read + 1;
+  };
+  const results = await Promise.allSettled(["next", "next", "feil", "next"].map((a) => room.command(a, {}, "a")));
+  assert.deepEqual(results.map((r) => r.status), ["fulfilled", "fulfilled", "rejected", "fulfilled"]);
+  assert.equal(steps, 3);
+});

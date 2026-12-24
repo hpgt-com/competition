@@ -134,6 +134,7 @@ test("kåringen: presentasjon, stemmer i salen, avsløring, angre, pause og podi
   for (const u of fileRequests) assert.match(u, /\/skjerm\/fil\/[0-9a-f-]{36}\?v=\d+-\d+$/);
   await next(); await next();
   await next(); // ferdig med presentasjonen
+  // Klikkene over venter ikke på svar: kommandoene tas én om gangen, så ingen av stegene blir borte
   await control.locator("#cNext", { hasText: "Steng stemmingen og start juryen" }).waitFor();
 
   // Avsløringen låser salen
