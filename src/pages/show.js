@@ -199,6 +199,7 @@ export function renderControl({ testReset = false } = {}) {
  </div>
  <section class="card kp">
   <h2>Fasit for konferansier</h2>
+  <p class="n" id="cFasitWait" hidden>Vises når juryen og internettstemmingen er stengt, eller når avsløringen har startet, fordi arrangøren kan delta selv.</p>
   <p class="n" id="cFasitN">Hele resultatet, også det som ikke er avslørt ennå. Ikke vis denne siden på storskjermen.</p>
   <div class="scroll" tabindex="0" role="region" aria-label="Fasit"><table><thead><tr><th>Bidrag</th><th class="n">Jurysum</th><th class="n">Jurypoeng</th><th class="n">Nettstemmer</th><th class="n">Nettpoeng</th><th class="n">Salstemmer</th><th class="n">Salpoeng</th><th class="n">Sum</th></tr></thead><tbody id="cTable"></tbody></table></div>
  </section>

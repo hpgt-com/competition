@@ -89,7 +89,7 @@ jobs:
           CHROMIUM_PATH: /usr/bin/google-chrome
 
   # Designet: hver visning i appen sammenlignes med reference/prototype.html med pixelmatch (test/visual/compare.mjs).
-  # Ikke påkrevd i regelsettet ennå. Skjermbildene, forskjellene og rapporten lastes opp som artefakt.
+  # Påkrevd i regelsettet. Skjermbildene, forskjellene og rapporten lastes opp som artefakt.
   visual:
     runs-on: ubuntu-latest
     timeout-minutes: 20

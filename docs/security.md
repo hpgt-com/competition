@@ -23,12 +23,12 @@ innebygd skript, publiseres ikke, og er bare fasit for oppførsel.
 
 | Endepunkt | Metoder | Grenser |
 |---|---|---|
-| `/api/health` | `GET`, `HEAD` | Gir bare `{"ok":true}` eller `{"ok":false}` |
+| `/api/health` | `GET`, `HEAD` | Gir bare om databasen svarer (`ok`), og om slettingen av personopplysninger er forsinket (`deletion`) |
 | `/regler`, `/personvern` | `GET`, `HEAD` | HTML fra innstillingene, med all tekst escapet (`src/pages/html.js`). Mellomlagres i 5 minutter |
 | `/api/csp-report` | `POST` | Innholdstype for rapporter, maks 8 KB lest med tak, 30 i minuttet per IP i minnet. Logger bare direktiv, vertsnavn og sti |
 
 | `/delta`, `/logg-inn`, `/logg-inn/epost`, `/logg-ut` | `GET`, `POST` | Innlogging med lenke på e-post. Turnstile, skjult robotfelt, 3 lenker per adresse i timen (D1) og 10 per IP i timen (minnet). Lenken er engangs og gyldig i 30 minutter, og brukes først når knappen trykkes |
-| `/logg-inn/google`, `/logg-inn/google/svar` | `GET` | Innlogging med Google (beslutning 0006): OpenID Connect med PKCE (S256), state og nonce. State er bundet til nettleseren med informasjonskapselen `oauth` (HttpOnly, Secure, SameSite=Lax, bare stien `/logg-inn/google`, 10 minutter) og lagres som hash i D1, og kan brukes én gang. ID-tokenet hentes direkte fra Google med klienthemmeligheten, og utsteder, mottaker, utløp, nonce og `email_verified` sjekkes. Bare `openid email profile` |
+| `/logg-inn/google`, `/logg-inn/google/svar` | `GET` | Innlogging med Google (beslutning 0006): OpenID Connect med PKCE (S256), state og nonce. State er bundet til nettleseren med informasjonskapselen `oauth` (HttpOnly, Secure, SameSite=Lax, bare stien `/logg-inn/google`, 10 minutter) og lagres som hash i D1, og kan brukes én gang. ID-tokenet hentes direkte fra Google med klienthemmeligheten, og utsteder, mottaker, utløp, nonce og `email_verified` sjekkes. Bare `openid email profile`. Høyst 30 starter per IP på 10 minutter (minnet), også for Microsoft |
 | `/logg-inn/microsoft`, `/logg-inn/microsoft/svar` | `GET` | Innlogging med Microsoft (beslutning 0010), med samme kode og beskyttelser som Google, mot `login.microsoftonline.com/common`. Informasjonskapselen `oauth` gjelder bare stien `/logg-inn/microsoft`, og state lagres som hash sammen med tilbyderen, så et svar kan bare brukes hos den tilbyderen det ble startet for. Utstederen må være `https://login.microsoftonline.com/{tid}/v2.0` for tenanten i tokenet, og e-posten godtas bare fra en personlig konto eller med `xms_edov` sann (domenet bekreftet av eieren av tenanten), ellers kunne en annen tenant logget inn som et jurymedlem. Bare `openid email profile` |
 | `/meld-fra` | `GET`, `POST` | «Meld fra»: Turnstile (action `meldfra`), skjult robotfelt, 5 meldinger per IP på 10 minutter (minnet), `Origin` fra egen side. Blir en sak i det private repoet `form-submissions` med et token som bare kan lage saker der. Meldingen står i en kodeblokk, så den ikke kan lage lenker eller bilder i saken |
 | `/mine`, `/send-inn` (videre til `/mine`), `/mine/:id/trekk`, `/logg-ut` | `GET`, `POST` | Krever økt. Ellers videre til innlogging |
@@ -44,6 +44,21 @@ innebygd skript, publiseres ikke, og er bare fasit for oppførsel.
 | `/api/show/reset` | `POST` | Bare i testmiljøet (`ENVIRONMENT=staging`): Access, JWT og `Origin` som `/api/show`. Nullstiller kåringen (`VoteRoom` og `hall_tallies`) og logges. Svarer 403 i drift |
 
 | `/admin/publiser`, `/api/admin/publish`, `/admin/aar`, `/admin/sikkerhetskopi`, `/admin/gjenopprett`, `/admin/slett`, `/admin/nullstill` | `GET`, `POST` | Access. Publiseringen tar bare imot JPEG-bilder med stiene appen selv har beregnet. Gjenoppretting bare inn i en tom database. Sletting og nullstilling krever at ordet skrives inn |
+
+### Hemmelig til kåringen
+
+Arrangørene kan delta selv, så poengene og stemmene per bidrag skal ikke vises for dem før vurderingen er stengt:
+
+- Loggen har hvem som vurderte hvilket bidrag, aldri poengene (`test/integrity.test.js`).
+- Fasiten og nettstemmene per bidrag sendes bare til Kåring (`/ws/skjerm?rolle=kontroll`), og først når juryen og
+  internettstemmingen er stengt (`webTo`) eller avsløringen har startet. Storskjermen og fjernkontrollen får dem aldri.
+- Sikkerhetskopien har alt, så før vurderingen er stengt, er den bare for eierne. Nedlastingen logges.
+- Rest: den som har tilgang til Oppsett eller Jury, kan flytte `webTo` eller bytte e-postadressen til en jurygruppe.
+  Begge deler logges. Eierne av Cloudflare-kontoen kan lese databasen. Det løses med tillit og få administratorer.
+
+Internettstemmingen tar én stemme per postkasse og kategori: merker etter «+» og punktum hos Gmail regnes som samme
+adresse (`mailboxKey`). En person med flere ekte adresser kan fortsatt stemme fra hver av dem. Vekten til internett i
+innstillingene begrenser hva det betyr.
 
 Alle forespørsler som endrer noe, krever `Origin` fra egen side. Kroppen leses med tak.
 
@@ -84,4 +99,5 @@ Bare jobben `publish` i `.github/workflows/deploy.yml` får tokenet, og den kjø
 
 Appen lagrer navn og e-post for deltakerne, bidragene og loggen over endringer, i D1 og R2 i EU. Logger og lagrede data
 inneholder aldri IP-adresser (AGENTS.md). Personvernerklæringen (`/personvern`) beskriver det som samles inn, og
-oppdateres når noe nytt samles inn.
+oppdateres når noe nytt samles inn. Slettingen etter fristen tar også e-postadressene til administratorene i loggen.
+Listen over administratorer og kontaktene for jury og sponsorer blir stående til noen fjerner dem i admin.

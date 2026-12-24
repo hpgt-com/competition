@@ -40,6 +40,11 @@ body.pub{margin:0}
 .d27 .status.bad{border-color:rgba(255,138,128,.5);background:rgba(255,138,128,.1)}
 .d27 .msg:empty{display:none}
 .d27 .msg{margin:0;font-weight:600}
+/* site.css har mørk rød tekst, som er vanskelig å lese på lilla */
+body.pub.d27 .msg,body.pub .d27 .msg{color:#f0ebf7}
+body.pub.d27 .msg[role=alert],body.pub .d27 .msg[role=alert]{color:#ffd0c2}
+.d27 .dmsg.bad{border-color:rgba(255,138,128,.5);background:rgba(255,138,128,.1)}
+.d27 .dmsg a{color:inherit}
 .d27 .dmsg{padding:14px 18px;border-radius:16px;border:1px solid rgba(63,224,197,.5);background:rgba(63,224,197,.1);margin-bottom:8px}
 .d27 .phead .hello{color:#b0a6c2;font-weight:700;font-size:14px}
 .d27 .slots .slots{gap:12px}

@@ -71,7 +71,8 @@ export function renderConfirmLogin(token, next) {
 
 // provider: «Google» eller «Microsoft»
 export function renderOAuthFailed(provider, reason) {
-  const text = reason === "cancelled" ? `Innloggingen med ${provider} ble avbrutt.`
+  const text = reason === "limit" ? `Det er mange innlogginger med ${provider} fra nettet ditt akkurat nå. Vent noen minutter og prøv igjen, eller få en lenke på e-post.`
+    : reason === "cancelled" ? `Innloggingen med ${provider} ble avbrutt.`
     : reason === "claims" && provider === "Microsoft" ? "Innloggingen med Microsoft gikk ikke, fordi vi ikke fikk en bekreftet e-postadresse fra kontoen. Prøv en annen konto, eller få en lenke på e-post."
     : `Innloggingen med ${provider} gikk ikke. Prøv igjen, eller få en lenke på e-post.`;
   return shell("Logg inn", html`<div class="status bad" role="alert">${text}</div>
@@ -119,7 +120,7 @@ const entrySlot = (e, closed, feedback) => html`<article class="slot"><span clas
   ${feedbackBox(feedback)}
   <p class="hint">${e.file_name}, ${formatBytes(e.file_size)}</p>
   <div class="acts">${e.status === "uploading" && !closed ? html`<a href="/mine?fortsett=${e.id}">Fortsett opplastingen</a>` : ""}${["uploading", "pending"].includes(e.status)
-    ? html`<form method="post" action="/mine/${e.id}/trekk"><button type="submit" class="link">Trekk tilbake</button></form>` : ""}</div>
+    ? html`<form method="post" action="/mine/${e.id}/trekk" data-twostep><button type="submit" class="link">Trekk tilbake</button></form>` : ""}</div>
  </div></article>`;
 
 // «Mine bidrag» med innsendingen, som i den klikkbare prototypen (beslutning 0009): én plass per kategori til venstre,
@@ -136,7 +137,8 @@ export function renderMine(s, user, entries, { closed, msg, counts = {}, resume 
   return html`<div class="wrap phead"><div class="row"><div><span class="hello">Hei, ${firstName(user)} · ${user.email}</span><h1 id="dTitle">Mine bidrag</h1></div>
   <div class="kpis"><span class="kpi teal">${closed ? "Innsendingen" : "Frist"}<b>${closed ? "er stengt" : formatDate(s.deadline)}</b></span><span class="kpi">Sendt inn<b>${sentCats} av ${CATEGORIES.length} kategorier</b></span></div></div></div>
  <div class="wrap" id="v-deltaker">
-  <p class="msg dmsg" id="dMsg" role="${msg?.kind === "error" ? "alert" : "status"}">${msg?.text ?? ""}</p>
+  <p class="msg dmsg" id="dMsg" tabindex="-1" role="${msg?.kind === "error" ? "alert" : "status"}">${msg?.text ?? ""}</p>
+  <script type="module" src="/assets/js/two-step.js"></script>
   <div class="pmain two">
    <section class="slots" aria-labelledby="dSlotsT"><h2 id="dSlotsT">Én plass per kategori</h2><div id="dMine" class="slots">
     ${CATEGORIES.map((c) => {

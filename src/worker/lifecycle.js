@@ -10,6 +10,7 @@
 import { addDays, mergeSettings, SETTINGS_KEY } from "../settings.js";
 import { osloEndOfDay } from "../time.js";
 import { audit } from "./audit.js";
+import { withdrawStaleUploads } from "./entries.js";
 
 export const BACKUP_TABLES = ["settings", "users", "entries", "jury_groups", "jury_scores", "web_votes", "hall_tallies", "audit_log", "members"];
 const WIPED_KEY = "wiped_at";
@@ -18,6 +19,11 @@ export async function backup(env) {
   const out = { format: "hpgt-competition-backup", version: 1, created: new Date().toISOString(), tables: {} };
   for (const t of BACKUP_TABLES) out.tables[t] = (await env.DB.prepare(`SELECT * FROM ${t}`).all()).results;
   return out;
+}
+
+// Om det finnes jurypoeng eller nettstemmer, som må holdes hemmelige til vurderingen er stengt
+export async function judgingStarted(env) {
+  return (await env.DB.prepare("SELECT EXISTS (SELECT 1 FROM jury_scores) OR EXISTS (SELECT 1 FROM web_votes) AS n").first("n")) === 1;
 }
 
 export async function isEmpty(env) {
@@ -95,7 +101,10 @@ export async function wipePersonalData(env, actor) {
     db.prepare("UPDATE users SET email = 'slettet-' || id || '@invalid'"),
     db.prepare("UPDATE jury_groups SET email = ''"),
     db.prepare("UPDATE entries SET description = '', upload_id = NULL"),
+    db.prepare("UPDATE audit_log SET actor = '(slettet)', subject = '(slettet)', details = '(slettet)' WHERE action IN ('La til administrator', 'Endret tilgang', 'Fjernet administrator')"),
     db.prepare("UPDATE audit_log SET actor = '(slettet)' WHERE actor LIKE '%@%'"),
+    db.prepare("UPDATE entries SET decided_by = '(slettet)' WHERE decided_by LIKE '%@%'"),
+    db.prepare("UPDATE settings SET updated_by = '(slettet)' WHERE updated_by LIKE '%@%'"),
     db.prepare(`INSERT INTO settings (key, value, updated_by) VALUES (?, ?, ?)
       ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`)
       .bind(WIPED_KEY, JSON.stringify(new Date().toISOString()), "system"),
@@ -109,6 +118,25 @@ export async function scheduledDeletion(env, now = Date.now()) {
   const settings = mergeSettings(value ? JSON.parse(value) : null);
   if (!deletionDue(settings, now) || (await wipedAt(env))) return { skipped: true };
   return wipePersonalData(env, "system");
+}
+
+// Slettingen er for sen når den skulle vært gjort for over to døgn siden. /api/health sier fra, så overvåkingen ser det.
+export async function deletionLate(env, now = Date.now()) {
+  const { results } = await env.DB.prepare("SELECT key, value FROM settings WHERE key IN (?, ?)").bind(SETTINGS_KEY, WIPED_KEY).all();
+  const byKey = Object.fromEntries(results.map((r) => [r.key, r.value]));
+  if (byKey[WIPED_KEY]) return false;
+  return deletionDue(mergeSettings(byKey[SETTINGS_KEY] ? JSON.parse(byKey[SETTINGS_KEY]) : null), now - 2 * 24 * 3600_000);
+}
+
+// Rydder hver natt: utløpte innlogginger, økter og OAuth-forsøk, og opplastinger som ble avbrutt
+export async function nightlyCleanup(env, now = Date.now()) {
+  const at = new Date(now).toISOString();
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM login_tokens WHERE expires_at < ?").bind(new Date(now - 24 * 3600_000).toISOString()),
+    env.DB.prepare("DELETE FROM oauth_states WHERE expires_at < ?").bind(at),
+    env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(at),
+  ]);
+  return { uploads: await withdrawStaleUploads(env, now) };
 }
 
 const shiftYear = (v) => v.replace(/^(\d{4})/, (y) => String(Number(y) + 1));

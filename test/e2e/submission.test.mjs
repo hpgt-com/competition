@@ -90,6 +90,8 @@ test("avvisning krever begrunnelse, og deltakeren ser den", async () => {
     await page.locator('[data-open="film"]').click();
     await page.getByRole("button", { name: "Send inn" }).click();
     assert.equal(await page.locator("#dMsg").textContent(), "Fyll ut minst én kategori.");
+    // Meldingen står øverst: den rulles fram og får fokus, så den også ses på mobil
+    assert.equal(await page.evaluate(() => { const r = document.getElementById("dMsg").getBoundingClientRect(); return document.activeElement.id === "dMsg" && r.top >= 0 && r.bottom <= innerHeight; }), true);
     await page.locator('fieldset[data-dsec="film"]').getByLabel("Tittel").fill("Uten lenke");
     await page.locator('[data-open="reels"]').click();
     await page.locator('fieldset[data-dsec="reels"]').getByLabel(/^Lenke/).fill("http://instagram.com/reel/x");
@@ -121,6 +123,34 @@ test("avvisning krever begrunnelse, og deltakeren ser den", async () => {
 
     await page.goto(`${env.origin}/mine`);
     assert.match(await page.textContent("main"), /Avvist: Bildet er tatt før 2027\./);
+  } finally {
+    await context.close();
+  }
+});
+
+test("utlogget under innsendingen gir en lenke til innloggingen, og «Trekk tilbake» krever to trykk", async () => {
+  const context = await env.newContext(MOBILE);
+  try {
+    const page = await context.newPage();
+    await login(page, "ute@example.com", "Ute Logget");
+    const file = { name: "ute.png", mimeType: "image/png", buffer: Buffer.alloc(2000, 1) };
+    await page.locator('[data-open="foto"]').click();
+    const part = page.locator('fieldset[data-dsec="foto"]');
+    await part.getByLabel("Tittel").fill("Skumring");
+    await part.locator("#dFile-foto").setInputFiles(file);
+    await page.getByLabel(/Jeg godtar/).check();
+    const cookies = await context.cookies();
+    await context.clearCookies();
+    await page.getByRole("button", { name: "Send inn" }).click();
+    await page.locator("#dMsg", { hasText: "Du er logget ut." }).waitFor();
+    assert.equal(await page.locator("#dMsg a").getAttribute("href"), "/delta?neste=/mine");
+    await context.addCookies(cookies);
+
+    await submitSections(env, page, { foto: { title: "Skumring", file } });
+    await page.getByRole("button", { name: "Trekk tilbake" }).click();
+    await page.getByRole("button", { name: "Trykk igjen for å bekrefte" }).click();
+    await page.waitForURL(/trukket/);
+    assert.match(await page.locator("#dMsg").textContent(), /trukket tilbake/);
   } finally {
     await context.close();
   }

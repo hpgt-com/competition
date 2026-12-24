@@ -62,12 +62,20 @@ export async function createEntry(env, user, entry, settings) {
   const key = `${year}/${entry.category}/${id}.${extension(entry.file.type)}`;
   const upload = await env.MEDIA.createMultipartUpload(key, { httpMetadata: { contentType: entry.file.type } });
   const size = partSize(env);
-  await env.DB.prepare(
+  // Grensen per kategori sjekkes i samme setning som raden lages, så samtidige forespørsler ikke slipper forbi den
+  const row = await env.DB.prepare(
     `INSERT INTO entries (id, user_id, category, title, description, url, status, file_key, file_name, file_type, file_size,
       width, height, duration, upload_id, part_size, consent_at)
-     VALUES (?, ?, ?, ?, ?, ?, 'uploading', ?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`,
+     SELECT ?, ?, ?, ?, ?, ?, 'uploading', ?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+     WHERE (SELECT COUNT(*) FROM entries WHERE user_id = ? AND category = ? AND status NOT IN ('rejected', 'withdrawn')) < ?
+     RETURNING id`,
   ).bind(id, user.id, entry.category, entry.title, entry.description, entry.url, key, entry.file.name, entry.file.type, entry.file.size,
-    entry.file.width ?? null, entry.file.height ?? null, entry.file.duration ?? null, upload.uploadId, size).run();
+    entry.file.width ?? null, entry.file.height ?? null, entry.file.duration ?? null, upload.uploadId, size,
+    user.id, entry.category, settings.maxPerCat).first();
+  if (!row) {
+    await upload.abort().catch(() => {});
+    return null;
+  }
   await audit(env, user.email, "Opprettet bidrag", id, `${entry.category}: ${entry.title}`);
   return { id, partSize: size, parts: Math.ceil(entry.file.size / size) };
 }
@@ -123,6 +131,18 @@ export async function withdrawEntry(env, user, entry) {
   ]);
   await audit(env, user.email, "Trakk tilbake bidrag", entry.id, entry.title);
   return { status: 200 };
+}
+
+// Opplastinger som ikke ble ferdige på en uke. R2 sletter delene selv etter sju dager, så de kan ikke fortsette.
+// Bidraget trekkes tilbake, så plassen i kategorien blir ledig.
+export const STALE_UPLOAD_DAYS = 7;
+export async function withdrawStaleUploads(env, now = Date.now()) {
+  const before = new Date(now - STALE_UPLOAD_DAYS * 24 * 3600_000).toISOString();
+  const { results } = await env.DB.prepare(
+    "SELECT id, title, status, file_key, upload_id FROM entries WHERE status = 'uploading' AND created_at < ? ORDER BY created_at LIMIT 20",
+  ).bind(before).all();
+  for (const entry of results) await withdrawEntry(env, { email: "system" }, entry);
+  return results.length;
 }
 
 export async function listOwnEntries(env, user) {

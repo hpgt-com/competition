@@ -14,6 +14,15 @@ before(async () => {
 });
 after(() => env.close());
 
+// Meldingen på mobilen når koden er feil
+async function wrongCode(code) {
+  const phone = await (await env.newContext(MOBILE)).newPage();
+  await phone.goto(`${env.origin}/stem?k=${code === "111111" ? "222222" : "111111"}`);
+  const text = await phone.locator("p.msg[role=alert]").textContent();
+  await phone.context().close();
+  return text;
+}
+
 async function submit(email, name, title, category = "foto") {
   const page = await (await env.newContext()).newPage();
   await loginAs(env, page, email, name);
@@ -64,11 +73,15 @@ test("kåringen: presentasjon, stemmer i salen, avsløring, angre, pause og podi
   const screen = await (await env.newContext({ ...ADMIN, viewport: { width: 1600, height: 900 } })).newPage();
   const screenErrors = watchErrors(screen);
   const fileRequests = [];
+  // Alt storskjermen får over WebSocket: aldri fasiten eller tallene per bidrag
+  const frames = [];
+  screen.on("websocket", (ws) => ws.on("framereceived", (f) => frames.push(String(f.payload))));
   screen.on("request", (r) => r.url().includes("/skjerm/fil/") && fileRequests.push(r.url()));
   await screen.goto(`${env.origin}/skjerm`);
   const control = await (await env.newContext(ADMIN)).newPage();
   await control.goto(`${env.origin}/kontroll`);
   await control.locator("#cStat", { hasText: "Status:" }).waitFor();
+  assert.equal(await control.textContent("#cNext"), "Klargjør kategorien først");
   await control.getByRole("button", { name: "Klargjør for visning" }).click();
   await control.locator("#cStat", { hasText: "/3" }).waitFor();
   await control.getByRole("button", { name: "Åpne stemmingen" }).click();
@@ -76,6 +89,11 @@ test("kåringen: presentasjon, stemmer i salen, avsløring, angre, pause og podi
   const code = (await control.textContent("#cStat")).match(/Kode for salen: (\d{3}) (\d{3})/).slice(1).join("");
   await screen.locator("#sHall", { hasText: `${code.slice(0, 3)} ${code.slice(3)}` }).waitFor();
   await screen.waitForFunction(() => { const img = document.querySelector("#sQr img"); return img && img.complete && img.naturalWidth > 0; });
+
+  // Juryen og internettstemmingen er åpne til 2099, så fasiten og nettstemmene per bidrag er skjult for arrangøren
+  assert.equal(await control.locator("#cFasitWait").isVisible(), true);
+  assert.equal(await control.locator("#cTable tr").count(), 0);
+  assert.equal(await control.locator("#cManual input[data-kind=web]").first().inputValue(), "");
 
   // To mobiler stemmer, og én endrer stemmen
   const phones = [];
@@ -91,6 +109,8 @@ test("kåringen: presentasjon, stemmer i salen, avsløring, angre, pause og podi
   await control.locator("#cStat", { hasText: "2 stemmer i salen" }).waitFor();
   assert.deepEqual(await axe(env, `/stem?k=${code}`, MOBILE), []);
   assert.deepEqual(await cspViolations(phones[0]), []);
+
+  assert.equal(await wrongCode(code), "Koden stemmer ikke. Sjekk koden på storskjermen og prøv igjen.");
 
   // Uten riktig kode er knappene stengt, og serveren avviser feil kode
   const wrong = await (await env.newContext(MOBILE)).newPage();
@@ -114,6 +134,7 @@ test("kåringen: presentasjon, stemmer i salen, avsløring, angre, pause og podi
   for (const u of fileRequests) assert.match(u, /\/skjerm\/fil\/[0-9a-f-]{36}\?v=\d+-\d+$/);
   await next(); await next();
   await next(); // ferdig med presentasjonen
+  // Klikkene over venter ikke på svar: kommandoene tas én om gangen, så ingen av stegene blir borte
   await control.locator("#cNext", { hasText: "Steng stemmingen og start juryen" }).waitFor();
 
   // Avsløringen låser salen
@@ -122,6 +143,12 @@ test("kåringen: presentasjon, stemmer i salen, avsløring, angre, pause og podi
   // Mobilen laster siden på nytt selv når stemmingen stenger (public/assets/js/vote.js). En egen goto her kunne bli
   // avbrutt av den omlastingen og gjorde testen ustabil.
   await phones[0].getByText("Stemmingen er stengt").waitFor();
+
+  // Avsløringen har startet: fasiten vises i Kåring, men sendes aldri til storskjermen
+  await control.locator("#cTable tr").first().waitFor();
+  assert.equal(await control.locator("#cFasitWait").isHidden(), true);
+  assert.ok(frames.some((f) => f.includes('"type":"view"')));
+  assert.ok(!frames.some((f) => /"fasit"|"manualRows"|"jurySum"/.test(f)));
 
   // Begrunnelse først, så poengene for svakeste bidrag (Fjell)
   await next();

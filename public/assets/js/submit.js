@@ -291,8 +291,21 @@ async function wake(on) {
 
 // ---- Innsendingen ----
 
+// Meldingen står øverst på siden, langt over knappen på mobil, så den rulles fram og får fokus
 function say(lines) {
   msg.replaceChildren(...[].concat(lines).flatMap((t, i) => (i ? [document.createElement("br"), t] : [t])));
+  msg.classList.toggle("bad", msg.textContent !== "");
+  if (!msg.textContent) return;
+  msg.setAttribute("role", "alert");
+  msg.focus({ preventScroll: true });
+  msg.scrollIntoView({ block: "center" });
+}
+
+function loginLink() {
+  const a = document.createElement("a");
+  a.href = "/delta?neste=/mine";
+  a.textContent = "Logg inn på nytt";
+  return a;
 }
 
 async function collect() {
@@ -376,7 +389,8 @@ form.addEventListener("submit", async (e) => {
         }
         say(sent.length ? `Opplastingen ble avbrutt. Bidragene i ${listNo(sent)} er sendt inn, resten ikke.` : "Opplastingen ble avbrutt. Ingenting er sendt inn.");
       } else {
-        say([`${NAMES[x.cat]}: ${lower(err.message).replace(/\.$/, "")}.`, ...(sent.length ? [`Bidragene i ${listNo(sent)} er sendt inn.`] : [])]);
+        if (err.status === 401) say(["Du er logget ut. Det som er lastet opp, er lagret. Logg inn og velg samme fil for å fortsette.", loginLink()]);
+        else say([`${NAMES[x.cat]}: ${lower(err.message).replace(/\.$/, "")}.`, ...(sent.length ? [`Bidragene i ${listNo(sent)} er sendt inn.`] : [])]);
       }
       up = null;
       box.hidden = true;

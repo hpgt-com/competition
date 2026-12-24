@@ -1,9 +1,10 @@
 // Felles for storskjermen, kontrollen og fjernkontrollen: tilkobling, kommandoer og tastatur (også klikkere, som sender
 // Page Up/Page Down, piltaster eller B).
-export function connect(onView, onStatus) {
+// role: «kontroll» for Kåring, som er den eneste som får fasiten
+export function connect(onView, onStatus, role = "") {
   let retry = 1000;
   const open = () => {
-    const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/skjerm`);
+    const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/skjerm${role ? `?rolle=${role}` : ""}`);
     let ping;
     ws.addEventListener("open", () => {
       retry = 1000;

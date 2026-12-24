@@ -358,7 +358,8 @@ på hpgt.com. Saken lukkes og slettes når den er behandlet. Sikkerhetsproblemer
 
 `/admin/aar`:
 
-- **Sikkerhetskopi** (`konkurranse-ÅR-dato.json`): alle tabellene unntatt innlogginger. Tas etter kåringen og før
+- **Sikkerhetskopi** (`konkurranse-ÅR-dato.json`): alle tabellene unntatt innlogginger, kontakter og administratorer.
+  Den har poengene og stemmene, så før juryen og internettstemmingen er stengt, kan bare eierne laste den ned. Tas etter kåringen og før
   sletting, og lagres i klubbens Google Drive.
 - **Gjenoppretting**: bare inn i en tom database, for eksempel etter at en konto er tapt.
 - **Sletting av personopplysninger**: skjer av seg selv hver natt (cron `17 3 * * *`) når fristen er passert
@@ -379,7 +380,11 @@ på hpgt.com. Saken lukkes og slettes når den er behandlet. Sikkerhetsproblemer
 
 ## Overvåking
 
-- `/api/health` svarer `{"ok":true}` når Workeren og databasen svarer, og 503 ellers. Publiseringen sjekker den.
+- `/api/health` svarer `{"ok":true,"deletion":"ok"}` når Workeren og databasen svarer, og 503 ellers. Publiseringen
+  sjekker den. `deletion` er `late` når personopplysningene skulle vært slettet for over to døgn siden, uten at den
+  nattlige kjøringen har gjort det. Svaret er fortsatt 200, så overvåkingen (hpgt-com/status) må lese innholdet.
+- Hver natt fjernes også utløpte innlogginger, og opplastinger som ikke ble ferdige på sju dager, trekkes tilbake (R2
+  sletter delene selv etter sju dager). I loggen: `nightly-cleanup` og `scheduled-deletion`, med `-failed` ved feil.
 - Workers Logs har bare Workerens egne linjer, uten Cloudflares logg per kall (`invocation_logs: false`), fordi den
   tar med IP-adresse og nettleser. Workeren logger aldri IP-adresser eller innhold fra brukerne.
 - CSP-brudd rapporteres til `/api/csp-report` og logges med direktiv, vertsnavn og sti, uten spørrestreng. Maks 30
@@ -389,11 +394,16 @@ på hpgt.com. Saken lukkes og slettes når den er behandlet. Sikkerhetsproblemer
 ## Når døgngrensen på gratisplanen nås
 
 Kontoen deler 100 000 forespørsler til Workers per døgn med data.hpgt.com og skjemaene. Statiske filer teller ikke,
-fordi Workeren bare kjører for `/api/*`. Når grensen nås, svarer Workeren med feil til midnatt UTC.
+fordi Workeren bare kjører for stiene i `run_worker_first` i `wrangler.jsonc`. Når grensen nås, svarer Workeren med feil til midnatt UTC.
 
 1. En eier oppgraderer kontoen til Workers Paid i dashbordet: Workers & Pages → Plans. Oppsettet endres ikke.
 2. Svarer appen fortsatt ikke etter noen minutter: kjør «Publiser» på nytt for miljøet.
 3. Under kåringen brukes stemmer for hånd i salen mens det pågår (fase 5).
+
+## Rett før og under kåringen
+
+Publiser aldri til drift den siste timen før kåringen eller mens den pågår. Skriptene mellomlagres i en time, så Kåring
+kan bli stående med en gammel versjon mot en ny Worker. Last siden på nytt med tømt mellomlager hvis det likevel skjer.
 
 ## Rulle tilbake
 
