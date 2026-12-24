@@ -140,7 +140,8 @@ npx wrangler secret put TURNSTILE_SECRET
 ### Access for admin
 
 Access står foran `/admin`, `/skjerm`, `/kontroll`, `/fjernkontroll`, `/ws/skjerm`, `/api/show` og `/api/admin` på begge
-adressene, med engangskode på e-post («Engangskode på e-post»). Workeren kontrollerer i tillegg
+adressene. Innloggingsvalgene er «Microsoft Entra ID (HPGT)», «Google» og «Engangskode på e-post», uten automatisk
+videresending, så administratoren velger selv. Workeren kontrollerer i tillegg
 JWT-en mot teamet `hpgt.cloudflareaccess.com` og AUD-taggen i `ACCESS_AUD` i `wrangler.jsonc`.
 
 | App i Zero Trust | Adresse | AUD i `wrangler.jsonc` |
@@ -163,9 +164,24 @@ npx wrangler secret put ADMIN_OWNERS
 
 Rekkefølgen er viktig: sett `ADMIN_OWNERS` først, og bytt policyen i Access etterpå. Hver av appene i tabellen har sin
 egen policy «Alle med engangskode» (Allow, Include: Everyone) i stedet for den gjenbrukbare policyen «Administratorer»,
-og innloggingsmetoden er fortsatt bare «Engangskode på e-post». Den felles Access-gruppen «HPGT: administratorer»
+og alle tre innloggingsvalgene gir samme tilgang: Access bekrefter bare e-postadressen. Den felles Access-gruppen «HPGT: administratorer»
 brukes ikke lenger av konkurransen, og endres ikke fra appen. Lages appen på nytt, endres AUD-taggen, og den settes i
 `wrangler.jsonc` i en pull request.
+
+#### Microsoft i Access
+
+«Microsoft Entra ID (HPGT)» er en egen app-registrering i klubbens katalog `hpgtcom.onmicrosoft.com`, adskilt fra
+innloggingen for deltakerne (minste tilgang):
+
+- Navn «Cloudflare Access – HPGT admin», *Single tenant only*, så bare brukere i katalogen kan logge inn. Andre
+  administratorer inviteres til katalogen først, ellers bruker de Google eller engangskoden.
+- Redirect URI (Web): `https://hpgt.cloudflareaccess.com/cdn-cgi/access/callback`.
+- Optional claim `email` på ID-tokenet. Tillatelser i Microsoft Graph (delegert, med admin consent): `openid`, `email`,
+  `profile`, `offline_access` og `User.Read`. Ingen gruppetillatelser.
+- Hemmeligheten (24 måneder, beskrivelse `hpgt.cloudflareaccess.com`) ligger bare i innloggingsmetoden i Zero Trust
+  (Integrations → Identity providers), med PKCE på. Når den går ut, lages en ny i Entra og limes inn der.
+
+«Google» er den samme innloggingsmetoden som Flysteder-redigeringen bruker.
 
 ## Teste hele kjeden i testmiljøet
 
